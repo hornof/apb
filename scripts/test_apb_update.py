@@ -84,7 +84,8 @@ def history(n, start=60, rng=None, project_every=3):
         number = 100 + i
         if i % project_every == 0:
             files = [rng.choice(["templates/ci-template.yml", "templates/CLAUDE-template.md",
-                                 "skills/apb-setup/SKILL.md", "templates/gitignore-template"])]
+                                 "skills/apb-setup/SKILL.md", "skills/apb-tdd/SKILL.md",
+                                 "templates/gitignore-template"])]
         else:
             files = [rng.choice(["hooks/apb-stop.py", "docs/playbook.md", "agents/builder.md",
                                  "skills/apb-build/SKILL.md", "README.md"])]
@@ -116,7 +117,7 @@ def oracle(prs, frm, to):
         if [int(x) for x in frm.split(".")] < parts <= [int(x) for x in to.split(".")]:
             numbers.append(number)
             for p in touched:
-                if p.startswith("templates/") or p == "skills/apb-setup/SKILL.md":
+                if p.startswith("templates/") or p in ("skills/apb-setup/SKILL.md", "skills/apb-tdd/SKILL.md"):
                     paths.add(p)
     return sorted(numbers), sorted(paths)
 
@@ -354,6 +355,20 @@ class Report(Clean):
         self.assertTrue(calls[0].startswith("api"), calls)
         self.assertIn("repos/%s/commits?sha=main&path=.claude-plugin/plugin.json&per_page=100&page=1" % REPO, calls[0])
         self.assertIn("repos/%s/compare/%s...%s" % (REPO, sha("0.3.60"), sha("0.3.65")), calls[-1])
+
+
+class ProjectFiles(unittest.TestCase):
+    """Which apb files a project holds a copy of or went through as a setup step (review of #199, Fix 5)."""
+
+    def test_the_setup_skills_and_templates_count(self):
+        for path in ["templates/ci-template.yml", "templates/CLAUDE-template.md", "skills/apb-setup/SKILL.md",
+                     "skills/apb-tdd/SKILL.md"]:
+            self.assertTrue(update.PROJECT_FILE.fullmatch(path), path)
+
+    def test_plugin_files_do_not(self):
+        for path in ["hooks/apb-stop.py", "skills/apb-build/SKILL.md", "docs/playbook.md", "agents/builder.md",
+                     "README.md", "skills/apb-tdd/notes.md", "xtemplates/a"]:
+            self.assertFalse(update.PROJECT_FILE.fullmatch(path), path)
 
 
 class TimeLimits(unittest.TestCase):

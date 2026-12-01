@@ -181,6 +181,19 @@ class Playbook(unittest.TestCase):
             self.assertIn(part, self.rule)
 
 
+class TddSetupStep(unittest.TestCase):
+    """apb-tdd step 5 sets things up in each project too, so the update reads it (review of #199, Fix 5)."""
+
+    def test_named_wherever_the_project_files_are(self):
+        for rel in ("scripts/apb-update.py", UPDATE_SKILL, "README.md"):
+            self.assertIn("skills/apb-tdd/SKILL.md", read(rel), rel)
+        self.assertIn("skills/apb-tdd/SKILL.md", the_rule(read("docs/playbook.md")))
+        skill = read(UPDATE_SKILL)
+        for n in (2, 4):
+            step = re.search(r"^%d\. (.*?)(?=^\d\. |\Z)" % n, skill, re.S | re.M).group(1)
+            self.assertIn("apb-tdd", step, "step %d" % n)
+
+
 class Readme(unittest.TestCase):
     def test_lists_the_new_pieces(self):
         text = read("README.md")
