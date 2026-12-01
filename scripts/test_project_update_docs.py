@@ -155,6 +155,13 @@ class UpdateSkill(unittest.TestCase):
         for verdict in ("nothing to take", "no project file changed", "no recorded version", "exits 1"):
             self.assertIn(verdict, step2)
 
+    def test_the_main_checkout_stays_on_main(self):
+        # Builders' shells start in the main checkout, and the self-check expects it on main (review of #199, Fix 6).
+        self.assertNotIn("git switch", self.body)
+        self.assertIn("git worktree add", self.body)
+        self.assertIn("origin/main", self.body)
+        self.assertIn("stays on `main`", self.body)
+
     def test_human_merges(self):
         self.assertIn("human merges", self.body)
 
