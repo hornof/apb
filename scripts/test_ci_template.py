@@ -179,7 +179,8 @@ class TemplateShape(unittest.TestCase):
     def test_comment_lists_the_same_paths_as_the_pattern(self):
         comment = re.search(r"docs only \(([^)]+)\)", read("templates/ci-template.yml")).group(1)
         listed = [p.strip() for p in comment.split(",")]
-        in_pattern = [p.replace("\\.", ".") for p in self.docs_pattern().strip("^()").split("|")]
+        body = re.fullmatch(r"\^\((.*)\)\$", self.docs_pattern()).group(1)
+        in_pattern = [p.replace("\\.", ".").replace(".*", "") for p in body.split("|")]
         self.assertEqual(listed, in_pattern)
 
     def test_every_job_has_a_time_limit(self):
