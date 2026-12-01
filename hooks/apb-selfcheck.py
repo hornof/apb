@@ -7,7 +7,7 @@ first message starts with this block, and each ❌ comes up before other work:
   apb startup self-check · apb orch 4 · 0.3.59 · Nov 21 7:20 PM
   ✅ Watcher: hornof/apb #25 (pid 61155), held by this session
   ✅ GitHub account: gh posts as hornof-claude, not hornof
-  ✅ Board: next to build: #130 ...; In progress: #133 (branch issue-133-startup-self-check)
+  ✅ Board: next to build: #130 ...; In progress: #133 (branch issue-133-startup-self-check); Inbox 12/30
   ✅ Hooks: Stop, session-start, prompt, tool-call hooks registered; this check ran from the session-start hook
   ✅ Version: plugin 0.3.59, same as main; checkout on main, up to date
 
@@ -25,6 +25,9 @@ The lines, in order (CHECKS):
    every card In progress has a branch (a local or remote branch whose name holds its number) or an
    open PR that closes it; and each card's column matches its PRs' state (#156): a card whose PR is
    ready for review is In review, and a card In review has a PR ready for review, not only drafts.
+   The line ends with the Inbox count against its cap (#194), "Inbox 12/30": the repo's open issues
+   that aren't on any board, less the coordination issue. Past 30 the line is ❌: groom before the
+   next card (docs/product-guide.md).
 4. Hooks: the folder is one where apb's hooks act (hooks/apb_folder.py, #132); the installed plugin's
    hooks.json registers the watcher on session start, prompts and tool calls, and the Stop hook; no
    settings file turns hooks off (disableAllHooks) or turns the apb plugin off (enabledPlugins).
@@ -75,7 +78,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)  # the installed plugin
 TIMEOUT = 8  # seconds for each gh or git call; with WAIT, inside hooks.json's 30
 WAIT = 10  # seconds to wait for the watcher the same session start launches
-PAGES = 5  # board pages read, 100 cards each
+PAGES = 5  # board pages read, 100 cards each; and open-issue pages for the Inbox
+INBOX_CAP = 30  # #194: past 30 unranked issues, groom before the next card
 TOKENS = ("GH_TOKEN", "GITHUB_TOKEN")  # gh reads these ahead of its own stored login
 RENAME_TOOL = "mcp__ccd_session_mgmt__set_session_title"
 REQUIRED_HOOKS = [("SessionStart", "apb-watch-start.py", "session-start"),
@@ -264,6 +268,41 @@ def board_cards(ctx, repo):
     return cards
 
 
+INBOX = """query($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) { issues(states: OPEN, first: 100, after: $after) {
+    pageInfo { hasNextPage endCursor }
+    nodes { number projectItems(first: 1, includeArchived: false) { totalCount } } } } }"""
+
+
+def inbox_count(ctx, repo):
+    """How many of the repo's open issues are on no board, less the coordination issue: the Inbox (#194).
+    None if GitHub can't be read."""
+    owner, name = repo.split("/", 1)
+    start = load("apb_watch_start", "apb-watch-start.py")
+    coord_repo, coord = start.coordination(read(os.path.join(ctx.project, "CLAUDE.md")))
+    if coord_repo and coord_repo.lower() != repo.lower():
+        coord = None
+    count, after, end = 0, None, time.time() + 2 * ctx.timeout
+    for _ in range(PAGES):
+        if after and time.time() >= end:
+            break
+        args = ["api", "graphql", "-f", "owner=" + owner, "-f", "name=" + name, "-f", "query=" + INBOX]
+        if after:
+            args += ["-f", "after=" + after]
+        got = gh_json(ctx, args)
+        try:
+            issues = got["data"]["repository"]["issues"]
+            nodes = issues["nodes"]
+        except (TypeError, KeyError):
+            return None
+        count += sum(1 for i in nodes if not (i.get("projectItems") or {}).get("totalCount")
+                     and i.get("number") != coord)
+        if not issues["pageInfo"]["hasNextPage"]:
+            break
+        after = issues["pageInfo"]["endCursor"]
+    return count
+
+
 def branches(ctx):
     try:
         out = subprocess.run(["git", "-C", ctx.project, "for-each-ref", "--format=%(refname:short)",
@@ -279,6 +318,9 @@ def branch_of(number, names):
     return hit[0] if hit else None
 
 
+COLUMN_NAMES = {"backlog": "Backlog", "todo": "Todo", "in progress": "In progress", "in review": "In review"}
+
+
 def column_vs_pr(cards):
     """What's wrong with each open card whose column doesn't match its PRs' state (#156): a card with a
     PR ready for review belongs In review; a card In review whose open PRs are all drafts belongs In
@@ -286,7 +328,7 @@ def column_vs_pr(cards):
     move = "python3 <apb plugin folder>/scripts/board-move.py"
     problems = []
     for status, c in cards:
-        if c.get("state") != "OPEN" or status not in ("todo", "in progress", "in review"):
+        if c.get("state") != "OPEN" or status not in ("backlog", "todo", "in progress", "in review"):
             continue
         prs = [p for p in (c.get("closedByPullRequestsReferences") or {}).get("nodes") or []
                if p.get("state") == "OPEN"]
@@ -294,7 +336,7 @@ def column_vs_pr(cards):
         drafts = [p["number"] for p in prs if p.get("isDraft")]
         if ready and status != "in review":
             problems.append("#%d is in %s, but its PR #%d is ready for review: %s pr-ready %d"
-                            % (c["number"], "Todo" if status == "todo" else "In progress", ready[0], move, ready[0]))
+                            % (c["number"], COLUMN_NAMES[status], ready[0], move, ready[0]))
         elif drafts and not ready and status == "in review":
             problems.append("#%d is In review, but its PR #%d is still a draft (it goes to In review when marked "
                             "ready): %s pr-draft %d" % (c["number"], drafts[0], move, drafts[0]))
@@ -335,9 +377,16 @@ def check_board(ctx):
         else:
             problems.append("#%d is In progress with no branch or open PR" % c["number"])
     problems += column_vs_pr(cards)
+    inbox = inbox_count(ctx, repo)
+    if inbox is None:
+        problems.append("couldn't count the Inbox (the open issues of %s that aren't on the board)" % repo)
+    elif inbox > INBOX_CAP:
+        problems.append("Inbox %d/%d: groom before the next card (docs/product-guide.md, \"Grooming\")"
+                        % (inbox, INBOX_CAP))
     if problems:
         return False, "; ".join(problems) + "."
     said.append("In progress: %s" % (", ".join(held) if held else "none"))
+    said.append("Inbox %d/%d" % (inbox, INBOX_CAP))
     return True, "; ".join(said)
 
 

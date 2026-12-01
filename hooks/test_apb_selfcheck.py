@@ -11,7 +11,8 @@ from its comment: the block names the session, `apb orch N · <version> · <star
 Each test runs the hook the way Claude Code does (a JSON payload on stdin, the folder in
 CLAUDE_PROJECT_DIR), with fakes for what it reads:
 - a fake gh (--gh): `gh api user` answers Claude's login when GH_TOKEN is set and the human's when it
-  isn't; `gh api graphql` answers the board; the manifest lookup answers main's plugin version;
+  isn't; `gh api graphql` answers the board, or the repo's open issues page by page (#194: the
+  Inbox count); the manifest lookup answers main's plugin version;
 - a fake watcher: a sleeping process whose command names apb-watch, with its file in a watcher
   folder (APB_WATCHERS_DIR) and an owner file naming a Claude Code process (--root-pid);
 - a folder standing in for the installed plugin (--plugin-root), with hooks.json;
@@ -79,6 +80,9 @@ if a[:2] == ["api", "user"]:
     if login is None:
         sys.exit("gh: not logged in")
     print(json.dumps({"login": login}))
+elif a[:2] == ["api", "graphql"] and any("issues(" in x for x in a):
+    after = [x[len("after=p"):] for x in a if x.startswith("after=p")]
+    print(json.dumps(cfg["issue_pages"][int(after[0]) if after else 0]))
 elif a[:2] == ["api", "graphql"]:
     print(json.dumps(cfg["board"]))
 elif any("plugin.json" in x for x in a):
@@ -109,6 +113,21 @@ def board(items):
         {"title": "r", "url": "https://github.com/users/o/projects/1",
          "items": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": items}}]}}}}
 
+
+def issue_pages(off=(), on=(), per_page=100, rng=None):
+    """The repo's open issues as GitHub pages them: `off` aren't on any board (the Inbox, and the
+    coordination issue), `on` are cards."""
+    nodes = [{"number": n, "projectItems": {"totalCount": 0}} for n in off] + \
+            [{"number": n, "projectItems": {"totalCount": 1}} for n in on]
+    if rng:
+        rng.shuffle(nodes)
+    chunks = [nodes[i:i + per_page] for i in range(0, len(nodes), per_page)] or [[]]
+    return [{"data": {"repository": {"issues": {
+        "pageInfo": {"hasNextPage": k < len(chunks) - 1, "endCursor": "p%d" % (k + 1)}, "nodes": chunk}}}}
+        for k, chunk in enumerate(chunks)]
+
+
+GOOD_INBOX = issue_pages(off=[25, 40, 41], on=[7, 9, 130, 131])  # #25 is the coordination issue
 
 GOOD_BOARD = [card(7, "In progress"), card(9, "In review"), card(130, "Todo", title="Next one"),
               card(131, "Todo"), card(5, "Done", state="CLOSED")]
@@ -166,7 +185,7 @@ class World:
             f.write("#!%s\n%s" % (sys.executable, FAKE_GH))
         os.chmod(self.gh, 0o755)
         self.cfg = {"token_login": "hornof-claude", "human_login": "hornof", "main_version": "0.3.60",
-                    "board": board(GOOD_BOARD), "hang": False}
+                    "board": board(GOOD_BOARD), "issue_pages": GOOD_INBOX, "hang": False}
         self.write_gh()
         # the watcher
         self.registry = tmp()
@@ -238,6 +257,16 @@ class World:
                                    card(130, "Todo")])
         self.write_gh()
 
+    def break_board_inbox(self):
+        # #194: past 30 unranked issues, groom before the next card.
+        self.cfg["issue_pages"] = issue_pages(off=[25] + list(range(200, 231)), on=[7, 9, 130, 131])
+        self.write_gh()
+
+    def break_board_backlog_ready(self):
+        # A Backlog card isn't chosen; a PR ready for review on it still belongs In review.
+        self.cfg["board"] = board([card(7, "In progress"), card(130, "Todo"), card(8, "Backlog", prs=[(141, False)])])
+        self.write_gh()
+
     def break_stop_hook(self):
         self.hooks["hooks"].pop("Stop")
         self.write_hooks()
@@ -305,7 +334,7 @@ BREAKS = {
     "Watcher": ["break_watcher", "break_owner"],
     "GitHub account": ["break_login"],
     "Board": ["break_board_blocked", "break_board_closed", "break_board_branch", "break_board_draft_in_review",
-              "break_board_ready_in_progress"],
+              "break_board_ready_in_progress", "break_board_inbox", "break_board_backlog_ready"],
     "Hooks": ["break_stop_hook", "break_hooks_disabled", "break_plugin_off"],
     "Version": ["break_version"],
 }
@@ -429,6 +458,73 @@ class Healthy(unittest.TestCase):
         self.assertFalse(lines_of(w.context())["GitHub account"][0])
 
 
+class Inbox(unittest.TestCase):
+    """#194: the Inbox is the open issues that aren't on the board. The Board line counts it against its cap,
+    "Inbox 12/30"; past 30, the line is ❌: groom before the next card. The coordination issue is never a
+    card, so it isn't counted."""
+
+    def board_line(self, pages, claude_md=None):
+        w = World()
+        w.cfg["issue_pages"] = pages
+        w.write_gh()
+        if claude_md is not None:
+            with open(os.path.join(w.project, "CLAUDE.md"), "w") as f:
+                f.write(claude_md)
+        return lines_of(w.context())["Board"]
+
+    def test_the_line_shows_the_count_against_the_cap(self):
+        ok, rest = lines_of(World().context())["Board"]
+        self.assertTrue(ok, rest)
+        self.assertIn("Inbox 2/30", rest)
+
+    def test_under_the_cap_is_green(self):
+        ok, rest = self.board_line(issue_pages(off=[25] + list(range(300, 312)), on=[7, 130]))
+        self.assertTrue(ok, rest)
+        self.assertIn("Inbox 12/30", rest)
+
+    def test_at_the_cap_is_green(self):
+        ok, rest = self.board_line(issue_pages(off=list(range(300, 330)), on=[7, 130]))
+        self.assertTrue(ok, rest)
+        self.assertIn("Inbox 30/30", rest)
+
+    def test_over_the_cap_is_red_and_says_to_groom(self):
+        ok, rest = self.board_line(issue_pages(off=list(range(300, 331)), on=[7, 130]))
+        self.assertFalse(ok, rest)
+        self.assertIn("Inbox 31/30", rest)
+        self.assertIn("groom before the next card", rest)
+
+    def test_cards_on_the_board_and_the_coordination_issue_dont_count(self):
+        ok, rest = self.board_line(issue_pages(off=[25], on=list(range(300, 340))))
+        self.assertTrue(ok, rest)
+        self.assertIn("Inbox 0/30", rest)
+
+    def test_a_coordination_issue_in_another_repo_doesnt_hide_this_repos_issue(self):
+        ok, rest = self.board_line(issue_pages(off=[25, 40], on=[7]), claude_md="# r\n\ncoordination: x/hub#25\n")
+        self.assertIn("Inbox 2/30", rest)
+
+    def test_every_page_is_counted(self):
+        ok, rest = self.board_line(issue_pages(off=list(range(300, 331)), on=list(range(400, 600)), per_page=100,
+                                               rng=random.Random(5)))
+        self.assertFalse(ok, rest)
+        self.assertIn("Inbox 31/30", rest)
+
+    def test_random_inboxes_match_an_independent_count(self):
+        rng = random.Random(194)
+        for _ in range(4):
+            numbers = rng.sample(range(26, 900), rng.randint(0, 260))
+            cut = rng.randint(0, len(numbers))
+            off, on = numbers[:cut] + [25], numbers[cut:]
+            ok, rest = self.board_line(issue_pages(off=off, on=on, rng=rng))
+            want = len(off) - 1  # the oracle: issues off the board, less the coordination issue
+            self.assertIn("Inbox %d/30" % want, rest)
+            self.assertEqual(ok, want <= 30, rest)
+
+    def test_an_unreadable_issue_list_is_red(self):
+        ok, rest = self.board_line([{"errors": [{"message": "Something went wrong"}]}])
+        self.assertFalse(ok, rest)
+        self.assertIn("Inbox", rest)
+
+
 class Broken(unittest.TestCase):
     """Each check line, broken: that line shows ❌, and the others stay ✅."""
 
@@ -470,6 +566,14 @@ class Broken(unittest.TestCase):
         self.assertIn("#154", rest)
         self.assertIn("draft", rest)
         self.assertIn("pr-draft 154", rest)
+
+    def test_an_inbox_past_its_cap(self):
+        self.assertIn("Inbox 31/30", self.one("Board", "break_board_inbox"))
+
+    def test_a_backlog_card_with_a_ready_pr(self):
+        rest = self.one("Board", "break_board_backlog_ready")
+        self.assertIn("#8 is in Backlog", rest)
+        self.assertIn("pr-ready 141", rest)
 
     def test_in_progress_with_a_ready_pr(self):
         rest = self.one("Board", "break_board_ready_in_progress")

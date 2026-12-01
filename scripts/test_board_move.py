@@ -23,7 +23,7 @@ spec = importlib.util.spec_from_file_location("board_move", SCRIPT)
 bm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bm)
 
-COLUMNS = ["Todo", "In progress", "In review", "Done"]
+COLUMNS = ["Backlog", "Todo", "In progress", "In review", "Done"]
 
 
 class FakeBoard:
@@ -131,6 +131,18 @@ class StartBuild(unittest.TestCase):
             for other in hints.values():
                 if other != hint:
                     self.assertNotIn(other, str(e.exception), column)
+
+    def test_a_card_in_backlog_is_refused_and_nothing_moves(self):
+        # #194: only Todo means chosen. A Backlog card is ranked, not chosen, so no build starts on it.
+        b = board((1, "In progress"), (5, "Backlog"), (6, "Todo"))
+        before = [dict(i) for i in b.items]
+        with self.assertRaises(bm.Refused) as e:
+            bm.start_build("hum/proj", 5, b)
+        self.assertIn("#5", str(e.exception))
+        self.assertIn("Backlog", str(e.exception))
+        self.assertIn("move it to Todo", str(e.exception))
+        self.assertEqual([dict(i) for i in b.items], before)
+        self.assertFalse(any("mutation" in q for q, _ in b.calls))
 
     def test_a_card_in_todo_or_in_progress_moves(self):
         for column in ("Todo", "In progress"):
@@ -260,8 +272,9 @@ class Properties(unittest.TestCase):
             b = board(*[(n, rng.choice(COLUMNS)) for n in numbers])
             target = rng.choice(numbers)
             before = [(i["issue"], i["status"]) for i in b.items if i["issue"] != target]
-            if b.status(target) in ("In review", "Done"):
-                # #159: start-build never moves a card back from In review or Done.
+            if b.status(target) in ("Backlog", "In review", "Done"):
+                # #159: start-build never moves a card back from In review or Done; #194: nor starts one
+                # in Backlog, which isn't chosen.
                 whole = [(i["issue"], i["status"]) for i in b.items]
                 with self.assertRaises(bm.Refused):
                     bm.start_build("hum/proj", target, b)

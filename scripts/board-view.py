@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Give a project board apb's kanban view: one view, "kanban", board layout, its columns the Status
-field's Todo / In progress / In review / Done. apb-setup runs it in step 3, right after it creates
-the board:
+field's Backlog / Todo / In progress / In review / Done. apb-setup runs it in step 3, right after it
+creates the board, and a project set up before the Backlog column (#194) runs it again, through
+apb-update, to add Backlog:
 
     python3 board-view.py <owner> <board number>
 
@@ -10,9 +11,10 @@ It runs `gh` as the human's own stored login: it drops GH_TOKEN and GITHUB_TOKEN
 create-view endpoint refuses fine-grained and GitHub App tokens on user-owned boards.
 
 What it does, each part only if it isn't so already, so a second run changes nothing:
-1. Sets Status's options to the four columns, in order, in apb's board colours. An option whose name matches one of them
-   (any case, such as GitHub's "In Progress") is renamed in place and keeps its id, so cards keep
-   their column. Any other option is kept, after the four.
+1. Sets Status's options to the five columns, in order, in apb's board colours. An option whose name matches one of them
+   (any case, such as GitHub's "In Progress") is renamed in place and keeps its id and description,
+   so cards keep their column. A missing one is added with its description (Backlog's says what it
+   holds). Any other option is kept, after the five.
 2. Creates the "kanban" view (REST: POST /users|orgs/<owner>/projectsV2/<n>/views).
 3. Only once kanban exists, deletes GitHub's default views ("View 1", "View 2", ...). A view a
    person named is kept and listed.
@@ -28,7 +30,9 @@ import sys
 
 TIMEOUT = 60
 VIEW = "kanban"
-COLUMNS = [("Todo", "GRAY"), ("In progress", "YELLOW"), ("In review", "BLUE"), ("Done", "GREEN")]
+# (name, colour, description for a column the board doesn't have yet), as on apb's own board.
+COLUMNS = [("Backlog", "GRAY", "Groomed and ranked; top is next"), ("Todo", "GREEN", ""),
+           ("In progress", "YELLOW", ""), ("In review", "ORANGE", ""), ("Done", "PURPLE", "")]
 DEFAULT_VIEW = re.compile(r"^View \d+$")
 
 READ = """query($owner: String!, $number: Int!) {
@@ -114,13 +118,13 @@ def wanted_options(options):
     for o in options:
         by_name.setdefault(o["name"].lower(), o)
     out, used = [], set()
-    for name, color in COLUMNS:
+    for name, color, description in COLUMNS:
         o = by_name.get(name.lower())
         if o:
             used.add(o["id"])
             out.append({"id": o["id"], "name": name, "color": color, "description": o["description"]})
         else:
-            out.append({"name": name, "color": color, "description": ""})
+            out.append({"name": name, "color": color, "description": description})
     out += [{k: o[k] for k in ("id", "name", "color", "description")} for o in options if o["id"] not in used]
     if [(o["name"], o["color"]) for o in options] == [(o["name"], o["color"]) for o in out]:
         return None
@@ -143,14 +147,14 @@ def main(argv, run=gh):
 
         options = wanted_options(status["options"])
         if options is None:
-            print("Status columns: already %s" % " / ".join(n for n, _ in COLUMNS))
+            print("Status columns: already %s" % " / ".join(c[0] for c in COLUMNS))
         else:
             try:
                 graphql(run, UPDATE, {"fieldId": status["id"], "options": options})
                 print("Status columns: set to %s" % " / ".join(o["name"] for o in options))
             except Failed as e:
                 manual.append("set the Status field's options to %s on %s (GitHub said: %s)"
-                              % (" / ".join(n for n, _ in COLUMNS), url, e))
+                              % (" / ".join(c[0] for c in COLUMNS), url, e))
 
         if any(is_kanban(v) for v in views):
             print("View %s: already there" % VIEW)

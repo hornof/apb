@@ -15,6 +15,8 @@ The cases:
   branch Claude Code gives an agent's isolated worktree, worktree-agent-<id>, when the events file says
   that agent was launched on the card (#159); or an open PR, draft or not, that closes the card or comes
   from such a branch), but the card is in Todo.
+- build-in-backlog: a build is running for a card (found the same way), but the card is in Backlog
+  (#194: ranked but not chosen; only Todo means chosen).
 - pr-ready-not-in-review: a PR ready for review (not a draft) closes an open card that isn't in In review.
 - in-review-with-draft-pr: a card is in In review, and every open PR that closes it is a draft (#156: a
   card moves to In review only when its PR is marked ready).
@@ -80,6 +82,8 @@ PAGES = 5  # board pages read, 100 cards each
 CASES = [
     {"id": "build-in-todo",
      "incident": "2026-11-20: #117 and #118 were built as separate sessions while their cards sat in Todo (#121)"},
+    {"id": "build-in-backlog",
+     "incident": "#194: only Todo means chosen, so a build on a Backlog card started without the human's choice"},
     {"id": "pr-ready-not-in-review",
      "incident": "#121: a PR ready for review closes a card that isn't In review"},
     {"id": "in-review-with-draft-pr",
@@ -342,13 +346,18 @@ def board_cases(s):
                                 "until then it stays In progress. Move it back: python3 <apb plugin folder>/"
                                 "scripts/board-move.py pr-draft %d" % (n, drafts[0]["number"], drafts[0]["number"]), n))
             continue
-        if status == "todo":
+        if status in ("todo", "backlog"):
             agents = s.get("agents") or {}
             builds = ["worktree on %s" % w for w in s.get("worktrees") or []
                       if _named_for(n, w) or n in agents.get(_agent_of(w), [])]
             builds += ["PR #%d" % p["number"] for p in prs
                        if n in p.get("closes", []) or _named_for(n, p.get("head"))]
-            if builds:
+            if builds and status == "backlog":
+                out.append(_problem("build-in-backlog", "card #%d is in Backlog, but its build is running (%s). A "
+                                    "Backlog card is ranked, not chosen: ask the human. Once they choose it, move it "
+                                    "to Todo on the board, then run python3 <apb plugin folder>/scripts/board-move.py "
+                                    "start-build %d" % (n, ", ".join(builds), n), n))
+            elif builds:
                 out.append(_problem("build-in-todo", "card #%d is in Todo, but its build is running (%s). Move it: "
                                     "python3 <apb plugin folder>/scripts/board-move.py start-build %d"
                                     % (n, ", ".join(builds), n), n))
