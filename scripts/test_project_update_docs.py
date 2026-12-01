@@ -17,6 +17,8 @@ Now projects depend on apb, and apb doesn't know its users:
 import json
 import os
 import re
+import shutil
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -34,18 +36,34 @@ def flat(text):
     return " ".join(text.replace("*", "").split())
 
 
-def tracked_text_files():
+def tracked_text_files(root=ROOT):
     out = []
     for top in ("README.md", "CLAUDE.md", "docs", "agents", "skills", "templates", "hooks", "scripts", ".github"):
-        path = os.path.join(ROOT, top)
+        path = os.path.join(root, top)
         if os.path.isfile(path):
             out.append(top)
             continue
-        for folder, _, files in os.walk(path):
+        for folder, dirs, files in os.walk(path):
+            dirs[:] = [d for d in dirs if d != "__pycache__"]  # Python's compiled files, never text
             for name in files:
                 if name.endswith((".md", ".py", ".json", ".yml", ".yaml")) or "template" in name:
-                    out.append(os.path.relpath(os.path.join(folder, name), ROOT))
+                    out.append(os.path.relpath(os.path.join(folder, name), root))
     return out
+
+
+def scan(needles, root=ROOT, skip=lambda rel: False):
+    """(file, needle) for each needle found in the repo's text files under root."""
+    found = []
+    for rel in tracked_text_files(root):
+        if skip(rel):
+            continue
+        try:
+            with open(os.path.join(root, rel), encoding="utf-8") as f:
+                text = f.read()
+        except UnicodeDecodeError:
+            continue  # not UTF-8 text, so no person or model reads a rule in it
+        found.extend((rel, n) for n in needles if n in text)
+    return found
 
 
 def the_rule(playbook):
@@ -69,29 +87,31 @@ class NoProjectList(unittest.TestCase):
 
     def test_no_file_points_at_the_list_or_the_old_rule(self):
         me = os.path.relpath(os.path.abspath(__file__), ROOT)
-        found = []
-        for rel in tracked_text_files():
-            if rel == me:
-                continue
-            text = read(rel)
-            for needle in ("projects.md", OLD_RULE, "marked in use", "Projects: none", "projects-line-missing",
-                           "forgotten projects", "no Projects line"):
-                if needle in text:
-                    found.append((rel, needle))
+        found = scan(("projects.md", OLD_RULE, "marked in use", "Projects: none", "projects-line-missing",
+                      "forgotten projects", "no Projects line"), skip=lambda rel: rel == me)
         self.assertEqual(found, [])
 
     def test_no_file_names_a_project_that_uses_apb(self):
         # The projects known when #186 was built; apb's own files never list them as users again. Tests
         # may still use their names as sample data.
-        found = []
-        for rel in tracked_text_files():
-            if os.path.basename(rel).startswith("test_"):
-                continue
-            text = read(rel)
-            for repo in ("hornof/tahoe-tracker", "~/src/claude/tahoe-tracker", "~/src/claude/sketch-gallery"):
-                if repo in text:
-                    found.append((rel, repo))
+        found = scan(("hornof/tahoe-tracker", "~/src/claude/tahoe-tracker", "~/src/claude/sketch-gallery"),
+                     skip=lambda rel: os.path.basename(rel).startswith("test_"))
         self.assertEqual(found, [])
+
+    def test_the_scan_reads_only_text(self):
+        # GitHub's run (46740916280) hit a compiled file the hook tests left in the checkout,
+        # hooks/__pycache__/...template...pyc: not UTF-8, so reading it raised UnicodeDecodeError.
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        os.makedirs(os.path.join(root, "scripts", "__pycache__"))
+        os.makedirs(os.path.join(root, "templates"))
+        with open(os.path.join(root, "scripts", "__pycache__", "test_ci_template.cpython-313.pyc"), "wb") as f:
+            f.write(b"\xf3\r\r\n\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe3projects.md")
+        with open(os.path.join(root, "templates", "odd-template"), "wb") as f:
+            f.write(b"\xe3\x00 projects.md")
+        with open(os.path.join(root, "templates", "CLAUDE-template.md"), "w", encoding="utf-8") as f:
+            f.write("see docs/projects.md\n")
+        self.assertEqual(scan(("projects.md",), root=root), [("templates/CLAUDE-template.md", "projects.md")])
 
 
 class StopHook(unittest.TestCase):
