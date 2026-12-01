@@ -97,6 +97,15 @@ class ExistingProjectsGetBacklog(unittest.TestCase):
         self.assertIn("A change to `skills/apb-setup/SKILL.md` is a setup step", text)
         self.assertRegex(text, r"[Dd]o the new part if it applies to a project already set up[^.]*board")
 
+    def test_a_project_with_no_version_line_runs_it_too(self):
+        # Review of #201, Fix 1: with no diff to read, the project still takes the setup steps, board-view.py
+        # among them. tahoe-tracker and sketch-gallery take this path.
+        text = flat(read("skills/apb-update/SKILL.md"))
+        bullet = text[text.index("A project with no `apb version:` line"):]
+        bullet = bullet[:bullet.index("5. ")]
+        self.assertIn("`skills/apb-setup/SKILL.md`", bullet)
+        self.assertIn("run `board-view.py` again", bullet)
+
 
 class HandOffNamesManualSteps(unittest.TestCase):
     def test_last_step_names_board_view_manual_steps(self):
