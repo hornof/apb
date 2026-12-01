@@ -74,7 +74,8 @@ class NoProjectList(unittest.TestCase):
             if rel == me:
                 continue
             text = read(rel)
-            for needle in ("projects.md", OLD_RULE, "marked in use", "Projects: none"):
+            for needle in ("projects.md", OLD_RULE, "marked in use", "Projects: none", "projects-line-missing",
+                           "forgotten projects", "no Projects line"):
                 if needle in text:
                     found.append((rel, needle))
         self.assertEqual(found, [])
