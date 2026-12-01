@@ -806,6 +806,64 @@ class TheApbRepo(unittest.TestCase):
         self.assertIn("git pull", text)
 
 
+class ProjectVersion(unittest.TestCase):
+    """#186: the Version line also says when the project's own apb version (the `apb version:` line in its
+    CLAUDE.md) is behind the installed plugin, or missing. A project falls behind on every apb merge, so
+    this stays ✅: it is said, not raised before other work. It reads only CLAUDE.md, never GitHub."""
+
+    def world(self, line):
+        w = World()
+        with open(os.path.join(w.project, "CLAUDE.md"), "w") as f:
+            f.write("# r\n\ncoordination: #25\n%s\n" % line if line else "# r\n\ncoordination: #25\n")
+        return w
+
+    def test_behind_says_both_versions_and_how_to_check(self):
+        w = self.world("- apb version: 0.3.51")
+        ok, text = lines_of(w.context())["Version"]
+        self.assertTrue(ok, text)
+        for part in ["0.3.51", "0.3.60", "apb-update.py", "apb-update"]:
+            self.assertIn(part, text)
+
+    def test_current_or_newer_says_nothing_about_it(self):
+        for line in ["- apb version: 0.3.60", "- **apb version:** `0.3.61`"]:
+            ok, text = lines_of(self.world(line).context())["Version"]
+            self.assertTrue(ok, text)
+            self.assertNotIn("apb-update", text, line)
+            self.assertNotIn("took apb", text, line)
+
+    def test_no_line_says_to_add_it(self):
+        ok, text = lines_of(self.world(None).context())["Version"]
+        self.assertTrue(ok, text)
+        self.assertIn("no `apb version:` line", text)
+        self.assertIn("apb-update", text)
+
+    def test_random_versions_say_behind_exactly_when_the_plugin_is_newer(self):
+        rng = random.Random(186)
+        m = load()
+        version = m.load("apb_version", "apb-version.py")
+        for _ in range(200):
+            recorded = "0.%d.%d" % (rng.randint(2, 4), rng.randint(0, 80))
+            installed = "0.%d.%d" % (rng.randint(2, 4), rng.randint(0, 80))
+            folder = tmp()
+            with open(os.path.join(folder, "CLAUDE.md"), "w") as f:
+                f.write("- apb version: %s\n" % recorded)
+            note = version.project_note(folder, installed)
+            r, i = [int(x) for x in recorded.split(".")], [int(x) for x in installed.split(".")]
+            self.assertEqual(note is not None, i > r, (recorded, installed, note))
+
+    def test_the_apb_repo_itself_has_no_project_version(self):
+        m = load()
+        version = m.load("apb_version", "apb-version.py")
+        repo = tmp()
+        os.makedirs(os.path.join(repo, "hooks"))
+        os.makedirs(os.path.join(repo, ".claude-plugin"))
+        with open(os.path.join(repo, "hooks", "apb-watch-start.py"), "w") as f:
+            f.write("#\n")
+        with open(os.path.join(repo, ".claude-plugin", "plugin.json"), "w") as f:
+            json.dump({"name": "apb", "version": "0.3.60"}, f)
+        self.assertIsNone(version.project_note(repo, "0.3.60"))
+
+
 class HooksFile(unittest.TestCase):
     def test_it_runs_at_session_start_before_the_first_message(self):
         with open(HOOKS_JSON) as f:

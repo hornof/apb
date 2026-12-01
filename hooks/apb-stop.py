@@ -48,12 +48,6 @@ file yet (a fresh clone of the apb repo) it reads no events and lets the stop th
   names, in the project's own repo. If a thread is already resolved, or a PR to merge is already merged
   or closed, it sends the message back once, with a note that starts "A hand-off asks the human for
   something that is already done." It looks up at most MAX_DONE of them.
-- On any stop whose ask block hands something to the human, if the message links an open PR in the
-  apb repo (the repository in the plugin's manifest) that touches templates/, hooks/, agents/, a
-  skill's SKILL.md or docs/playbook.md, and that PR's description has no "Projects:" line ("Projects: none",
-  or "Projects:" with links to the projects' PRs that apply the change), the hook sends the message
-  back once, with a note that starts "An apb PR in this hand-off changes how projects run." It looks
-  each PR up with gh (at most MAX_PRS).
 - One ask per turn (#121), on any stop but a retry: if the turn's text (every assistant text block in
   the transcript since the last prompt, and the last message) holds more than one ask line, or prose
   follows the message's ask line, it sends the message back once ("one-ask"). If the human hasn't
@@ -77,13 +71,13 @@ file yet (a fresh clone of the apb repo) it reads no events and lets the stop th
   check couldn't run. CASES lists this hook's own cases and their incidents. Besides what the hand-off
   names, the check is told each PR the message says is merged ("PR #44 merged", noticed_merges), so a
   merge the turn notices gets its loose follow-ups checked too (#173).
-- Both checks share one gh time budget (PR_BUDGET seconds, at most PR_TIME_LIMIT for one call) and look
-  each PR up once. Whatever can't be looked up in time is let through.
+- The already-done check's gh lookups share one time budget (PR_BUDGET seconds, at most PR_TIME_LIMIT for
+  one call) and look each PR up once. Whatever can't be looked up in time is let through.
 - It appends a Stop line to the events file, with who holds the ball when the message's ask block
   says so, and the block's numbered items ("items") and link lines ("links"), so scripts/card-times.py
   finds each PR a hand-off names. When the message is sent back, it logs the
-  unchecked facts ("unchecked"), "decision-without-link", what was already done ("already-done") and the
-  PRs missing their Projects line ("projects-line-missing") when those were why it sent the message back.
+  unchecked facts ("unchecked"), "decision-without-link" and what was already done ("already-done") when
+  those were why it sent the message back.
 - If the human holds the ball, other than after "All clear", it starts a reminder in the background: if the human has done
   nothing after REMIND_AFTER seconds (no prompt of their own), one desktop alert. Only on a Mac. The
   human's own prompt or a new ask block ends the wait. A watcher's wake or an agent's message (logged
@@ -222,22 +216,8 @@ OPTION = re.compile(r"[-*+\s]*\(?([a-z])\)\s*\S")
 LINK = re.compile(r"github\.com/[\w.-]+/[\w.-]+/(?:pull|issues)/\d+")
 QUOTED = re.compile(r"\s*>")
 
-PROJECTS = ("An apb PR in this hand-off changes how projects run (it touches templates/, hooks/, "
-            "agents/, a skill's SKILL.md or docs/playbook.md), and its description has no \"Projects:\" line: %s. "
-            "Apply the change to every project marked in use in the apb repo's docs/projects.md, and to no "
-            "other, then add one line to the PR's description: "
-            "\"Projects: <links to those projects' PRs>\", or \"Projects: none\" when no project needs a "
-            "change. Then hand off.")
-# A path in the apb repo whose change reaches projects: a template, a hook, an agent's file, a skill's
-# instructions or the playbook.
-CHANGES_PROJECTS = re.compile(r"(?:templates|hooks|agents)/(?:[^/]+/)*[^/]+|skills/[^/]+/SKILL\.md|docs/playbook\.md")
-# "Projects: none" (a reason may follow), or "Projects:" with at least one link to a PR.
-PROJECTS_LINE = re.compile(r"Projects:\s*(.*)")
-PROJECTS_NONE = re.compile(r"(?i:none)\b")
-PR_LINK = re.compile(r"github\.com/[\w.-]+/[\w.-]+/pull/\d+|\b[\w.-]+/[\w.-]+#\d+")
-MAX_PRS = 3  # apb PRs looked up in one stop
 PR_TIME_LIMIT = 4  # seconds for one gh call
-PR_BUDGET = 6  # seconds for the PR lookups of the already-done and Projects-line checks together; the Stop
+PR_BUDGET = 6  # seconds for the already-done check's PR and thread lookups together; the Stop
 # hook has 25 in all (see CHECK_BUDGET)
 
 DONE = ("A hand-off asks the human for something that is already done: %s. Look it up again, then hand "
@@ -409,53 +389,6 @@ def decision_without_link(message):
     return any(decides(item) and not LINK.search(item) for item in items(message))
 
 
-def apb_repo():
-    """The apb plugin's own GitHub repo, owner/name, from the repository in its manifest, or None."""
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".claude-plugin",
-                        "plugin.json")
-    try:
-        with open(path, encoding="utf-8") as f:
-            url = json.load(f).get("repository")
-    except (OSError, ValueError, AttributeError):
-        return None
-    m = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+?)(?:\.git)?/?", url) if isinstance(url, str) else None
-    return m.group(1) if m else None
-
-
-def apb_prs(message, repo):
-    """The numbers of the repo's PRs the message links outside a quoted line, once each, in order."""
-    if not isinstance(message, str) or not isinstance(repo, str):
-        return []
-    link = re.compile(r"(?<![\w.-])github\.com/%s/pull/(\d+)" % re.escape(repo))
-    numbers = []
-    for line in message.splitlines():
-        if QUOTED.match(line):
-            continue
-        for m in link.finditer(line):
-            n = int(m.group(1))
-            if n not in numbers:
-                numbers.append(n)
-    return numbers
-
-
-def changes_projects(path):
-    """True if a change to this path in the apb repo reaches the projects that use apb."""
-    return isinstance(path, str) and bool(CHANGES_PROJECTS.fullmatch(path))
-
-
-def has_projects_line(body):
-    """True if the PR description has a "Projects:" line, outside a quote, that says "none" or links a PR."""
-    if not isinstance(body, str):
-        return False
-    for line in body.splitlines():
-        # Markdown around the line doesn't matter: bold, code, a list item or a heading. A quoted line
-        # starts with ">", so it never matches.
-        m = PROJECTS_LINE.fullmatch(re.sub(r"[*`]", "", line).strip().lstrip("#-+ ").strip())
-        if m and (PROJECTS_NONE.match(m.group(1)) or PR_LINK.search(m.group(1))):
-            return True
-    return False
-
-
 def view_pr(repo, number, time_limit=PR_TIME_LIMIT, cwd=None):
     """The PR's state, description and files, from gh. With no repo, gh uses the repo of the folder cwd."""
     out = subprocess.run(["gh", "pr", "view", str(number)] + (["--repo", repo] if repo else [])
@@ -577,28 +510,6 @@ def already_done(message, github):
             done.append("PR #%d is %s" % (t[2], state.lower())
                         + (" (https://github.com/%s/pull/%d)" % (t[1], t[2]) if t[1] else ""))
     return done
-
-
-def projects_line_missing(message, lookup=None, github=None):
-    """The open apb PRs the message links that change how projects run and whose description has no
-    Projects line. A PR that can't be looked up in time is let through."""
-    github = github or GitHub(pr_lookup=lookup)
-    repo = apb_repo()
-    missing = []
-    for number in apb_prs(message, repo)[:MAX_PRS]:
-        if github.left() <= 0:
-            break
-        try:
-            pr = github.pr(repo, number)
-        except (OSError, ValueError, subprocess.SubprocessError):
-            continue
-        if not isinstance(pr, dict) or pr.get("state") != "OPEN":
-            continue
-        files = pr.get("files") if isinstance(pr.get("files"), list) else []
-        if (any(changes_projects(f.get("path")) for f in files if isinstance(f, dict))
-                and not has_projects_line(pr.get("body"))):
-            missing.append(number)
-    return missing
 
 
 def parse_time(text):
@@ -1019,8 +930,6 @@ def handle(p, project, now, pr_lookup=None, thread_lookup=None, state_lookup=Non
     github = GitHub(project, pr_lookup, thread_lookup)
     # A hand-off never asks for something already done: a resolved thread, a merged PR.
     done = already_done(message, github) if hand_off else []
-    # A hand-off of an apb PR that changes how projects run needs its "Projects:" line.
-    no_projects = projects_line_missing(message, github=github) if hand_off else []
     # One ask per turn, as its last line (#121).
     if retry:
         asks, not_last = [], False
@@ -1037,7 +946,7 @@ def handle(p, project, now, pr_lookup=None, thread_lookup=None, state_lookup=Non
     idle = not retry and idle_nothing(events, session, now, p.get("background_tasks"), block)
     # The board and GitHub agree with what's happening (#121).
     problems, error = check_state(p, project, events, session, block, message, state_lookup)
-    send_back = (no_line or bool(unchecked) or departed or unlinked or bool(done) or bool(no_projects)
+    send_back = (no_line or bool(unchecked) or departed or unlinked or bool(done)
                  or one_ask or bool(malformed) or bool(repeat) or idle or bool(problems))
     line = {"time": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(now)) + ".%03dZ" % (now % 1 * 1000),
             "event": "Stop", "session": session[:MAX]}
@@ -1051,8 +960,6 @@ def handle(p, project, now, pr_lookup=None, thread_lookup=None, state_lookup=Non
             line["decision-without-link"] = True
         if done:
             line["already-done"] = [d[:MAX] for d in done]
-        if no_projects:
-            line["projects-line-missing"] = no_projects
         if one_ask:
             line["one-ask"] = True
         if malformed:
@@ -1086,9 +993,6 @@ def handle(p, project, now, pr_lookup=None, thread_lookup=None, state_lookup=Non
             notes.append(NO_LINK)
         if done:
             notes.append(DONE % "; ".join(done))
-        if no_projects:
-            links = ", ".join("https://github.com/%s/pull/%d" % (apb_repo(), n) for n in no_projects)
-            notes.append(PROJECTS % links)
         if one_ask:
             many = len(asks) > 1
             notes.append(ONE_ASK % ("%d ask lines" % len(asks) if many else "an ask that isn't its last line"))
