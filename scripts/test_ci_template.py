@@ -145,8 +145,41 @@ class TemplateShape(unittest.TestCase):
 
     def test_docs_only_paths(self):
         runs = " ".join(s.get("run", "") for s in self.jobs["changes"]["steps"])
-        for path in (r"LOG\.md", r"README\.md", "docs/"):
+        for path in (r"LOG\.md", r"README\.md", r"CLAUDE\.md", "docs/"):
             self.assertIn(path, runs)
+
+    def docs_pattern(self):
+        runs = " ".join(s.get("run", "") for s in self.jobs["changes"]["steps"])
+        return re.search(r"grep -qvE '([^']+)'", runs).group(1)
+
+    @unittest.skipUnless(shutil.which("grep"), "needs grep")
+    def test_docs_only_pattern_decides_like_the_rule(self):
+        # Run the template's own grep, as the changes job does: code=true when any line
+        # survives `grep -v`. The oracle is the rule: only top-level LOG.md, README.md,
+        # CLAUDE.md and anything under docs/ count as docs.
+        docs = {"LOG.md", "README.md", "CLAUDE.md"}
+        def is_docs(path):
+            return path in docs or path.startswith("docs/")
+        cases = [
+            ["CLAUDE.md"],
+            ["CLAUDE.md", "LOG.md"],
+            ["CLAUDE.md", "docs/playbook.md", "README.md"],
+            ["CLAUDE.md", "src/app.js"],
+            ["src/CLAUDE.md"],
+            ["XCLAUDE.md"],
+            ["index.html"],
+        ]
+        pattern = self.docs_pattern()
+        for files in cases:
+            got = subprocess.run(["grep", "-qvE", pattern], input="\n".join(files) + "\n",
+                                 text=True, timeout=10).returncode == 0
+            self.assertEqual(got, not all(is_docs(f) for f in files), files)
+
+    def test_comment_lists_the_same_paths_as_the_pattern(self):
+        comment = re.search(r"docs only \(([^)]+)\)", read("templates/ci-template.yml")).group(1)
+        listed = [p.strip() for p in comment.split(",")]
+        in_pattern = [p.replace("\\.", ".") for p in self.docs_pattern().strip("^()").split("|")]
+        self.assertEqual(listed, in_pattern)
 
     def test_every_job_has_a_time_limit(self):
         for name, job in self.jobs.items():
