@@ -163,6 +163,14 @@ class Playbook(unittest.TestCase):
         self.assertIsNotNone(self.rule, "exactly one bullet starts with the new rule")
         self.assertNotIn(OLD_RULE, self.text)
 
+    def test_the_self_checks_version_item_names_the_project_part(self):
+        items = [l for l in self.text.splitlines() if l.strip().startswith("5. **Version:**")]
+        self.assertEqual(len(items), 1)
+        item = flat(items[0])
+        self.assertIn("`apb version:`", item)
+        self.assertIn("missing", item)
+        self.assertIn("never ❌", item)
+
     def test_the_rule_says_how(self):
         for part in ("`apb version:`", "apb-update", "keeps no list", "templates/", "skills/apb-setup/SKILL.md"):
             self.assertIn(part, self.rule)
