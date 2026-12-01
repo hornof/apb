@@ -36,7 +36,8 @@ hooks. This hook says so.
 
 - The project's own apb version (#186, project_note): a project's CLAUDE.md records the apb version it
   last took in an `apb version:` line (recorded_version, which scripts/apb-update.py reads too). The
-  startup self-check's Version line says when it is behind the installed plugin, or missing. It reads
+  startup self-check's Version line says when it is behind the installed plugin (once per plugin
+  version, remembered in .apb/project-version-said.json), or missing (every time). It reads
   only CLAUDE.md, never GitHub. This hook's own note leaves it out.
 
 Every git and gh call has a time limit (--timeout). Anything that can't be read says nothing, and any
@@ -112,9 +113,45 @@ def project_version(folder):
         return None
 
 
+PROJECT_SAID = "project-version-said.json"  # in .apb/: the plugin version the "behind" note last said
+
+
+def read_project_said(folder):
+    try:
+        with open(os.path.join(folder, ".apb", PROJECT_SAID), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return None
+    v = data.get("plugin") if isinstance(data, dict) else None
+    return v if parse(v) else None
+
+
+def record_project_said(folder, installed):
+    """Remember, on this machine only (.apb/ is git-ignored), that the "behind" note said plugin installed."""
+    try:
+        apb = os.path.join(folder, ".apb")
+        os.makedirs(apb, exist_ok=True)
+        ignore = os.path.join(apb, ".gitignore")
+        if not os.path.exists(ignore):
+            with open(ignore, "w") as f:
+                f.write("*\n")
+        path = os.path.join(apb, PROJECT_SAID)
+        tmp = "%s.%d" % (path, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"plugin": installed}, f)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
 def project_note(folder, installed):
     """The Version line's words about the project's own apb version (#186), or None: in the apb repo, or
-    when the project has taken the plugin's version. Local only: it reads CLAUDE.md, never GitHub."""
+    when the project has taken the plugin's version. Local only: it reads CLAUDE.md, never GitHub.
+
+    A missing `apb version:` line is said every time. "Behind" is said once per plugin version (review of
+    #199, Decision 12 b): the note remembers the plugin version it said in .apb/project-version-said.json
+    and stays quiet until the installed plugin is newer than that. Most apb merges change nothing a project
+    holds, so saying it every session would only send the orchestrator to the same empty lookup."""
     if not folder or is_apb_repo(folder) or not parse(installed):
         return None
     recorded = project_version(folder)
@@ -123,9 +160,13 @@ def project_note(folder, installed):
                 "has: run the apb-update skill (`/apb:apb-update`) between cards; it adds the line in a PR here")
     if not newer(installed, recorded):
         return None
+    said = read_project_said(folder)
+    if said is not None and not newer(installed, said):
+        return None
+    record_project_said(folder, installed)
     return ("this project took apb %s; the plugin is %s. Between cards, run `python3 %s` to see whether "
             "anything since then changes the project's files; if it does, the apb-update skill "
-            "(`/apb:apb-update`) takes it in a PR here"
+            "(`/apb:apb-update`) takes it in a PR here. Said once per plugin version"
             % (recorded, installed, os.path.join(ROOT, "scripts", "apb-update.py")))
 
 

@@ -851,6 +851,71 @@ class ProjectVersion(unittest.TestCase):
             r, i = [int(x) for x in recorded.split(".")], [int(x) for x in installed.split(".")]
             self.assertEqual(note is not None, i > r, (recorded, installed, note))
 
+    # Decision 12 b (review of #199): the "behind" note remembers, per machine, the plugin version it last
+    # said, in the project's git-ignored .apb/, and stays quiet until a newer plugin. A missing line is
+    # said every time.
+
+    def set_plugin(self, w, v):
+        with open(os.path.join(w.plugin, ".claude-plugin", "plugin.json"), "w") as f:
+            json.dump({"name": "apb", "version": v, "repository": "https://github.com/o/apb"}, f)
+        w.cfg["main_version"] = v
+        w.write_gh()
+
+    def said(self, w):
+        return "took apb" in lines_of(w.context())["Version"][1]
+
+    def test_behind_is_said_once_per_plugin_version_then_quiet(self):
+        w = self.world("- apb version: 0.3.51")
+        self.assertTrue(self.said(w))
+        self.assertFalse(self.said(w), "the same plugin again: quiet")
+        self.assertFalse(self.said(w))
+        self.set_plugin(w, "0.3.61")
+        self.assertTrue(self.said(w), "a newer plugin: said once more")
+        self.assertFalse(self.said(w))
+
+    def test_the_memory_is_local_and_ignored_by_git(self):
+        w = self.world("- apb version: 0.3.51")
+        w.context()
+        self.assertTrue(os.path.exists(os.path.join(w.apb, "project-version-said.json")))
+        out = git(w.project, "status", "--porcelain", "--untracked-files=all")
+        self.assertNotIn(".apb", out)
+
+    def test_a_missing_line_is_said_every_time(self):
+        w = self.world(None)
+        for _ in range(3):
+            self.assertIn("no `apb version:` line", lines_of(w.context())["Version"][1])
+
+    def test_random_sequences_say_it_exactly_when_the_plugin_passes_what_was_said(self):
+        m = load()
+        version = m.load("apb_version", "apb-version.py")
+        rng = random.Random(1862)
+        for _ in range(30):
+            folder = tmp()
+            os.makedirs(os.path.join(folder, "docs"))
+            recorded = (0, 3, rng.randint(0, 20))
+            with open(os.path.join(folder, "CLAUDE.md"), "w") as f:
+                f.write("- apb version: %d.%d.%d\n" % recorded)
+            said = None  # the oracle's memory
+            for _ in range(12):
+                installed = (0, 3, rng.randint(0, 30))
+                note = version.project_note(folder, "%d.%d.%d" % installed)
+                want = installed > recorded and (said is None or installed > said)
+                self.assertEqual(note is not None, want, (recorded, said, installed))
+                if want:
+                    said = installed
+
+    def test_an_unreadable_memory_says_it_again(self):
+        m = load()
+        version = m.load("apb_version", "apb-version.py")
+        folder = tmp()
+        with open(os.path.join(folder, "CLAUDE.md"), "w") as f:
+            f.write("- apb version: 0.3.1\n")
+        self.assertIsNotNone(version.project_note(folder, "0.3.5"))
+        with open(os.path.join(folder, ".apb", "project-version-said.json"), "w") as f:
+            f.write("not json")
+        self.assertIsNotNone(version.project_note(folder, "0.3.5"))
+        self.assertIsNone(version.project_note(folder, "0.3.5"))
+
     def test_the_apb_repo_itself_has_no_project_version(self):
         m = load()
         version = m.load("apb_version", "apb-version.py")

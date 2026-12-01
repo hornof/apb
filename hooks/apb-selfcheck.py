@@ -34,8 +34,8 @@ The lines, in order (CHECKS):
    when the pull isn't a plain fast-forward, the line is ❌ and asks the human. At session start this
    check, not apb-version.py's own hook, looks at the checkout, so only one of them fetches and pulls.
    In a project (not the apb repo), the line also says when the project's `apb version:` line in
-   CLAUDE.md is behind the installed plugin, or missing, and how to check what changed (#186,
-   apb-version.py's project_note). That part never makes the line ❌: a project falls behind on every
+   CLAUDE.md is behind the installed plugin (once per plugin version, remembered in .apb/), or missing
+   (every time), and how to check what changed (#186, apb-version.py's project_note). That part never makes the line ❌: a project falls behind on every
    apb merge, and most merges change nothing a project holds.
 To add a line: write a function check_x(ctx) that returns (ok, text) and add ("Label", check_x) to
 CHECKS. The checks run side by side; one that raises shows ❌ with the error.
