@@ -145,8 +145,43 @@ class TemplateShape(unittest.TestCase):
 
     def test_docs_only_paths(self):
         runs = " ".join(s.get("run", "") for s in self.jobs["changes"]["steps"])
-        for path in (r"LOG\.md", r"README\.md", "docs/"):
+        for path in (r"LOG\.md", r"README\.md", r"CLAUDE\.md", "docs/"):
             self.assertIn(path, runs)
+
+    def docs_pattern(self):
+        runs = " ".join(s.get("run", "") for s in self.jobs["changes"]["steps"])
+        return re.search(r"grep -qvE '([^']+)'", runs).group(1)
+
+    @unittest.skipUnless(shutil.which("grep"), "needs grep")
+    def test_docs_only_pattern_decides_like_the_rule(self):
+        # Run the template's own grep, as the changes job does: code=true when any line
+        # survives `grep -v`. The oracle is the rule: only top-level LOG.md, README.md,
+        # CLAUDE.md and anything under docs/ count as docs.
+        # Cases are generated: every docs name, and every near miss made from one by adding a
+        # suffix or a prefix, each alone and next to a real docs file.
+        docs = {"LOG.md", "README.md", "CLAUDE.md"}
+        def is_docs(path):
+            return path in docs or path.startswith("docs/")
+        names = sorted(docs) + ["docs/guide.md"]
+        variants = list(names)
+        for name in names:
+            variants += [name + suffix for suffix in (".bak", "x", "/")]
+            variants += [prefix + name for prefix in ("x", "src/")]
+        cases = [[v] for v in variants]
+        cases += [[v, docs_file] for v in variants for docs_file in names]
+        cases += [names, names + ["src/app.js"], ["index.html"]]
+        pattern = self.docs_pattern()
+        for files in cases:
+            got = subprocess.run(["grep", "-qvE", pattern], input="\n".join(files) + "\n",
+                                 text=True, timeout=10).returncode == 0
+            self.assertEqual(got, not all(is_docs(f) for f in files), files)
+
+    def test_comment_lists_the_same_paths_as_the_pattern(self):
+        comment = re.search(r"docs only \(([^)]+)\)", read("templates/ci-template.yml")).group(1)
+        listed = [p.strip() for p in comment.split(",")]
+        body = re.fullmatch(r"\^\((.*)\)\$", self.docs_pattern()).group(1)
+        in_pattern = [p.replace("\\.", ".").replace(".*", "") for p in body.split("|")]
+        self.assertEqual(listed, in_pattern)
 
     def test_every_job_has_a_time_limit(self):
         for name, job in self.jobs.items():
