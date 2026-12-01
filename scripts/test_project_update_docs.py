@@ -150,6 +150,11 @@ class UpdateSkill(unittest.TestCase):
         self.assertIn("no `apb version:` line", self.body)
         self.assertIn("templates/", self.body)
 
+    def test_step_2_handles_every_verdict(self):
+        step2 = flat(re.search(r"^2\. (.*?)(?=^3\. )", self.text, re.S | re.M).group(1))
+        for verdict in ("nothing to take", "no project file changed", "no recorded version", "exits 1"):
+            self.assertIn(verdict, step2)
+
     def test_human_merges(self):
         self.assertIn("human merges", self.body)
 
