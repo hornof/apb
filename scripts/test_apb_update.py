@@ -303,6 +303,14 @@ class Report(Clean):
         self.assertTrue(out.strip().splitlines()[-1].startswith("Verdict:"))
         self.assertEqual(gh_calls(gh), [])
 
+    def test_no_line_names_the_version_to_record(self):
+        # The skill names its branch and the new line after the installed version (review of #199, Fix 3).
+        for installed in ["0.3.79", "1.2.3"]:
+            r = run(project(line=None), fake_gh([]), installed)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("the plugin is %s" % installed, r.stdout)
+            self.assertIn("`- apb version: %s`" % installed, r.stdout.strip().splitlines()[-1])
+
     def test_from_overrides_the_line(self):
         bumps, prs = history(6)
         gh = fake_gh(routes_for(bumps, prs, "0.3.61", "0.3.65"))

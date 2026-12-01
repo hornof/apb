@@ -124,11 +124,12 @@ def find_bumps(repo, gh, timeout, wanted):
     return found
 
 
-def no_line_text(folder):
-    return ("This project's CLAUDE.md (%s) has no `apb version:` line, so there is no version to compare from.\n"
+def no_line_text(folder, to):
+    return ("apb update: this project's CLAUDE.md (%s) has no `apb version:` line, so there is no version to "
+            "compare from; the plugin is %s.\n"
             "Verdict: no recorded version: compare each file apb's templates/ made for this project with that "
-            "template now, take what the project lacks, and add the `apb version:` line, all in one PR (%s)."
-            % (os.path.join(folder, "CLAUDE.md"), SKILL))
+            "template now, take what the project lacks, and add the line `- apb version: %s`, all in one PR (%s)."
+            % (os.path.join(folder, "CLAUDE.md"), to, to, SKILL))
 
 
 def report(folder, root, gh, timeout, frm=None):
@@ -144,7 +145,7 @@ def report(folder, root, gh, timeout, frm=None):
         except OSError:
             frm = None
         if frm is None:
-            return 0, no_line_text(folder)
+            return 0, no_line_text(folder, to)
     if not newer(to, frm):
         return 0, ("apb update: this project took apb %s; the plugin is %s.\nVerdict: nothing to take." % (frm, to))
     repo = repo_of_manifest(manifest)
