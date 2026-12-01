@@ -33,6 +33,10 @@ The lines, in order (CHECKS):
    commits), the check pulls it, a fast-forward, and the line is ✅ with the old and new commit (#140);
    when the pull isn't a plain fast-forward, the line is ❌ and asks the human. At session start this
    check, not apb-version.py's own hook, looks at the checkout, so only one of them fetches and pulls.
+   In a project (not the apb repo), the line also says when the project's `apb version:` line in
+   CLAUDE.md is behind the installed plugin (once per plugin version, remembered in .apb/), or missing
+   (every time), and how to check what changed (#186, apb-version.py's project_note). That part never makes the line ❌: a project falls behind on every
+   apb merge, and most merges change nothing a project holds.
 To add a line: write a function check_x(ctx) that returns (ok, text) and add ("Label", check_x) to
 CHECKS. The checks run side by side; one that raises shows ❌ with the error.
 
@@ -381,16 +385,20 @@ def check_version(ctx):
     version = load("apb_version", "apb-version.py")
     installed, main, note = version.plugin_check(ctx.plugin_root, ctx.gh, ctx.timeout)
     ask, done = version.checkout_check(ctx.project, ctx.timeout, installed, main)  # pulls a clean, behind main
+    project = version.project_note(ctx.project, installed)  # said, never ❌: projects fall behind on every merge
     problems = [n for n in (note, ask) if n]
     if main is None:
         problems.insert(0, "couldn't read main's plugin version from GitHub (this session runs %s)" % installed)
     if problems:
-        return False, " ".join(problems + (["The checkout's `main` %s." % done] if done else []))
+        return False, " ".join(problems + (["The checkout's `main` %s." % done] if done else [])
+                               + (["Also, %s." % project] if project else []))
     text = "plugin %s, same as main" % installed
     if done:
         text += "; checkout `main` %s" % done
     elif is_apb_repo(ctx.project):
         text += "; checkout on main, up to date"
+    if project:
+        text += "; %s" % project
     return True, text
 
 

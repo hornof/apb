@@ -34,6 +34,12 @@ hooks. This hook says so.
   main's, and prints the hand-off (open a new session, or the commands if the update failed).
   .apb/version-said.json keeps, per session, the last main version said.
 
+- The project's own apb version (#186, project_note): a project's CLAUDE.md records the apb version it
+  last took in an `apb version:` line (recorded_version, which scripts/apb-update.py reads too). The
+  startup self-check's Version line says when it is behind the installed plugin (once per plugin
+  version, remembered in .apb/project-version-said.json), or missing (every time). It reads
+  only CLAUDE.md, never GitHub. This hook's own note leaves it out.
+
 Every git and gh call has a time limit (--timeout). Anything that can't be read says nothing, and any
 error exits 0: the hook never gets in Claude's way.
 """
@@ -82,6 +88,86 @@ def newer(a, b):
         return False
     n = max(len(pa), len(pb))
     return pa + (0,) * (n - len(pa)) > pb + (0,) * (n - len(pb))
+
+
+# A project's CLAUDE.md line naming the apb version it last took (#186): "- apb version: 0.3.79", in bold or
+# backticks or not. A quoted line (">") doesn't count.
+APB_VERSION = re.compile(r"^[ \t]*(?:[-*+][ \t]+)?\**apb version:\**[ \t]*`?(\d+(?:\.\d+)+)`?(?![\w.])",
+                         re.I | re.M)
+
+
+def recorded_version(text):
+    """The apb version a project's CLAUDE.md text records, or None."""
+    if not isinstance(text, str):
+        return None
+    m = APB_VERSION.search(text)
+    return m.group(1) if m else None
+
+
+def project_version(folder):
+    """The apb version recorded in folder's CLAUDE.md, or None (no file, no line)."""
+    try:
+        with open(os.path.join(folder, "CLAUDE.md"), encoding="utf-8") as f:
+            return recorded_version(f.read())
+    except (OSError, TypeError, ValueError):
+        return None
+
+
+PROJECT_SAID = "project-version-said.json"  # in .apb/: the plugin version the "behind" note last said
+
+
+def read_project_said(folder):
+    try:
+        with open(os.path.join(folder, ".apb", PROJECT_SAID), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return None
+    v = data.get("plugin") if isinstance(data, dict) else None
+    return v if parse(v) else None
+
+
+def record_project_said(folder, installed):
+    """Remember, on this machine only (.apb/ is git-ignored), that the "behind" note said plugin installed."""
+    try:
+        apb = os.path.join(folder, ".apb")
+        os.makedirs(apb, exist_ok=True)
+        ignore = os.path.join(apb, ".gitignore")
+        if not os.path.exists(ignore):
+            with open(ignore, "w") as f:
+                f.write("*\n")
+        path = os.path.join(apb, PROJECT_SAID)
+        tmp = "%s.%d" % (path, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"plugin": installed}, f)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def project_note(folder, installed):
+    """The Version line's words about the project's own apb version (#186), or None: in the apb repo, or
+    when the project has taken the plugin's version. Local only: it reads CLAUDE.md, never GitHub.
+
+    A missing `apb version:` line is said every time. "Behind" is said once per plugin version (review of
+    #199, Decision 12 b): the note remembers the plugin version it said in .apb/project-version-said.json
+    and stays quiet until the installed plugin is newer than that. Most apb merges change nothing a project
+    holds, so saying it every session would only send the orchestrator to the same empty lookup."""
+    if not folder or is_apb_repo(folder) or not parse(installed):
+        return None
+    recorded = project_version(folder)
+    if recorded is None:
+        return ("this project's CLAUDE.md has no `apb version:` line, so no one can tell which apb changes it "
+                "has: run the apb-update skill (`/apb:apb-update`) between cards; it adds the line in a PR here")
+    if not newer(installed, recorded):
+        return None
+    said = read_project_said(folder)
+    if said is not None and not newer(installed, said):
+        return None
+    record_project_said(folder, installed)
+    return ("this project took apb %s; the plugin is %s. Between cards, run `python3 %s` to see whether "
+            "anything since then changes the project's files; if it does, the apb-update skill "
+            "(`/apb:apb-update`) takes it in a PR here. Said once per plugin version"
+            % (recorded, installed, os.path.join(ROOT, "scripts", "apb-update.py")))
 
 
 def read_manifest(root):
