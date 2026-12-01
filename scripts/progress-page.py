@@ -78,11 +78,12 @@ def board(project):
 
 
 def done_count(b):
-    """(cards in Done, all cards) on the board."""
+    """(cards in Done, all cards) on the board, leaving out the Backlog: its cards are ranked, not chosen
+    (#194), so they aren't work yet."""
     if not b:
         return 0, 0
     done = sum(len(cards) for name, cards in b["columns"] if name.lower() == "done")
-    return done, sum(len(cards) for _, cards in b["columns"])
+    return done, sum(len(cards) for name, cards in b["columns"] if name.lower() != "backlog")
 
 
 # ---------------------------------------------------------------- the events file

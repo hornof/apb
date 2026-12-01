@@ -55,6 +55,9 @@ def project(items, options=("Todo", "In progress", "In review", "Done")):
                                 for n, s in items]}}
 
 
+FIVE = ("Backlog", "Todo", "In progress", "In review", "Done")  # the columns since #194
+
+
 class Board(unittest.TestCase):
     def test_columns_in_board_order_cards_in_board_order(self):
         b = pp.board(project([(5, "Done"), (3, "Todo"), (9, "In progress"), (1, "Done"), (2, "Todo")]))
@@ -82,16 +85,22 @@ class Board(unittest.TestCase):
         self.assertEqual(pp.done_count(b), (2, 4))
         self.assertEqual(pp.done_count(None), (0, 0))
 
+    def test_backlog_cards_dont_count(self):
+        # Review of #201, Fix 2: a Backlog card is ranked, not chosen (#194), so it isn't work in the total.
+        b = pp.board(project([(1, "Done"), (2, "Backlog"), (3, "Todo"), (4, "Backlog"), (5, "Done")], FIVE))
+        self.assertEqual(pp.done_count(b), (2, 3))
+
     def test_random_boards_keep_every_card_once(self):
         rng = random.Random(7)
-        names = ["Todo", "In progress", "In review", "Done", None]
+        names = ["Backlog", "Todo", "In progress", "In review", "Done", None]
         for _ in range(200):
             items = [(n, rng.choice(names)) for n in range(rng.randint(0, 30))]
-            b = pp.board(project(items))
+            b = pp.board(project(items, FIVE))
             got = [c["number"] for _, cards in b["columns"] for c in cards]
             self.assertEqual(sorted(got), [n for n, _ in items])
             done, total = pp.done_count(b)
-            self.assertEqual((done, total), (sum(s == "Done" for _, s in items), len(items)))
+            self.assertEqual((done, total), (sum(s == "Done" for _, s in items),
+                                             sum(s != "Backlog" for _, s in items)))
 
 
 class Agents(unittest.TestCase):
