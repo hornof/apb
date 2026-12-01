@@ -22,7 +22,7 @@ The builder doesn't decide this alone. When it finds an idea outside its issue, 
 
 ## The Inbox
 
-The Inbox is every open issue that is not on the board. A new idea goes in as one GitHub issue, not on the board and with no label: write it up in a file and create it with `gh issue create --title "<the result>" --body-file <file>`.
+The Inbox is every open issue that is not on the board. A new idea goes in as one GitHub issue, not on the board, and without the `build` label (a label that says where it came from may stay): write it up in a file and create it with `gh issue create --title "<the result>" --body-file <file>`.
 
 An Inbox issue is written so that someone who wasn't there can act on it months later:
 - **Title:** the result someone gets, for example "Visitors can filter the gallery by month", not "filter idea".
@@ -51,13 +51,15 @@ A Backlog card has no `build` label yet. It gets one when the human picks it int
 Grooming means going over the Inbox and the Backlog and keeping them true. It happens between rounds, and whenever the Inbox is past its cap. Claude does the reading and proposes each change; the human says yes or no in one reply.
 
 1. **List the Inbox:** `gh issue list --search "no:project" --state open`.
-2. For each Inbox issue, and each Backlog card:
-   - **Rank** it: put it in the Backlog, in its place by "Priorities", with `gh project item-add` and then `gh project item-edit` to set its column to Backlog in the same step, so no card is left in "No Status".
-   - **Merge** two issues that describe the same idea. Keep the clearer one, copy anything missing into it, and close the other as "not planned" with a comment linking the one kept.
-   - **Update** it when something has changed: a closed card now does part of it, the size looks different, or an open question has an answer. Edit the issue body, and add a comment saying what changed.
+2. For each Inbox issue and each Backlog card, propose one of:
+   - **Rank** it: its place in the Backlog, by "Priorities".
+   - **Merge** two issues that describe the same idea: keep the clearer one, with anything missing copied into it, and close the other as "not planned" with a comment linking the one kept.
+   - **Update** it when something has changed: a closed card now does part of it, the size looks different, or an open question has an answer. The issue body is edited, with a comment saying what changed.
    - **Close** an idea nobody needs any more as "not planned", with one line saying why. A closed issue keeps the record of what was decided, so the same idea isn't argued again.
    - Or leave it in the Inbox, unranked, for now.
-3. **Post a short "what changed" note on the coordination issue:** what was ranked and where, merged, updated or closed, and the Backlog's new order. The human approves in one reply, and Claude makes the changes.
+3. **Post a short "what changed" note on the coordination issue:** what would be ranked and where, merged, updated or closed, and the Backlog's new order. The human approves in one reply. Once the human approves, Claude makes the changes.
+
+How Claude ranks a card in its place: `gh project item-add` puts the issue on the board, and `gh project item-edit` sets its column to Backlog in the same step, so no card is left in "No Status". `gh` has no command that sets a card's place in a column. Claude sets it with GitHub's GraphQL mutation `updateProjectV2ItemPosition`, giving `afterId` the card it goes under (with no `afterId` the card goes to the top, as `scripts/board-move.py` does), or the human drags the card on the board.
 4. **Count the issues opened and closed since the last grooming,** and put both numbers in the note. If more were opened than closed two groomings in a row, the filing bar is too low: say so in the note, and file fewer, larger ideas.
 
 Rules grooming keeps:
@@ -90,7 +92,7 @@ A round runs from the human picking cards into Todo until those cards are Done. 
 3. Check its size. A small idea is one build card. A medium one is split into cards, one PR each. A large one starts its own PRD, then a TDD, with their gates (see the playbook's "The steps").
 4. If it changes the approved PRD or TDD, the human approves that change first.
 5. The orchestrator proposes the round to the human in one line with a recommended answer, and waits for the yes.
-6. Move each chosen card into Todo, in build order: `gh project item-edit` sets its column, and `gh issue edit N --add-label build` labels it. Add the acceptance criteria, and the Needs and "Can be built at the same time as" lines, as `skills/apb-board/SKILL.md` describes for every build card.
+6. Move each chosen card into Todo, each in its place in build order: `gh project item-edit` sets its column, `updateProjectV2ItemPosition` puts it in its place (see "Grooming"), and `gh issue edit N --add-label build` labels it. Add the acceptance criteria, and the Needs and "Can be built at the same time as" lines, as `skills/apb-board/SKILL.md` describes for every build card.
 
 Mid-round adds are the human's call. A card the human adds in the middle of a round goes straight to Todo, labeled `build`, without waiting in the Backlog.
 

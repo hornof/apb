@@ -81,6 +81,14 @@ class TheGuide(unittest.TestCase):
             self.assertIn(words, body, words)
         self.assertNotIn("--label", body)
 
+    def test_an_inbox_issue_keeps_its_source_labels(self):
+        # Review of #201, Fix 4: only `build` is kept off an Inbox issue; labels such as from-tahoe-tracker stay.
+        self.assertIn("not on the board, and without the `build` label", self.parts["The Inbox"])
+        self.assertNotIn("no label", flat(self.text))
+        board = flat(read("skills/apb-board/SKILL.md"))
+        self.assertIn("not on the board, and without the `build` label", board)
+        self.assertNotIn("no label", board)
+
     def test_the_inbox_cap(self):
         body = self.parts["The Inbox"]
         self.assertIn("past 30, groom before the next card", body)
@@ -117,6 +125,23 @@ class TheGuide(unittest.TestCase):
         for words in ("Rank", "Merge", "Update", "Close", "not planned"):
             self.assertIn(words, body, words)
         self.assertLess(body.index("List the Inbox"), body.index("Rank"))
+
+    def test_grooming_proposes_first_and_changes_after_the_yes(self):
+        # Review of #201, Fix 5: step 2 proposes, step 3 ends with the changes made after the approval.
+        body = self.parts["Grooming"]
+        self.assertIn("For each Inbox issue and each Backlog card, propose one of:", body)
+        self.assertIn("Once the human approves, Claude makes the changes.", body)
+        step2 = body[body.index("propose one of:"):body.index("3. ")]
+        self.assertNotIn("gh project", step2)
+
+    def test_says_how_a_card_is_put_in_its_place(self):
+        # Review of #201, Fix 3: gh has no command that sets a card's position.
+        text = flat(self.text)
+        self.assertIn("updateProjectV2ItemPosition", text)
+        self.assertIn("afterId", text)
+        self.assertIn("drags", text)
+        self.assertIn("in its place", self.parts["Grooming"])
+        self.assertIn("in its place", self.parts["A round"])
 
     def test_grooming_posts_a_note_the_human_approves_in_one_reply(self):
         body = self.parts["Grooming"]
