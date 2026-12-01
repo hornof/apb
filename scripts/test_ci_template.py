@@ -157,18 +157,19 @@ class TemplateShape(unittest.TestCase):
         # Run the template's own grep, as the changes job does: code=true when any line
         # survives `grep -v`. The oracle is the rule: only top-level LOG.md, README.md,
         # CLAUDE.md and anything under docs/ count as docs.
+        # Cases are generated: every docs name, and every near miss made from one by adding a
+        # suffix or a prefix, each alone and next to a real docs file.
         docs = {"LOG.md", "README.md", "CLAUDE.md"}
         def is_docs(path):
             return path in docs or path.startswith("docs/")
-        cases = [
-            ["CLAUDE.md"],
-            ["CLAUDE.md", "LOG.md"],
-            ["CLAUDE.md", "docs/playbook.md", "README.md"],
-            ["CLAUDE.md", "src/app.js"],
-            ["src/CLAUDE.md"],
-            ["XCLAUDE.md"],
-            ["index.html"],
-        ]
+        names = sorted(docs) + ["docs/guide.md"]
+        variants = list(names)
+        for name in names:
+            variants += [name + suffix for suffix in (".bak", "x", "/")]
+            variants += [prefix + name for prefix in ("x", "src/")]
+        cases = [[v] for v in variants]
+        cases += [[v, docs_file] for v in variants for docs_file in names]
+        cases += [names, names + ["src/app.js"], ["index.html"]]
         pattern = self.docs_pattern()
         for files in cases:
             got = subprocess.run(["grep", "-qvE", pattern], input="\n".join(files) + "\n",
