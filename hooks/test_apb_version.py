@@ -992,6 +992,22 @@ class Round(Clean):
         set_gh(self.gh, "0.3.50")
         self.assertEqual(self.wake(merge=False), "")
 
+    def test_after_a_compaction_the_bump_wake_never_says_start_here(self):
+        # Review fix 2 on #203: in the apb repo the Plugin X.Y.Z commit lands about a minute after the
+        # merge. The merge wake says hand off; the next wake, without a merge, on main's new version, must
+        # not then say "start its builder now, in this session".
+        version.record_round(self.clone, "s1", "compact", now=self.started + 300)
+        set_gh(self.gh, "0.3.50")  # the bump hasn't landed: main is at the session's version
+        merge_wake = self.wake(merge=True)
+        self.assertIn("hand off at this merge", merge_wake)
+        set_gh(self.gh, "0.3.51")  # the bump lands
+        bump_wake = self.wake(merge=False)
+        self.assertNotIn("start its builder now", bump_wake)
+        self.assertNotIn("Todo has another card", bump_wake)
+        self.assertIn("compacted", bump_wake)
+        self.assertIn("0.3.51", bump_wake)
+        self.assertEqual(self.wake(merge=False), "")  # said once
+
     def test_a_session_that_has_not_compacted_never_hands_off_for_it(self):
         set_gh(self.gh, "0.3.50")
         self.assertEqual(self.wake(), "")  # the current plugin, no compaction: nothing to say

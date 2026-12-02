@@ -486,8 +486,8 @@ def exception_text(script, installed, changes):
             "saying why, for example \"#N tests the end-of-turn rule #M just changed, and this session still "
             "runs the old one\"." % (script, BASH_TIMEOUT))
     if changes is None:
-        return (" The exception: if a merge since this session started changed `hooks/`, `agents/`, `skills/` "
-                "or a script a hook calls, and that card depends on the change, " + then)
+        return (" The exception: if a merge since this session started changed a file under `hooks/`, `agents/`, "
+                "`skills/` or `scripts/` (not tests), and that card depends on the change, " + then)
     if not changes:
         return (" No merge since this session started changed `hooks/`, `agents/`, `skills/` or `scripts/`, so "
                 "the exception (the next card needs what just merged) doesn't apply.")
@@ -524,6 +524,12 @@ def wake_note(project, session, report, gh="gh", root=ROOT, timeout=TIMEOUT):
         if not merged and read_said(project).get(session) == main:
             return ""
         record_said(project, session, main)
+        if state.get("compacted"):
+            # Review fix 2 on #203: the version bump lands after the merge's wake, which already said to hand
+            # off. This wake must not then say to start the next card here.
+            return ("apb version check: this session runs apb plugin %s; main is at %s. This session has "
+                    "compacted, so the hand-off at the last merge stands (%s): don't start another card here."
+                    % (installed, main, RULE))
         changes = session_run_changes(project, state.get("started"), timeout)
         return ("apb version check: this session runs apb plugin %s; main is at %s. A round runs in one "
                 "session, on the plugin version it started with (%s). After this merge:\n"
