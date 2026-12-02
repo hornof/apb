@@ -525,7 +525,7 @@ def wake_note(project, session, report, gh="gh", root=ROOT, timeout=TIMEOUT):
             return ""
         record_said(project, session, main)
         if state.get("compacted"):
-            # Review fix 2 on #203: the version bump lands after the merge's wake, which already said to hand
+            # Review fix 2 on #203: the Plugin X.Y.Z commit lands after the merge's wake, which already said to hand
             # off. This wake must not then say to start the next card here.
             return ("apb version check: this session runs apb plugin %s; main is at %s. This session has "
                     "compacted, so the hand-off at the last merge stands (%s): don't start another card here."

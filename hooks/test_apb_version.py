@@ -997,10 +997,10 @@ class Round(Clean):
         # merge. The merge wake says hand off; the next wake, without a merge, on main's new version, must
         # not then say "start its builder now, in this session".
         version.record_round(self.clone, "s1", "compact", now=self.started + 300)
-        set_gh(self.gh, "0.3.50")  # the bump hasn't landed: main is at the session's version
+        set_gh(self.gh, "0.3.50")  # the Plugin X.Y.Z commit hasn't landed yet: main equals this session
         merge_wake = self.wake(merge=True)
         self.assertIn("hand off at this merge", merge_wake)
-        set_gh(self.gh, "0.3.51")  # the bump lands
+        set_gh(self.gh, "0.3.51")  # the Plugin X.Y.Z commit lands
         bump_wake = self.wake(merge=False)
         self.assertNotIn("start its builder now", bump_wake)
         self.assertNotIn("Todo has another card", bump_wake)
