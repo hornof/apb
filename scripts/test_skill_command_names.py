@@ -16,11 +16,13 @@ COMMAND = re.compile(r"(?<![\w./>-])/(apb:)?(apb-[a-z]+)")
 
 
 def files():
-    for top in ("docs", "skills", "agents", "templates", "hooks"):
+    # Every folder, test files included; only this file is skipped, since its oracle needs the short form.
+    for top in ("docs", "skills", "agents", "templates", "hooks", "scripts"):
         for d, _, names in os.walk(os.path.join(ROOT, top)):
             for n in names:
-                if n.endswith((".md", ".py")) and not n.startswith("test_"):
-                    yield os.path.join(d, n)
+                path = os.path.join(d, n)
+                if n.endswith((".md", ".py")) and os.path.abspath(path) != os.path.abspath(__file__):
+                    yield path
     yield os.path.join(ROOT, "README.md")
 
 
