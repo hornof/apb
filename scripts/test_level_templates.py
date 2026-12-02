@@ -30,6 +30,12 @@ PRD_PROTO = "templates/PRD-prototype-template.md"
 TDD = "templates/TDD-template.md"
 TDD_PROTO = "templates/TDD-prototype-template.md"
 SKILLS = ("skills/prd/SKILL.md", "skills/tdd/SKILL.md", "skills/cards/SKILL.md")
+# Each skill's words for leaving the add-ons out at prototype level.
+LEAVE_OUT = {
+    "skills/prd/SKILL.md": "write no requirement",
+    "skills/tdd/SKILL.md": "leave out",
+    "skills/cards/SKILL.md": "make no card",
+}
 
 # The card's list of what a prototype leaves out unless the human asks, as the words that must name each one.
 ADD_ONS = {
@@ -258,11 +264,13 @@ class SkillsReadTheLevel(unittest.TestCase):
             self.assertRegex(flat(read(rel)), r"no level line[^.]*(commercial|full)", rel)
 
     def test_each_skill_leaves_out_every_add_on_unless_asked(self):
-        for rel in SKILLS:
-            proto = " ".join(prototype_sentences(rel))
-            for name, pat in ADD_ONS.items():
-                self.assertRegex(proto, pat, "%s: %s" % (rel, name))
-            self.assertRegex(proto, r"unless the human asks", rel)
+        # One prototype sentence must hold the skill's leave-out words, every add-on and "unless the human
+        # asks", so turning the rule around ("write a requirement for each") fails the test.
+        for rel, leave_out in LEAVE_OUT.items():
+            hits = [s for s in prototype_sentences(rel)
+                    if leave_out in s and "unless the human asks" in s
+                    and all(re.search(p, s) for p in ADD_ONS.values())]
+            self.assertTrue(hits, "%s: no prototype sentence that says %r about every add-on" % (rel, leave_out))
 
     def test_setup_check_stays_at_both_levels(self):
         # #213 Decided for you 6: the setup card's own setup check is no add-on.
