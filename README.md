@@ -45,7 +45,7 @@ Optional: a second reviewer can follow the project on its coordination issue, th
 
 One small project, run from `/apb:setup` through the PRD, the TDD, the cards, one build, one review and one merge, with every step written down so you can run it yourself after installing.
 
-Placeholder for #198: the example is being written, and its link goes here ([#198](https://github.com/hornof/apb/issues/198)).
+Follow [the example](docs/example.md): a one-page site that shows a random quote, in a new public repo of your own, hosted free on GitHub Pages. About an hour of your time, over about 3 hours.
 
 ## Core rules
 
