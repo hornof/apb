@@ -45,7 +45,7 @@ Optional: a second reviewer can follow the project on its coordination issue, th
 
 One small project, run from `/apb:setup` through the PRD, the TDD, the cards, one build, one review and one merge, with every step written down so you can run it yourself after installing.
 
-Follow [the example](docs/example.md): a one-page site that shows a random quote, in a new public repo of your own, hosted free on GitHub Pages. About an hour of your time, over about 3 hours.
+Follow [the example](docs/example.md): a one-page site that shows a random quote, in a new public repo of your own, hosted free on GitHub Pages. About an hour of your time, over about 2½ hours.
 
 ## Core rules
 

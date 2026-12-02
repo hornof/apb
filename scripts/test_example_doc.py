@@ -294,6 +294,27 @@ class Setup(unittest.TestCase):
         self.assertIn("0 required approvals", self.step("e. **Protect `main`", "5. **Claude's GitHub account.**"))
 
 
+def elapsed_total(page):
+    """The elapsed figure on the page's Total row, such as '2½ hours'."""
+    m = re.search(r"^\| \*\*Total\*\* \| [^|]* \| \*\*about ([^*]+)\*\* \|", page, re.M)
+    return m.group(1) if m else None
+
+
+class Readme(unittest.TestCase):
+    def test_the_readme_states_the_pages_elapsed_time(self):
+        # Review Fix 4 on #231: the README's line on the example and the page's Total row agree.
+        total = elapsed_total(read(PAGE))
+        self.assertIsNotNone(total)
+        line = next(l for l in read("README.md").splitlines() if "](docs/example.md)" in l)
+        self.assertIn("over about %s" % total, line)
+        others = set(re.findall(r"about ([\d½]+ hours?)", line)) - {total}
+        self.assertEqual(others, set(), line)
+
+    def test_the_total_reader_refuses_a_page_without_the_row(self):
+        self.assertEqual(elapsed_total("| **Total** | **about an hour** | **about 2½ hours** |"), "2½ hours")
+        self.assertIsNone(elapsed_total("| Total | an hour | 2 hours |"))
+
+
 class Tdd(unittest.TestCase):
     def test_the_split_named_up_front_is_used(self):
         # Review Fix 3 on #231: the tdd skill takes the split the PRD input issue or the PRD names.
