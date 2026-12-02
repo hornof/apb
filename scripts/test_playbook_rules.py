@@ -86,49 +86,78 @@ def identifiers_and_strings(node):
     return out
 
 
-def reads_the_playbook(tree, cls, meth):
-    """Whether the test method reads the playbook: its code names it, or a constant, a module function, a
-    class helper or the class's setUp it uses does."""
-    consts = {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign)
-              and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
-              for t in n.targets if isinstance(t, ast.Name)}
+def string_values(body):
+    """{name: [strings]} for each assignment in `body` whose value is a string, or a tuple, list or set
+    of strings: a module's or a class's constants."""
+    out = {}
+    for n in body:
+        if not isinstance(n, ast.Assign):
+            continue
+        v = n.value
+        if isinstance(v, ast.Constant) and isinstance(v.value, str):
+            strings = [v.value]
+        elif isinstance(v, (ast.Tuple, ast.List, ast.Set)) and v.elts and all(
+                isinstance(e, ast.Constant) and isinstance(e.value, str) for e in v.elts):
+            strings = [e.value for e in v.elts]
+        else:
+            continue
+        for t in n.targets:
+            if isinstance(t, ast.Name):
+                out[t.id] = strings
+    return out
+
+
+def what_a_test_uses(tree, cls, meth):
+    """(words, strings) a test method reaches: its own code, its class's setUp, and the module functions
+    and class helpers it calls, followed through. `words` holds the names it uses and `strings` the
+    strings in that code; both also get the strings of the module's or the class's constants it names."""
+    consts = string_values(tree.body)
+    consts.update(string_values(cls.body))
     funcs = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
     funcs.update({n.name: n for n in cls.body if isinstance(n, ast.FunctionDef) and not n.name.startswith("test")})
-    seen, todo, words = set(), [meth] + [funcs[n] for n in ("setUp", "setUpClass") if n in funcs], []
+    seen, words, strings = set(), [], []
+    todo = [meth] + [funcs[n] for n in ("setUp", "setUpClass") if n in funcs]
     while todo:
         node = todo.pop()
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+                strings.append(sub.value)
         for w in identifiers_and_strings(node):
-            words.append(consts.get(w, w))
+            if w in consts:
+                # A constant counts by what it holds, not its name: PLAYBOOK_SECTION = '"…"' reads nothing.
+                words.extend(consts[w])
+                strings.extend(consts[w])
+            else:
+                words.append(w)
             if w in funcs and w not in seen:
                 seen.add(w)
                 todo.append(funcs[w])
+    return words, strings
+
+
+def reads_the_playbook(tree, cls, meth):
+    """Whether the test method reads the playbook: its code names it, or a constant, a module function, a
+    class helper or the class's setUp it uses does."""
+    words, _ = what_a_test_uses(tree, cls, meth)
     return any("playbook" in w.lower() for w in words)
 
 
 def pinned_sentences(files=None):
     """(file, test, words) for each string a test that reads the playbook checks against it.
 
-    A string counts when it has at least MIN_WORDS words, is in the playbook, isn't in KEPT and isn't a
-    rule's name or a part of one."""
+    The strings are the ones the test reaches (what_a_test_uses). A string counts when it has at least
+    MIN_WORDS words, is in the playbook, isn't in KEPT and isn't a rule's name or a part of one."""
     playbook = flat(read_playbook())
     names = [flat(n) for n in rule_names() + section_names()]
     found = []
     for path, src in (test_files() if files is None else files):
         tree = ast.parse(src)
-        consts = {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign)
-                  and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
-                  for t in n.targets if isinstance(t, ast.Name)}
         for cls in [n for n in tree.body if isinstance(n, ast.ClassDef)]:
             for meth in [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name.startswith("test")]:
                 if not reads_the_playbook(tree, cls, meth):
                     continue
-                strings = []
-                for sub in ast.walk(meth):
-                    if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
-                        strings.append(sub.value)
-                    elif isinstance(sub, ast.Name) and sub.id in consts:
-                        strings.append(consts[sub.id])
-                for words in dict.fromkeys(flat(x).lstrip("- ").strip('"') for x in strings):
+                _, strings = what_a_test_uses(tree, cls, meth)
+                for words in dict.fromkeys(flat(x).lstrip("-# ").strip('"') for x in strings):
                     if len(words.split()) < MIN_WORDS or words not in playbook or words in KEPT:
                         continue
                     if any(words in name for name in names):
@@ -218,6 +247,42 @@ class NoTestPinsAPlaybookSentence(unittest.TestCase):
                          [("scripts/test_x.py", "T.test_it", sentence)])
         # The other direction: the same test without the word "playbook" doesn't read it, so it pins nothing.
         self.assertEqual(pinned_sentences([("scripts/test_x.py", src.replace("docs/playbook.md", "x.md"))]), [])
+
+    # Review Fix 1 on PR #229: a sentence pinned from outside the test method is found too.
+    SENTENCE = "Only reading, checking and answering are not changes"
+    HEAD = "import unittest\nPLAYBOOK = 'docs/playbook.md'\n\n"
+    HELD_ELSEWHERE = {
+        "a module tuple": HEAD + "PHRASES = (%r, 'x y')\n\n\nclass T(unittest.TestCase):\n"
+                                 "    def test_it(self):\n"
+                                 "        for p in PHRASES:\n"
+                                 "            self.assertIn(p, open(PLAYBOOK).read())\n",
+        "a module list": HEAD + "PHRASES = [%r]\n\n\nclass T(unittest.TestCase):\n"
+                                "    def test_it(self):\n"
+                                "        self.assertIn(PHRASES[0], open(PLAYBOOK).read())\n",
+        "a class attribute": HEAD + "class T(unittest.TestCase):\n"
+                                    "    WORDS = %r\n\n"
+                                    "    def test_it(self):\n"
+                                    "        self.assertIn(self.WORDS, open(PLAYBOOK).read())\n",
+        "a module helper": HEAD + "def check(tc, text):\n    tc.assertIn(%r, text)\n\n\n"
+                                  "class T(unittest.TestCase):\n"
+                                  "    def test_it(self):\n"
+                                  "        check(self, open(PLAYBOOK).read())\n",
+        "a class helper": HEAD + "class T(unittest.TestCase):\n"
+                                 "    def check(self, text):\n        self.assertIn(%r, text)\n\n"
+                                 "    def test_it(self):\n"
+                                 "        self.check(open(PLAYBOOK).read())\n",
+    }
+
+    def test_a_sentence_held_outside_the_method_is_found(self):
+        for how, src in self.HELD_ELSEWHERE.items():
+            found = pinned_sentences([("scripts/test_x.py", src % self.SENTENCE)])
+            self.assertEqual(found, [("scripts/test_x.py", "T.test_it", self.SENTENCE)], how)
+
+    def test_a_sentence_held_outside_the_method_in_a_test_that_skips_the_playbook_is_not(self):
+        # The other direction: the same tests reading another file pin nothing in the playbook.
+        for how, src in self.HELD_ELSEWHERE.items():
+            other = (src % self.SENTENCE).replace("docs/playbook.md", "x.md")
+            self.assertEqual(pinned_sentences([("scripts/test_x.py", other)]), [], how)
 
 
 if __name__ == "__main__":
