@@ -81,7 +81,7 @@ The orchestrator never tells the human "I can't see what the agent did". It can 
 - **Startup self-check.** At session start in the orchestrator's checkout, `hooks/apb-selfcheck.py` gives the orchestrator one block, and its first message starts with it, unasked, whatever the human's first message says. One line per check, ✅ or ❌, and each ❌ comes up before any other work. The script's docstring says what each line checks, and `hooks/test_apb_selfcheck.py` tests them:
   1. **Watcher:** this session, or another open one, holds the running watcher (#146).
   2. **GitHub account:** `gh` posts as Claude's account, not the human's.
-  3. **Board:** Todo, In progress and In review match GitHub (#156), and the Inbox is within its cap of 30 (#194).
+  3. **Board:** the top of Todo can be built, each card In progress has a branch or a PR, and each card's column matches its PR (#156); the Inbox is within its cap of 30 (#194).
   4. **Hooks:** apb's hooks act in this folder and nothing turns them off.
   5. **Version:** the plugin and, in the apb repo, the checkout are current with `main` (see above). In a project, it also says when the `apb version:` line is behind the plugin or missing; said, never ❌.
 
