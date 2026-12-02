@@ -252,7 +252,7 @@ A watcher wakes a Claude session when the project changes on GitHub. This is the
 
 **How each watcher runs today.**
 
-- **The orchestrator's watcher.** Runs: on the human's Mac, for the orchestrator's session: `scripts/apb-watch.py`, kept running by `hooks/apb-watch-start.py` (see "While Claude waits"). Known limits: only while the Mac is awake and the session is open; it backs off to 15 minutes, not an hour; it doesn't see new issues, board moves, commits whose checks end as before, or a draft marked ready (the builder's report wakes the orchestrator then).
+- **The orchestrator's watcher.** Runs: on the human's Mac, for the orchestrator's session: `scripts/apb-watch.py`, kept running by `hooks/apb-watch-start.py` (see "While Claude waits"). Known limits: only while the Mac is awake and the session is open; it backs off to 15 minutes, not an hour; it doesn't see new issues, board moves, or a draft marked ready (the builder's report wakes the orchestrator then).
 - **The advisor's watcher.** Runs: in Cowork, in the advisor's cloud chat, as a background job. Broken since Nov 21, 2026 (anthropics/claude-code#111511); until it is fixed, timed messages wake the advisor. Known limits: it can be up to one interval late, and sees a build only through its draft PR.
 
 ## While Claude waits
