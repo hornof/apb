@@ -84,11 +84,11 @@ def history(n, start=60, rng=None, project_every=3):
         number = 100 + i
         if i % project_every == 0:
             files = [rng.choice(["templates/ci-template.yml", "templates/CLAUDE-template.md",
-                                 "skills/setup/SKILL.md", "skills/tdd/SKILL.md",
+                                 "skills/setup/SKILL.md", "skills/cards/SKILL.md",
                                  "templates/gitignore-template"])]
         else:
             files = [rng.choice(["hooks/apb-stop.py", "docs/playbook.md", "agents/builder.md",
-                                 "skills/build/SKILL.md", "README.md"])]
+                                 "skills/build/SKILL.md", "README.md", "skills/tdd/SKILL.md"])]
         prs[v] = (number, files)
         bumps.append({"sha": sha(v), "commit": {"message": "Plugin %s (#%d)" % (v, number)}})
     bumps.reverse()
@@ -117,7 +117,7 @@ def oracle(prs, frm, to):
         if [int(x) for x in frm.split(".")] < parts <= [int(x) for x in to.split(".")]:
             numbers.append(number)
             for p in touched:
-                if p.startswith("templates/") or p in ("skills/setup/SKILL.md", "skills/tdd/SKILL.md"):
+                if p.startswith("templates/") or p in ("skills/setup/SKILL.md", "skills/cards/SKILL.md"):
                     paths.add(p)
     return sorted(numbers), sorted(paths)
 
@@ -376,12 +376,12 @@ class ProjectFiles(unittest.TestCase):
 
     def test_the_setup_skills_and_templates_count(self):
         for path in ["templates/ci-template.yml", "templates/CLAUDE-template.md", "skills/setup/SKILL.md",
-                     "skills/tdd/SKILL.md"]:
+                     "skills/cards/SKILL.md"]:
             self.assertTrue(update.PROJECT_FILE.fullmatch(path), path)
 
     def test_plugin_files_do_not(self):
         for path in ["hooks/apb-stop.py", "skills/build/SKILL.md", "docs/playbook.md", "agents/builder.md",
-                     "README.md", "skills/tdd/notes.md", "xtemplates/a"]:
+                     "README.md", "skills/tdd/notes.md", "xtemplates/a", "skills/tdd/SKILL.md"]:
             self.assertFalse(update.PROJECT_FILE.fullmatch(path), path)
 
 

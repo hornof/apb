@@ -216,17 +216,18 @@ class Playbook(unittest.TestCase):
             self.assertIn(part, self.rule)
 
 
-class TddSetupStep(unittest.TestCase):
-    """Step 5 of the tdd skill sets things up in each project too, so the update reads it (review of #199, Fix 5)."""
+class SetupCardStep(unittest.TestCase):
+    """The setup card (cards step 1) sets things up in each project too, so the update reads it (review of #199,
+    Fix 5). It was the tdd skill's fifth step until #215 moved it."""
 
     def test_named_wherever_the_project_files_are(self):
         for rel in ("scripts/apb-update.py", UPDATE_SKILL, "README.md"):
-            self.assertIn("skills/tdd/SKILL.md", read(rel), rel)
-        self.assertIn("skills/tdd/SKILL.md", the_rule(read("docs/playbook.md")))
+            self.assertIn("skills/cards/SKILL.md", read(rel), rel)
+        self.assertIn("skills/cards/SKILL.md", the_rule(read("docs/playbook.md")))
         skill = read(UPDATE_SKILL)
         for n in (2, 4):
             step = re.search(r"^%d\. (.*?)(?=^\d\. |\Z)" % n, skill, re.S | re.M).group(1)
-            self.assertIn("skills/tdd/SKILL.md", step, "step %d" % n)
+            self.assertIn("skills/cards/SKILL.md", step, "step %d" % n)
 
 
 class Readme(unittest.TestCase):
