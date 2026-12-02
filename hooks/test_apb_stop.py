@@ -1876,7 +1876,7 @@ class Properties(unittest.TestCase):
                     new_cases["after"] += after
                     new_cases["repeat"] += repeat
                     new_cases["malformed"] += malformed
-                    want_send_back = not hook_active and (no_line or (fact and not checked) or unlinked
+                    want_send_back = not hook_active and (no_line or (fact and not checked)  # no decision-link check (#188)
                                                           or after or repeat or malformed)
                     r = stop.handle(payload(message, stop_hook_active=hook_active, **extra), project, time.time(),
                                     no_github, no_github)

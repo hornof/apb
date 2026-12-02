@@ -289,7 +289,7 @@ class MalformedAsk(unittest.TestCase):
                      "1 thing for you to do: merge PR #44.",
                      "1 things for you to do right now: merge PR #44.",
                      "3 things for you to do right now:\n1. merge PR #44.\n2. merge PR #45.",
-                     "All clear."]:
+                     "All clear:"]:
             self.assertTrue(stop.ASK_LINE.match(stop.clean(line.splitlines()[0])), line)
             self.assertIsNone(stop.ask_block(line), line)
             r, project = self.stop_with("Status.\n\n" + line)

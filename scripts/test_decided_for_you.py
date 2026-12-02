@@ -174,10 +174,8 @@ class PlaybookBuckets(unittest.TestCase):
         self.assertIn("one of four buckets", text)
         self.assertIn("%s: " % BLOCK, text)
 
-    def test_the_merge_hand_off_accepts_decided_for_you(self):
-        reviews = section(read(PLAYBOOK), "How the human reviews")
-        self.assertIn("The merge accepts the Fix items and the %s items" % BLOCK, flat(reviews))
-        self.assertIn("The merge accepts the Fix items and the %s items" % BLOCK, flat(read(REVIEW_SKILL)))
+    # That a merge hand-off waits on the Decided for you items as on the Fix items is the end-of-turn
+    # check's behavior: DecidedItemsHoldTheMerge below, not the playbook's words (#188).
 
 
 class Prd(unittest.TestCase):
@@ -278,8 +276,8 @@ def review_post(order, rng):
 
 
 class ConsistencyCheckSections(unittest.TestCase):
-    """consistency-check.py reads the reviewer's post: a Decided-for-you item is never a Note, and it holds
-    the merge until it has a commit, as a Fix item does."""
+    """consistency-check.py reads the reviewer's post: a Decided-for-you item is applied like a Fix item, and a
+    Note is neither (#188: the check no longer reads Notes at all)."""
 
     def test_random_posts_split_into_the_right_sections(self):
         rng = random.Random(216)
@@ -289,28 +287,21 @@ class ConsistencyCheckSections(unittest.TestCase):
             if rng.random() < 0.3:
                 order.append("decisions")
             body, want = review_post(order, rng)
-            notes, _ = cc.note_items(body)
-            self.assertEqual(sorted(notes), want.get("notes", []), body)
             applied = cc.fix_items(body)
             self.assertEqual(sorted(applied), sorted(want.get("fix", []) + want.get("decided", [])), body)
 
     def test_a_decided_item_after_the_notes_is_not_a_note(self):
         body = "## Notes\n2. Slow.\nDecided for you:\n3. Blue button.\n"
-        notes, _ = cc.note_items(body)
-        self.assertEqual(sorted(notes), [2])
+        self.assertEqual(sorted(cc.fix_items(body)), [3])
 
     def test_a_note_after_a_decided_section_is_still_a_note(self):
         body = "Decided for you:\n3. Blue button.\nNotes:\n4. Slow.\n"
-        notes, _ = cc.note_items(body)
-        self.assertEqual(sorted(notes), [4])
         self.assertEqual(sorted(cc.fix_items(body)), [3])
 
     def test_the_decided_label_needs_the_whole_words(self):
         # "Decided" alone, or a sentence that starts with the words, opens no section.
         for line in ("Decided:", "Decided for you all, here is why.", "Decision 3 is yours."):
             body = "## Notes\n2. Slow.\n%s\n3. Still a note.\n" % line
-            notes, _ = cc.note_items(body)
-            self.assertEqual(sorted(notes), [2, 3], line)
             self.assertEqual(cc.fix_items(body), {}, line)
 
 
@@ -335,8 +326,8 @@ class ReviewFixes(unittest.TestCase):
         item = bullet(read(REVIEWER), "%s:" % BLOCK)
         self.assertIn('"kept as it is"', item)
         self.assertIn("kept as it is", flat(read(REVIEW_SKILL)))
-        self.assertTrue(cc.WHY_NOT.search("Grey button: kept as it is."))
-        self.assertFalse(cc.WHY_NOT.search("Grey button: it is kept."))
+        self.assertTrue(cc.STATUS.search("Grey button: kept as it is."))
+        self.assertFalse(cc.STATUS.search("Grey button: it is kept."))
 
     def test_the_gate_blocks_keep_the_review_numbers(self):
         for rel in (PRD_SKILL, TDD_SKILL):
@@ -378,7 +369,8 @@ class DecidedItemsHoldTheMerge(unittest.TestCase):
             self.assertEqual(self.found(item), [], item)
 
     def test_a_commit_not_on_the_pr_is_still_flagged(self):
-        self.assertEqual(self.t.cases(self.found("Blue button. Applied in 1234567.")), ["merge-with-open-request"])
+        # A hex word that is no commit on the PR, with nothing else said about the item (#159).
+        self.assertEqual(self.t.cases(self.found("Blue button. See 1234567.")), ["merge-with-open-request"])
 
 
 if __name__ == "__main__":

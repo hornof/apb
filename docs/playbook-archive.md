@@ -20,14 +20,10 @@
 
 ## Rules a script can check
 
-- **The flywheel rule.** The rule that was never broken on 2026-11-20 was the one enforced by code (the deny list on pushes to main); rules written only as prose were skipped whenever Code took a path the rule wasn't attached to.
+- **A script checks facts, not words.** On 2026-11-20 the one rule never broken was the one enforced by code (the deny list on pushes to main), so every broken rule got a check. By Dec 2 the checks that matched words (a decision's link, a reply for each Note, a status phrase, the assignee) sent back more right work than wrong: on tahoe-tracker and random-quote, Claude reworded or added bookkeeping to get past them (#188).
 - **build-in-todo:** 2026-11-20: #117 and #118 were built as separate sessions while their cards sat in Todo.
 - **in-review-with-draft-pr:** 2026-11-21: #153 and #140 went to In review a minute after their draft PRs #154 and #155 opened (#156).
-- **hand-off-not-assigned:** 2026-11-21 4:36 PM: #132 and PR #134 waited on the human with no assignee.
-- **resolved-decision-unconfirmed:** 2026-11-20: Decision 6 on PR #119 was resolved, and nothing acted on it until the human asked.
-- **reply-in-unanswered-decision:** 2026-11-20: the orchestrator's summary went inside Decision 7's thread on PR #120.
 - **merge-with-open-request:** 2026-11-20: PR #120 was called ready while the advisor's playbook comment was still unapplied.
-- **loose-follow-up:** 2026-11-22: PR #161 Note 2, PR #163 Note 6 and PR #164's advisor comment ("file one card") were left with no card until the human asked what was missing (#173).
 - **one-ask:** 2026-11-21 ~7:15 PM and ~8:10 PM, the ask twice in one reply; 2026-11-22 ~5:08 AM in "apb orch 11", the ask in two text blocks of one turn.
 - **repeated-ask:** 2026-11-21 ~8:14 PM in "apb orch 5", three replies in a row with the same ask.
 - **nothing-running:** 2026-11-21 ~4:58 PM, "Nothing for you to do right now. Waiting on a new comment on #25" with nothing running.
