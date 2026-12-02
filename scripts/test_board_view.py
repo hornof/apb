@@ -2,7 +2,7 @@
 python3 -m unittest discover -s scripts -t scripts -p test_board_view.py
 
 Done when (issue #93):
-- a fresh `/apb-setup` run ends with the board showing a "kanban" board view grouped by Status,
+- a fresh `/apb:apb-setup` run ends with the board showing a "kanban" board view grouped by Status,
   with no manual step;
 - it works for user-owned boards with the human's `gh` login;
 - the hand-off names what (if anything) still needs a manual step.
