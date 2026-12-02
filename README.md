@@ -6,9 +6,9 @@ It has been in use since July 2026: it built [hornof.org](https://hornof.org) an
 
 ## What you need
 
-- Claude Code ([quickstart](https://code.claude.com/docs/en/quickstart)) on a Claude subscription. The builder and the reviewer both run on it, and so does the optional @claude PR bot, via an OAuth token ([docs](https://code.claude.com/docs/en/github-actions)).
+- Claude Code ([quickstart](https://code.claude.com/docs/en/quickstart)) on a Claude subscription: all of apb's agents run on it.
 - A GitHub account. Each project gets its own repo and a GitHub Projects board.
-- `git` and `gh`, GitHub's command line tool. `/apb:setup` checks both and walks you through the one browser login `gh` needs.
+- `git` and `gh`, GitHub's command line tool. `/apb:setup` checks both and walks you through logging `gh` in to GitHub.
 
 ## Install
 
