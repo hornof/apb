@@ -48,7 +48,7 @@ Each requirement ends with the check that proves it.
 ## 12. Decisions so far
 | Question | Decision |
 |---|---|
-| `<question raised in review>` | `<answer, and where in the doc it now lives; for a decision a spike drove, a link to its docs/spikes/ file>` |
+| `<question raised in review>` | `<answer, and where in the doc it now lives; for a decision a spike drove, a link to its docs/spikes/ file; "Decided for you" for one Claude decided because it failed the ask test, which the human can overturn at any time>` |
 
 ## 13. Open questions
-`<Numbered. Each has Claude's recommended answer, so "ok" is a valid reply. "None" once all are answered.>`
+`<Numbered. Only questions where a different answer would change what gets built and would be costly to change later (the playbook's ask test); Claude decides the rest and lists them in section 12. Each has Claude's recommended answer, so "ok" is a valid reply. "None" once all are answered.>`

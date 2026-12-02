@@ -33,6 +33,7 @@ The cases:
 - merge-with-open-request: the turn asks the human to merge a PR while an advisor comment on it has no
   later reply from Claude that addresses it (links it or quotes it; the reviewer's posts don't count),
   or the reviewer's Fix post has an item with no commit on the PR and no reason it wasn't fixed (#159).
+  A "Decided for you" item is applied like a Fix item, so it needs a commit or a reason too (#216).
 - loose-follow-up: the turn asks the human to merge a PR, or says a PR is merged (the Stop hook reads
   "PR #N merged" in the message; the PR is found among the open PRs or the MERGED_PRS merged ones most
   recently updated), and a reviewer Note on it (a numbered item in the Notes section of a post of
@@ -116,12 +117,19 @@ SIGNATURE = re.compile(r"[—-]\s*Claude \([\w ]+\)\s*$")
 QUOTE_MIN = 15  # characters a quoted line needs to say which comment it answers
 # A word that may be a commit: 7 to 40 hex characters. It counts only if a commit on the PR starts with it.
 SHA = re.compile(r"(?i)(?<![0-9a-z])[0-9a-f]{7,40}(?![0-9a-z])")
+# A reason an item has no commit. "Kept as it is" marks a Decided-for-you item that keeps the PR as it is
+# (#216, review note 5).
 WHY_NOT = re.compile(r"(?i)\b(?:not fixed|won'?t fix|wontfix|why not|not doing|declined|no change|left as is|"
-                     r"not changed|skipped)\b")
+                     r"not changed|skipped|kept as it is|kept as is)\b")
 ITEM = re.compile(r"\s*(\d+)[.)]\s+\S")
 # A numbered item, maybe in bold: "2. …", "**3.** …" (#173).
 NOTE_ITEM = re.compile(r"\s*[*_]{0,2}(\d+)[.)][*_]{0,2}\s+\S")
 NOTES_HEADING = re.compile(r"(?i)notes?\b(?:\s*\([^)]*\))?\W*$")
+# The label of the reviewer's "Decided for you" section (#216): its items are applied like Fix items, and
+# are never Notes. Only the whole label counts, maybe with "items" and a "(…)" count after it.
+DECIDED_HEADING = re.compile(r"(?i)decided\s+for\s+you(?:\s+items?)?\b(?:\s*\([^)]*\))?\W*$")
+# A label that ends a Fix, Decided-for-you or Notes section, after heading or bold marks.
+OTHER_HEADING = re.compile(r"(?i)(?:notes?|decisions?)\b(?:\s*\([^)]*\))?\W*$")
 # A card a text links: #N, or a link to an issue. Not a PR ("PR #44"), an HTML entity (&#44;) or a word#N.
 CARD_REF = re.compile(r"(?<![\w/&#])(?<!PR )(?<!PRs )(?<!pull request )#(\d+)\b|github\.com/[\w.-]+/[\w.-]+/issues/(\d+)\b")
 # "no action" only: "Note 6 has no card yet" is a status, not a decision (review fix 2 on #179).
@@ -203,35 +211,42 @@ def thread_url(t):
     return first.get("url") or "a Decision thread"
 
 
-def fix_items(body):
-    """{item number: its text} for the Fix section of a reviewer's post, or {} if it has none. The section
-    starts at a line that begins with "Fix" (after heading or bold marks) and ends at the next such
-    heading line."""
-    found, current, inside = {}, None, False
+def applied_items(body):
+    """{item number: (its section, its text)} for the items applied before the human sees the PR: the Fix
+    section of a reviewer's post ("Fix") and its "Decided for you" section (#216). A section starts at a
+    line that begins with "Fix", or is only "Decided for you" (after heading or bold marks), and ends at
+    the next heading line or a "Notes" or "Decisions" line."""
+    found, current, inside = {}, None, None
     for line in own_text(body).splitlines():
         bare = line.strip().lstrip("#").strip().strip("*_").strip()
         heading = line.strip().startswith("#") or (line.strip().startswith("**") and line.strip().endswith("**"))
-        if re.match(r"(?i)fix\b", bare) and not ITEM.match(line):
-            inside, current = True, None
+        if not ITEM.match(line) and (re.match(r"(?i)fix\b", bare) or DECIDED_HEADING.match(bare)):
+            inside, current = ("Fix" if re.match(r"(?i)fix\b", bare) else "Decided for you"), None
             continue
-        if inside and (heading or re.match(r"(?i)(?:notes?|decisions?)\b\W*$", bare)):
-            inside, current = False, None
+        if inside and (heading or OTHER_HEADING.match(bare)):
+            inside, current = None, None
             continue
         if not inside:
             continue
         m = ITEM.match(line)
         if m:
             current = int(m.group(1))
-            found[current] = line
+            found[current] = (inside, line)
         elif current is not None and line.strip():
-            found[current] += "\n" + line
+            found[current] = (found[current][0], found[current][1] + "\n" + line)
     return found
+
+
+def fix_items(body):
+    """{item number: its text} for the Fix and "Decided for you" items of a reviewer's post, or {} if it
+    has none (see applied_items)."""
+    return {k: text for k, (_, text) in applied_items(body).items()}
 
 
 def note_items(body):
     """({item number: its text}, the post's other lines) for the Notes section of a reviewer's post. The
     section starts at a line that is only "Notes" (after heading or bold marks; a "(…)" may follow) and
-    ends at the next heading line or a "Fix" or "Decisions" line. An item is a numbered line, maybe in
+    ends at the next heading line or a "Fix", "Decided for you" or "Decisions" line. An item is a numbered line, maybe in
     bold ("**3.** …"), with the lines under it."""
     found, other, current, inside = {}, [], None, False
     for line in own_text(body).splitlines():
@@ -242,7 +257,8 @@ def note_items(body):
         if not item and NOTES_HEADING.match(bare):
             inside, current = True, None
             continue
-        if inside and (heading or (not item and re.match(r"(?i)(?:fix\w*|decisions?)\b\W*$", bare))):
+        if inside and (heading or (not item and (re.match(r"(?i)(?:fix\w*|decisions?)\b\W*$", bare)
+                                                 or DECIDED_HEADING.match(bare)))):
             inside, current = False, None
         if inside and item:
             current = int(item.group(1))
@@ -463,12 +479,12 @@ def merge_cases(s, hand_off):
                                         "advisor's comment %s has no reply that links it or quotes it and says it's "
                                         "done or why not. Act on it and reply first." % (n, c.get("url") or "on it")))
             if is_claude(c, login) and not is_advisor(c):
-                for k, text in sorted(fix_items(c.get("body")).items()):
+                for k, (kind, text) in sorted(applied_items(c.get("body")).items()):
                     if not on_pr(text, p.get("commits")) and not WHY_NOT.search(text):
                         out.append(_problem("merge-with-open-request", "this turn asks for the merge of PR #%d, but "
-                                            "Fix item %d in %s has no commit on the PR and no reason it wasn't fixed. "
-                                            "Add the commit to the Fix post, or say there why not."
-                                            % (n, k, c.get("url") or "the Fix post")))
+                                            "%s item %d in %s has no commit on the PR and no reason it wasn't "
+                                            "applied. Add the commit to the post, or say there why not."
+                                            % (n, kind, k, c.get("url") or "the %s post" % kind)))
     return out
 
 

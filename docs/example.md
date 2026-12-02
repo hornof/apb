@@ -95,10 +95,11 @@ What Claude does:
 - [unconfirmed] Draws a mockup of the page and links it from the PRD.
 - Opens a PR with all of it, and runs `/apb:review` on it: a separate Claude session, the reviewer, reads the PRD and posts one review on the PR. You never type `/apb:review` in this example; Claude runs it at every step that needs it.
 
-What you should see: a short summary in chat, in two parts:
+What you should see: a short summary in chat, in three parts:
 
 - **What you need to know**: what Claude found, one line each.
-- **What you need to decide**: each decision, one line each, with a recommended answer and a link to where it lives.
+- **What you need to decide**: each decision, one line each, with a recommended answer and a link to where it lives. Claude asks only when a different answer would change what gets built and would be costly to change later, so for a page this small there may be none.
+- **Decided for you**: everything else Claude and the reviewer chose, one numbered line each. Nothing to do; to change one, say so by its number, at any time.
 
 There are two kinds of decision, and you answer them in different places:
 
@@ -122,7 +123,7 @@ What Claude does:
 - Splits the work into pieces, each with the pieces it needs merged first and what you'll look at on its PR. [unconfirmed] Expect two or three pieces, such as "the page with a random quote" and "the button".
 - Runs `/apb:review` on the TDD's PR.
 
-What you should see: "1 thing for you to do right now: read PR #N and say yes, or what to change." Read `docs/TDD.md` on the PR. If there are Decision threads, answer them as in step 2. Then answer `yes`. Claude marks the TDD approved and asks you to merge. Merge it: gate 2.
+What you should see: the same short summary as in step 2, then "1 thing for you to do right now: say yes to PR #N, or what to change." If there are Decision threads, answer them as in step 2. Then answer `yes`. Claude marks the TDD approved and asks you to merge. Merge it: gate 2.
 
 Then Claude sets up what the TDD chose, before any card is built:
 

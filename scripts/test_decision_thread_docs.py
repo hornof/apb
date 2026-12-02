@@ -92,7 +92,9 @@ class Playbook(unittest.TestCase):
                       "Recommended: <letter>", "and why, in one line", "Resolve with no reply = <letter>",
                       "scripts/decision-check.py"):
             self.assertIn(words, shape, words)
-        self.assertIn("Decision: taste or a trade-off, in plain English.", flat(self.playbook))
+        # #216: a Decision is a choice that passes the ask test, not any matter of taste.
+        self.assertIn("Decision: a choice where a different answer would change what gets built and would be "
+                      "costly to change later, in plain English.", flat(self.playbook))
 
     def test_discuss_a_card_on_the_card_lets_only_the_advisor_reply_early(self):
         rule = block(self.track, "Discuss a card on the card.")
@@ -117,7 +119,7 @@ class Reviewer(unittest.TestCase):
         cls.text = flat(read("agents/reviewer.md"))
 
     def test_the_reviewer_writes_each_decision_in_plain_english(self):
-        decision = block(read("agents/reviewer.md"), "Decision: a matter of taste or a trade-off")
+        decision = block(read("agents/reviewer.md"), "Decision: a choice where a different answer")
         for words in ("plain English", "what the choice is and why it matters",
                       "what it means in practice", "Recommended: <letter>", "and why, in one line",
                       "Resolve with no reply = <letter>"):
