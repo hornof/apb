@@ -227,7 +227,7 @@ class TheGuide(unittest.TestCase):
         self.assertIn('COLUMNS = [("Backlog", ', read("scripts/board-view.py"))
 
     def test_an_issue_carries_build_only_once_chosen(self):
-        # The map artifact counts `build` issues as cards; an idea must not count until chosen.
+        # The progress page counts `build` issues as cards; an idea must not count until chosen.
         text = flat(self.text)
         self.assertIn("An issue in the Inbox or the Backlog never carries `build`", text)
 
@@ -243,8 +243,8 @@ class TheGuide(unittest.TestCase):
         self.assertIn("--collect", out.stdout)
 
     def test_every_repo_file_it_names_exists(self):
-        # A project's own files, such as "the project's `docs/MAP.md`", aren't in apb; their template is.
-        project_files = {"docs/MAP.md": "templates/MAP-template.md"}
+        # A project's own files, such as "the project's `docs/HISTORY.md`", aren't in apb; their template is.
+        project_files = {"docs/HISTORY.md": "templates/HISTORY-template.md"}
         named = re.findall(r"`((?:agents|hooks|scripts|skills|templates|docs)/[\w./-]+)`", self.text)
         self.assertTrue(named)
         for rel in named:
@@ -281,17 +281,9 @@ class OtherDocsPointToIt(unittest.TestCase):
                       "final report.", text)
         self.assertIn("`agents/builder.md`", section(read(GUIDE), "Out of scope or not"))
 
-    def test_map_template_has_an_inbox_row(self):
-        rows = [l for l in section(read("templates/MAP-template.md"), "GitHub").splitlines()
-                if l.startswith("| Inbox:")]
-        self.assertEqual(len(rows), 1)
-        self.assertIn("is:open+is:issue+no:project", rows[0])
-        self.assertIn("`docs/product-guide.md`", rows[0])
-
-    def test_map_template_has_no_ranking_issue_or_label_row(self):
-        rows = section(read("templates/MAP-template.md"), "GitHub")
-        self.assertNotIn("| Backlog ranking:", rows)
-        self.assertNotIn("label:backlog", rows)
+    def test_the_guide_gives_the_inbox_link(self):
+        # #217: the Inbox's link was a row of the project map, which went; the guide still gives it.
+        self.assertIn("issues?q=is:open+is:issue+no:project", read(GUIDE))
 
     def test_apb_board_points_to_the_guide_and_makes_no_label(self):
         board = read("skills/cards/SKILL.md")

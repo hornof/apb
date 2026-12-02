@@ -9,7 +9,7 @@ Claude Code runs this from hooks/hooks.json, with the event's JSON on stdin:
   branch or file name (/w/review-format, review-format, format.md) are left out. The format lives in agents/builder.md and agents/reviewer.md.
 - SubagentStop: when an agent's report says it "departed from" its file, or did something "as you
   asked, instead of" what its file says (outside quotes, backticks and lines quoted with ">"), a Departure line goes into .apb/events.jsonl (in apb projects,
-  the ones with docs/MAP.md, and in the apb repo itself; see hooks/apb_folder.py). hooks/apb-stop.py then sends back any hand-off to the human until
+  and in the apb repo itself; see hooks/apb_folder.py). hooks/apb-stop.py then sends back any hand-off to the human until
   the orchestrator has put it right and run:
 
     python3 <apb plugin folder>/hooks/apb-brief.py resolve "<what you did>"
@@ -201,7 +201,8 @@ def resolve(args):
         return 2
     project = apb_project()
     if not project:
-        print("Not an apb project (no docs/MAP.md here) nor the apb repo. Run it from the project's root.", file=sys.stderr)
+        print("Not an apb project nor the apb repo (see hooks/apb_folder.py). Run it from the project's root.",
+              file=sys.stderr)
         return 2
     path = os.path.join(project, ".apb", "events.jsonl")
     pending = 0

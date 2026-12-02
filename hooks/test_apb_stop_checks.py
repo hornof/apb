@@ -40,9 +40,8 @@ def stamp(t):
 
 def apb_project(remote=None):
     d = tempfile.mkdtemp()
-    os.makedirs(os.path.join(d, "docs"))
-    with open(os.path.join(d, "docs", "MAP.md"), "w") as f:
-        f.write("# map\n")
+    with open(os.path.join(d, "CLAUDE.md"), "w") as f:
+        f.write("# Repo rules (apb)\n")
     if remote:
         subprocess.run(["git", "init", "-q", d], check=True, timeout=30)
         subprocess.run(["git", "-C", d, "remote", "add", "origin", remote], check=True, timeout=30)

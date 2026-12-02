@@ -34,9 +34,8 @@ ALL_CLEAR = "All clear: both boards empty, no open PRs, as of 11:58 PM."
 
 def apb_project():
     d = tempfile.mkdtemp()
-    os.makedirs(os.path.join(d, "docs"))
-    with open(os.path.join(d, "docs", "MAP.md"), "w") as f:
-        f.write("# map\n")
+    with open(os.path.join(d, "CLAUDE.md"), "w") as f:
+        f.write("# Repo rules (apb)\n")
     return d
 
 
@@ -472,23 +471,24 @@ class CheckedThisTurn(unittest.TestCase):
             self.assertTrue(self.checked([{"event": "UserPromptSubmit"},
                                           {"event": "PostToolUse", "command": command, "exit": 0}]), command)
 
-    def test_the_map_and_progress_page_scripts_count(self):
-        for command in ["python3 scripts/map-artifact.py /tmp/m.html https://claude.ai/artifact/x",
-                        "python3 /Users/x/apb/scripts/progress-page.py /tmp/p.html",
+    def test_the_progress_page_script_counts(self):
+        for command in ["python3 /Users/x/apb/scripts/progress-page.py /tmp/p.html",
                         "timeout 120 python3 scripts/progress-page.py out.html",
-                        "scripts/map-artifact.py out.html"]:
+                        "scripts/progress-page.py out.html"]:
             self.assertTrue(self.checked([{"event": "UserPromptSubmit"},
                                           {"event": "PostToolUse", "command": command, "exit": 0}]), command)
 
     def test_a_failed_script_run_does_not_count(self):
-        for command in ["python3 scripts/map-artifact.py out.html", "python3 scripts/progress-page.py out.html"]:
+        for command in ["python3 scripts/progress-page.py out.html"]:
             self.assertFalse(self.checked([{"event": "UserPromptSubmit"},
                                            {"event": "PostToolUseFailure", "command": command, "exit": 1}]),
                              command)
 
     def test_other_commands_do_not_count(self):
         for command in ["ls", "python3 hooks/github.py", "echo gh", "cat .gitignore", "legit x", None,
-                        "cat scripts/map-artifact.py", "python3 scripts/test_progress_page.py",
+                        "cat scripts/progress-page.py", "python3 scripts/test_progress_page.py",
+                        # #217: the map script is gone, so a run of it looks nothing up
+                        "python3 scripts/map-artifact.py out.html",
                         "python3 scripts/apb-watch.py"]:
             self.assertFalse(self.checked([{"event": "UserPromptSubmit"},
                                            {"event": "PostToolUse", "command": command, "exit": 0}]), command)
@@ -1828,7 +1828,7 @@ class Properties(unittest.TestCase):
                     elif action == 4:  # the orchestrator looks it up
                         events.append({"event": "PostToolUse", "exit": 0,
                                        "command": rng.choice(["gh pr view 4", "git -C /r log -1",
-                                                              "python3 scripts/map-artifact.py m.html u",
+                                                              "gh issue view 4 --json state",
                                                               "python3 scripts/progress-page.py p.html"])})
                         checked = True
                     elif action == 5:  # an agent's lookup is not the orchestrator's

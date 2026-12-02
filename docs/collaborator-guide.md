@@ -30,7 +30,7 @@ Claude proposes every change as a pull request (PR) on GitHub. You approve a PR 
    - Answer the open questions in chat or on the PR. Each one has Claude's suggestion, so "ok" is a fine answer.
    - To comment on a specific line, use the PR's "Files changed" tab.
    - When the PRD says what you mean, tell Claude so in plain words, such as "yes, that's it". Claude makes its last updates to the PR and asks you to merge. Click **Merge**. That's gate 1. Nothing gets built before it.
-   - Lost track of what's where? `docs/MAP.md` lists every piece of the project.
+   - Lost track of what's where? The "Where things live" section at the top of `README.md` links the repo, the board, the live site and the local folder.
 
 5. **TDD.** Tell Claude: "PRD approved; draft the TDD." Claude writes `docs/TDD.md`: the parts of the system, where data is stored, and how each requirement is tested. It opens a PR. As with the PRD, Claude gives you a short summary in chat: what you need to know, what you need to decide, and what it decided for you. Then it asks you to say yes, or what to change. Saying yes and then merging is gate 2.
 

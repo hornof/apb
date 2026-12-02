@@ -1,7 +1,7 @@
 """Pop-up check: in an apb project Claude asks the human in chat, not with pop-up buttons, except during setup.
 
 Claude Code runs this from hooks/hooks.json as a PreToolUse hook, with the event's JSON on stdin. In an
-apb project (one with docs/MAP.md) or in the apb repo itself (see hooks/apb_folder.py) it refuses:
+apb project or in the apb repo itself (see hooks/apb_folder.py) it refuses:
 - AskUserQuestion, the multiple-choice card;
 - mcp__ccd_turn__wrap_up, the desktop app's end-of-turn box, when it has a question (`ask`) or buttons
   (`actions`). A recap-only wrap_up goes through.
@@ -64,8 +64,8 @@ def popup(tool, tool_input):
 def apb_project(p):
     """The apb project's folder, or the apb repo's, or None: CLAUDE_PROJECT_DIR, else the event's cwd.
 
-    An apb project has docs/MAP.md. The apb plugin's own repo has none, but it follows the playbook too,
-    so it counts; hooks/apb_folder.py says how it is known."""
+    An apb project's CLAUDE.md has the "# Repo rules (apb)" heading. The apb plugin's own repo has none,
+    but it follows the playbook too, so it counts; hooks/apb_folder.py says how it is known."""
     return project_dir(p)
 
 
@@ -111,7 +111,7 @@ def on_tool(p):
     if not popup(tool, p.get("tool_input")):
         return None
     folder = os.environ.get("CLAUDE_PROJECT_DIR") or p.get("cwd")
-    # Check the marker first, even before docs/MAP.md exists: step 1's card then claims it within minutes
+    # Check the marker first, even before CLAUDE.md exists: step 1's card then claims it within minutes
     # of step 0, so the 2-hour limit for an unclaimed marker never cuts into a long setup.
     if isinstance(folder, str) and setup_running(folder, p.get("session_id")):
         return None

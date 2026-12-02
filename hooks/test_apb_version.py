@@ -121,9 +121,8 @@ def plugin_root(installed):
 
 def apb_project():
     d = tmp()
-    os.makedirs(os.path.join(d, "docs"))
-    with open(os.path.join(d, "docs", "MAP.md"), "w") as f:
-        f.write("# map\n")
+    with open(os.path.join(d, "CLAUDE.md"), "w") as f:
+        f.write("# Repo rules (apb)\n")
     return d
 
 
@@ -153,7 +152,7 @@ def apb_checkout(project=False):
     git(tmp(), "clone", "-q", origin, seed)
     git(seed, "symbolic-ref", "HEAD", "refs/heads/main")
     if project:
-        commit(seed, "docs/MAP.md", "# map\n")
+        commit(seed, "CLAUDE.md", "# Repo rules (apb)\n")
     else:
         commit(seed, ".claude-plugin/plugin.json", json.dumps({"name": "apb", "version": "0.3.2"}))
         commit(seed, "hooks/apb-watch-start.py", "# the hook\n")

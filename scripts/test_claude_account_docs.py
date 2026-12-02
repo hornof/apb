@@ -87,7 +87,7 @@ class SetupStep(unittest.TestCase):
             self.assertIn(words, self.text, words)
 
     def test_how_to_check(self):
-        for words in ("gh auth status", "(GH_TOKEN)", "docs/MAP.md"):
+        for words in ("gh auth status", "(GH_TOKEN)", "token's expiry"):
             self.assertIn(words, self.text, words)
 
     def test_one_account_for_all_roles(self):
@@ -169,9 +169,6 @@ class OtherDocs(unittest.TestCase):
             text = flat(read(rel))
             self.assertNotIn("since Claude uses the human's login", text, rel)
             self.assertIn("Claude's own GitHub account (setup step 5), signed or not", text, rel)
-
-    def test_map_template_has_a_row(self):
-        self.assertIn("Claude's GitHub account", read("templates/MAP-template.md"))
 
     def test_readme_lists_the_script(self):
         self.assertIn("`scripts/claude-account.py`", read("README.md"))

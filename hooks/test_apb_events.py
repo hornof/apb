@@ -33,11 +33,10 @@ def run(payload, project, cwd=None):
 
 
 def apb_project():
-    """A temporary folder that looks like an apb project (it has docs/MAP.md)."""
+    """A temporary folder that looks like an apb project (its CLAUDE.md has the apb heading)."""
     d = tempfile.mkdtemp()
-    os.makedirs(os.path.join(d, "docs"))
-    with open(os.path.join(d, "docs", "MAP.md"), "w") as f:
-        f.write("# map\n")
+    with open(os.path.join(d, "CLAUDE.md"), "w") as f:
+        f.write("# Repo rules (apb)\n")
     return d
 
 

@@ -1,8 +1,10 @@
 """Where apb's hooks act: an apb project, or the apb repo itself. Every hook in hooks/hooks.json uses
 this one rule, so none skips the apb repo (issue #132; #118 fixed the watcher alone).
 
-- An apb project has docs/MAP.md.
-- The apb repo (or a fork or worktree of it) has no docs/MAP.md. It is the folder whose
+- An apb project's CLAUDE.md has the "# Repo rules (apb)" heading: a line that is exactly that, give or
+  take spaces at its ends. Setup writes it from templates/CLAUDE-template.md, whose first line it has
+  been since apb 0.1.0, so every project has it. Until #217 the marker was a docs file that #217 removed.
+- The apb repo (or a fork or worktree of it) has no such heading. It is the folder whose
   .claude-plugin/plugin.json names the plugin "apb" and that holds hooks/apb-watch-start.py. Claude
   Code's plugin names are the plugin's identity, so another plugin's repo has another name; and a repo
   that only borrowed the name has no hooks/apb-watch-start.py. Both must hold.
@@ -18,7 +20,9 @@ import os
 
 HOOK = os.path.join("hooks", "apb-watch-start.py")  # the file that marks the apb repo
 MANIFEST = os.path.join(".claude-plugin", "plugin.json")
-MAP = os.path.join("docs", "MAP.md")
+RULES = "CLAUDE.md"  # an apb project's rules, from templates/CLAUDE-template.md
+HEADING = "# Repo rules (apb)"  # that file's first line
+READ_MAX = 1 << 20  # bytes of CLAUDE.md read; a project's is a few KB
 
 
 def is_apb_repo(folder):
@@ -34,11 +38,23 @@ def is_apb_repo(folder):
     return isinstance(manifest, dict) and manifest.get("name") == "apb"
 
 
-def is_apb_folder(folder):
-    """True if apb's hooks act in folder: an apb project (docs/MAP.md) or the apb repo."""
+def is_apb_project(folder):
+    """True if folder is an apb project: its CLAUDE.md has the "# Repo rules (apb)" heading."""
     if not isinstance(folder, str) or not folder:
         return False
-    return os.path.isfile(os.path.join(folder, MAP)) or is_apb_repo(folder)
+    try:
+        with open(os.path.join(folder, RULES), encoding="utf-8", errors="replace") as f:
+            text = f.read(READ_MAX)
+    except OSError:
+        return False
+    return any(line.strip() == HEADING for line in text.splitlines())
+
+
+def is_apb_folder(folder):
+    """True if apb's hooks act in folder: an apb project (see is_apb_project) or the apb repo."""
+    if not isinstance(folder, str) or not folder:
+        return False
+    return is_apb_project(folder) or is_apb_repo(folder)
 
 
 def project_dir(p):

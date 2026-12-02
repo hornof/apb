@@ -171,8 +171,8 @@ class EndToEnd(unittest.TestCase):
     def setUp(self):
         self.dirs = []
         self.project = self.tmp()
-        os.makedirs(os.path.join(self.project, "docs"))
-        open(os.path.join(self.project, "docs", "MAP.md"), "w").close()
+        with open(os.path.join(self.project, "CLAUDE.md"), "w") as f:
+            f.write("# Repo rules (apb)\n")
         bin_dir = self.tmp()
         self.gh = os.path.join(bin_dir, "gh")
         with open(self.gh, "w") as f:

@@ -397,7 +397,7 @@ def check_board(ctx):
 def check_hooks(ctx):
     problems = []
     if not is_apb_folder(ctx.project):
-        problems.append("apb's hooks don't act in this folder (no docs/MAP.md, and not the apb repo)")
+        problems.append("apb's hooks don't act in this folder (its CLAUDE.md has no \"# Repo rules (apb)\" heading, and it isn't the apb repo)")
     hooks = read_json(os.path.join(ctx.plugin_root, "hooks", "hooks.json"))
     hooks = hooks.get("hooks") if isinstance(hooks, dict) else None
     if not isinstance(hooks, dict):

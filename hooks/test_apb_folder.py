@@ -1,8 +1,9 @@
 """Tests for apb_folder.py, and for every hook acting in the apb repo itself (issue #132).
 Run from the repo root: python3 -m unittest discover hooks
 
-apb's hooks act in an apb project (a folder with docs/MAP.md) and in the apb repo itself (its
-.claude-plugin/plugin.json names the plugin "apb" and it holds hooks/apb-watch-start.py). #118 made
+apb's hooks act in an apb project (a folder whose CLAUDE.md has the "# Repo rules (apb)" heading; #217
+took the rule off docs/MAP.md) and in the apb repo itself (its .claude-plugin/plugin.json names the
+plugin "apb" and it holds hooks/apb-watch-start.py). #118 made
 the watcher hook run there; the others skipped it, so on Nov 21 the Stop hook let "Nothing for you to
 do" through in a session on the apb repo while nothing was running.
 
@@ -49,6 +50,15 @@ folder_rule = load("apb_folder_under_test", os.path.join(HERE, "apb_folder.py"))
 with open(os.path.join(ROOT, ".claude-plugin", "plugin.json"), encoding="utf-8") as f:
     REAL_MANIFEST = f.read()
 
+# The CLAUDE.md texts a folder can have: an apb project's (the heading on its first line, or further
+# down), others, none. Only the first two mark an apb project.
+HEADING = "# Repo rules (apb)"
+PROJECT_CLAUDE = [HEADING + "\n## Rules\n- coordination: #3\n", "\n" + HEADING + "  \n",
+                  "# notes\n\n" + HEADING + "\n"]
+OTHER_CLAUDE = ["# apb\n\ncoordination: #25\n", "# Repo rules\n", "Repo rules (apb)\n",
+                "## Repo rules (apb)\n", "- see # Repo rules (apb) in apb\n", "", None]
+CLAUDES = PROJECT_CLAUDE + OTHER_CLAUDE
+
 # The manifest texts a folder can have: the real one, other names, broken files, none.
 MANIFESTS = [REAL_MANIFEST, json.dumps({"name": "apb"}), json.dumps({"name": "APB"}),
              json.dumps({"name": "other-plugin"}), json.dumps({"name": ["apb"]}), json.dumps(["apb"]),
@@ -64,11 +74,17 @@ class Clean(unittest.TestCase):
             shutil.rmtree(CREATED.pop(), ignore_errors=True)
 
 
-def make(map_md=False, manifest=None, hook=False):
-    """A temporary folder: docs/MAP.md if map_md, .claude-plugin/plugin.json with manifest (unless
-    None), hooks/apb-watch-start.py if hook. Clean removes it after the test."""
+def make(claude=None, manifest=None, hook=False, map_md=False):
+    """A temporary folder: CLAUDE.md with claude (unless None; True means an apb project's),
+    .claude-plugin/plugin.json with manifest (unless None), hooks/apb-watch-start.py if hook, and
+    docs/MAP.md if map_md (it marks nothing since #217). Clean removes it after the test."""
     d = tempfile.mkdtemp()
     CREATED.append(d)
+    if claude is True:
+        claude = PROJECT_CLAUDE[0]
+    if claude is not None:
+        with open(os.path.join(d, "CLAUDE.md"), "w") as f:
+            f.write(claude)
     if map_md:
         os.makedirs(os.path.join(d, "docs"))
         with open(os.path.join(d, "docs", "MAP.md"), "w") as f:
@@ -85,7 +101,7 @@ def make(map_md=False, manifest=None, hook=False):
 
 
 def apb_repo():
-    """A folder shaped like the apb repo: the real manifest and the watcher hook, no docs/MAP.md."""
+    """A folder shaped like the apb repo: the real manifest and the watcher hook, no project CLAUDE.md."""
     return make(manifest=REAL_MANIFEST, hook=True)
 
 
@@ -94,10 +110,11 @@ def neither():
     return make(manifest=json.dumps({"name": "other-plugin"}), hook=True)
 
 
-def oracle(map_md, manifest, hook):
-    """The rule, from the issue: a project has docs/MAP.md; the apb repo's manifest is a JSON object
+def oracle(claude, manifest, hook, map_md=False):
+    """The rule: a project's CLAUDE.md has a line that is exactly "# Repo rules (apb)", give or take
+    spaces at its ends (#217; docs/MAP.md counts for nothing); the apb repo's manifest is a JSON object
     whose name is exactly "apb", and it holds hooks/apb-watch-start.py."""
-    if map_md:
+    if claude is True or (isinstance(claude, str) and HEADING in [l.strip() for l in claude.splitlines()]):
         return True
     try:
         data = json.loads(manifest) if manifest is not None else None
@@ -164,14 +181,14 @@ class Rule(Clean):
     """apb_folder.py against the oracle, over every folder shape."""
 
     def test_every_shape_matches_the_oracle(self):
-        for map_md, manifest, hook in itertools.product([False, True], MANIFESTS, [False, True]):
-            d = make(map_md, manifest, hook)
+        for claude, manifest, hook, map_md in itertools.product(CLAUDES, MANIFESTS, [False, True], [False, True]):
+            d = make(claude, manifest, hook, map_md)
+            shape = (claude, manifest, hook, map_md)
             try:
-                expected = oracle(map_md, manifest, hook)
-                self.assertEqual(folder_rule.is_apb_folder(d), expected, (map_md, manifest, hook))
-                # The apb repo is the rule without docs/MAP.md.
-                self.assertEqual(folder_rule.is_apb_repo(d), oracle(False, manifest, hook),
-                                 (map_md, manifest, hook))
+                expected = oracle(*shape)
+                self.assertEqual(folder_rule.is_apb_folder(d), expected, shape)
+                # The apb repo is the rule without a project's CLAUDE.md.
+                self.assertEqual(folder_rule.is_apb_repo(d), oracle(None, manifest, hook), shape)
                 # project_dir: CLAUDE_PROJECT_DIR first, else the event's cwd; the folder or None.
                 old = os.environ.pop("CLAUDE_PROJECT_DIR", None)
                 try:
@@ -222,7 +239,7 @@ class EveryHookUsesTheRule(Clean):
             with open(os.path.join(HERE, name), encoding="utf-8") as f:
                 source = f.read()
             self.assertIn("from apb_folder import", source, name)
-            self.assertNotIn('"docs", "MAP.md"', source, name)  # no hook checks MAP.md on its own
+            self.assertNotIn("MAP.md", source, name)  # #217: no hook mentions the map
 
 
 class Events(Clean):
@@ -446,7 +463,7 @@ class RandomFolders(Clean):
         # own random test is in test_apb_watch_start.py).
         rng = random.Random(132)
         for i in range(48):
-            shape = (rng.random() < 0.3, rng.choice(MANIFESTS), rng.random() < 0.6)
+            shape = (rng.choice(CLAUDES), rng.choice(MANIFESTS), rng.random() < 0.6, rng.random() < 0.3)
             script = rng.choice([EVENTS, STOP, BRIEF, POPUPS])
             d = make(*shape)
             try:

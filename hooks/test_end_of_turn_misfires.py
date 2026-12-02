@@ -35,9 +35,8 @@ OID = "abc1234" + "5" * 33
 
 def project_with(events):
     d = tempfile.mkdtemp()
-    os.makedirs(os.path.join(d, "docs"))
-    with open(os.path.join(d, "docs", "MAP.md"), "w") as f:
-        f.write("# map\n")
+    with open(os.path.join(d, "CLAUDE.md"), "w") as f:
+        f.write("# Repo rules (apb)\n")
     os.makedirs(os.path.join(d, ".apb"))
     with open(os.path.join(d, ".apb", "events.jsonl"), "w") as f:
         for e in events:

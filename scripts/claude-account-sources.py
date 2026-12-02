@@ -5,7 +5,7 @@ Usage, from the new project's root:
 
 Step 5 of the setup skill runs it before asking about Claude's GitHub account. It looks at each folder directly
 inside every root (by default, the folder that holds the project) and lists the ones that are apb
-projects (they have docs/MAP.md) whose .claude/settings.local.json has a GH_TOKEN in its env block.
+projects (their CLAUDE.md has the "# Repo rules (apb)" heading; hooks/apb_folder.py) whose .claude/settings.local.json has a GH_TOKEN in its env block.
 The project being set up never counts.
 
 It prints one line per project, oldest first by the project's first commit (folders without commits
@@ -28,7 +28,9 @@ import sys
 
 TIME_LIMIT = 30  # seconds for each git call
 SETTINGS = os.path.join(".claude", "settings.local.json")
-MAP = os.path.join("docs", "MAP.md")
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "hooks"))
+from apb_folder import is_apb_project  # noqa: E402  (the one rule for what an apb project is)
 
 Source = collections.namedtuple("Source", "folder login first_commit")
 
@@ -78,7 +80,7 @@ def find(roots, project, run=run):
             if folder in seen or folder == here or not os.path.isdir(folder):
                 continue
             seen.add(folder)
-            if not os.path.isfile(os.path.join(folder, MAP)):
+            if not is_apb_project(folder):
                 continue
             env = env_block(folder)
             if not env.get("GH_TOKEN"):

@@ -34,5 +34,5 @@ Before step 1: open an issue called "PRD" and add it to the project's board in I
 9. **Get the human's yes before the merge.** Once the decisions are settled, the hand-off is "1 thing for you to do right now: say yes to PR #N, or what to change." Ask for the merge after the post-approval updates are in. A clear yes is approval; praise that comes with open questions is not. Ask only when it's genuinely unclear. After the yes, make these updates in the same PR. If the human merges first, the merge is the approval: don't ask again, and make these updates in a follow-up PR.
    - Export each mockup screen as a PNG into `docs/mockups/`, with a short README.
    - Change the status line at the top to APPROVED, with the name and date.
-   - Add a line to `docs/HISTORY.md` and update `docs/MAP.md`.
+   - Add a line to `docs/HISTORY.md`.
    - Ask the human to merge. Merging is gate 1. No TDD work before that.

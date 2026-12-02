@@ -1,7 +1,7 @@
 """Stop hook: when the orchestrator's work runs out, its message must say who holds the ball.
 
 Claude Code runs this from hooks/hooks.json when a turn of the main session ends, with the event's
-JSON on stdin. It acts only in an apb project (one with docs/MAP.md) or in the apb repo itself (see
+JSON on stdin. It acts only in an apb project or in the apb repo itself (see
 hooks/apb_folder.py), and reads .apb/events.jsonl, which hooks/apb-events.py writes. With no events
 file yet (a fresh clone of the apb repo) it reads no events and lets the stop through.
 
@@ -28,7 +28,7 @@ file yet (a fresh clone of the apb repo) it reads no events and lets the stop th
   orchestrator itself ran no lookup that
   finished without error in this turn, the hook sends the message back once, with a note that starts
   "You stated a GitHub fact without checking it this turn." A lookup is a gh or git command, or a run
-  of scripts/map-artifact.py or scripts/progress-page.py, which call gh themselves. It checks only
+  of scripts/progress-page.py, which calls gh itself. It checks only
   that some lookup ran in that turn, not which one, and not whether the fact is true. When both
   checks fail, one send-back carries both notes.
 - On any stop whose ask block hands something to the human, if an agent's report said it departed
@@ -183,10 +183,10 @@ MAX_FACTS = 5  # facts named in the note and the log
 # Quoted words: in quotation marks or backticks, or in single quotes that aren't an apostrophe.
 QUOTE = re.compile(r"\"[^\"\n]*\"|“[^”\n]*”|`[^`\n]*`|(?<!\w)'[^'\n]*'(?!\w)")
 QUOTED = re.compile(r"\s*>")  # a quoted line
-# A command that looks GitHub up: gh, git, or apb's map or progress-page script, which call gh
-# themselves. First in the command, or after a separator or a timeout.
+# A command that looks GitHub up: gh, git, or apb's progress-page script, which calls gh
+# itself. First in the command, or after a separator or a timeout.
 LOOKUP = re.compile(r"(?:^|[;&|(])\s*(?:timeout\s+\S+\s+)?"
-                    r"(?:gh|git|(?:(?:\S*/)?python3?\s+)?(?:\S*/)?(?:map-artifact|progress-page)\.py)(?:\s|$)")
+                    r"(?:gh|git|(?:(?:\S*/)?python3?\s+)?(?:\S*/)?progress-page\.py)(?:\s|$)")
 
 PR_TIME_LIMIT = 4  # seconds for one gh call
 PR_BUDGET = 6  # seconds for the already-done check's PR and thread lookups together; the Stop

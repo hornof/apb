@@ -160,9 +160,6 @@ def plugin_root(installed):
 
 def project(line="- apb version: 0.3.62"):
     d = tmp()
-    os.makedirs(os.path.join(d, "docs"))
-    with open(os.path.join(d, "docs", "MAP.md"), "w") as f:
-        f.write("# map\n")
     with open(os.path.join(d, "CLAUDE.md"), "w") as f:
         f.write("# Repo rules (apb)\n## Rules\n- coordination: #3\n%s\n- Tests first.\n" % (line or ""))
     return d

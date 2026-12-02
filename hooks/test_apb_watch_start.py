@@ -49,14 +49,11 @@ elif mode[0] == "hang":
 
 
 def apb_project(claude_md=None):
-    """A temporary folder that looks like an apb project (it has docs/MAP.md)."""
+    """A temporary folder that looks like an apb project: its CLAUDE.md has the apb heading, then
+    claude_md if given."""
     d = tempfile.mkdtemp()
-    os.makedirs(os.path.join(d, "docs"))
-    with open(os.path.join(d, "docs", "MAP.md"), "w") as f:
-        f.write("# map\n")
-    if claude_md is not None:
-        with open(os.path.join(d, "CLAUDE.md"), "w") as f:
-            f.write(claude_md)
+    with open(os.path.join(d, "CLAUDE.md"), "w") as f:
+        f.write("# Repo rules (apb)\n" + (claude_md or ""))
     return d
 
 
@@ -680,7 +677,7 @@ class RandomFiles(unittest.TestCase):
 
 
 class TheApbRepo(unittest.TestCase):
-    """The apb repo has no docs/MAP.md, but its sessions need waking on a merge too (#118)."""
+    """The apb repo is no apb project, but its sessions need waking on a merge too (#118)."""
 
     def test_the_apb_repo_gets_a_watcher_on_its_own_repo(self):
         project, fake = apb_repo(), fake_watcher("found")
