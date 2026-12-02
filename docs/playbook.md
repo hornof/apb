@@ -189,7 +189,7 @@ The orchestrator never tells the human "I can't see what the agent did". It can 
 - **What counts as a change.** Undoing or withdrawing something, promising to do something differently "from now on" (even only in chat), rewording or "clarifying" a rule, fixing a typo, moving a card, restarting a watcher, and telling an agent to start or stop are all changes. Only reading, checking and answering are not changes.
   - When the human says to stop changing things, make no change of any kind until they say otherwise.
   - When the human asks what changed since a given moment, answer only about the time since then. If nothing changed, say "nothing".
-- **Copy a go-ahead from chat onto the card.** When the human approves something in chat, such as a card to start or a decision, post it on the card or the coordination issue in the same turn, quoting their words and the time. Then the advisor sees it, and it stays on GitHub.
+- **Copy a go-ahead from chat onto the card.** When the human approves something in chat, such as a card to start or a decision, post it on the card or the coordination issue in the same turn, quoting their words and the time. Then an advisor, if the project has one, sees it, and it stays on GitHub.
 - **Project map** (`docs/MAP.md`): every piece of the project, where it lives (GitHub, Claude artifacts, the developer's computer, outside services), what it's for and when it's used. It lists only things that rarely change. It never copies a status, such as the current stage. The board shows where the project stands. Claude checks every row after every merge, whenever a PR is marked ready for review, at the end of each stage, and whenever the human asks where things stand. Whenever Claude adds a new piece (a Claude artifact, a folder, a scheduled task, an outside account), it updates the map at the same time.
   - The map lives in two places: `docs/MAP.md` and the map artifact, a Claude artifact the human can open from anywhere. Claude edits only `docs/MAP.md`, then builds the map artifact from it with `scripts/map-artifact.py` in the apb plugin and publishes it to the same link. So the two never disagree. Never edit the map artifact by hand.
   - The script's links to repo files point at the branch it was built from, and it stops if a linked file isn't on GitHub. Build it again from main after each merge.
@@ -326,7 +326,7 @@ The build can run with the human watching, or unattended, for example overnight.
 - **A new commit every 30–60 minutes is the only sign the work is running.** Not a status message, not "the process is alive".
 - **Write the stopping rules into the kickoff:** stop when every feature is accepted, or after N tries with no test improvement (write down why), or at a maximum number of tries.
 - **A scheduled check watches the run:** it looks at how recent the last commit is and answers open questions on the issues. If it can restart a stuck worker, it uses the same commit-age rule.
-- **Questions go on the issue.** A question for the human or the advisor is a comment on the card's GitHub issue. A question asked only in chat gets lost. Claude never passes messages through the human.
+- **Questions go on the issue.** A question for the human, or for the advisor if the project has one, is a comment on the card's GitHub issue. A question asked only in chat gets lost. Claude never passes messages through the human.
 - **Only the worker writes to the build log** while it runs.
 
 ## The build record

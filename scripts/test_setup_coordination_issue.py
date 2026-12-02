@@ -92,6 +92,23 @@ class SetupOpensTheIssue(unittest.TestCase):
     def test_it_goes_on_the_map(self):
         self.assertIn("docs/MAP.md", self.body)
 
+    def test_it_skips_when_a_coordination_issue_is_already_named(self):
+        # Review Fix 1: the update skill re-runs new setup steps on projects already set up, some with an
+        # issue in another repo (apb's own #25). The skip comes first, before the command that opens one.
+        rule = "Skip this step if CLAUDE.md's `coordination:` line already names an issue."
+        self.assertIn(rule, self.body)
+        self.assertLess(self.body.index(rule), self.body.index("gh issue create"))
+
+    def test_the_skip_rule_agrees_with_the_hook(self):
+        # Oracle: the hook's parser. Before setup the line names no issue (so 5h runs); after 5h, or with
+        # another repo's issue, it names one (so 5h is skipped).
+        mod = hook()
+        template = read(TEMPLATE)
+        old = coordination_line(template)[0]
+        self.assertEqual(mod.coordination(template), (None, None))
+        for line in ("- coordination: #12", "- coordination: hornof/apb#25"):
+            self.assertIsNotNone(mod.coordination(template.replace(old, line))[1], line)
+
     def test_the_no_account_path_still_opens_it(self):
         self.assertRegex(steps()["5"], r"says no[^.]*step 5%s" % STEP)
 
@@ -116,6 +133,11 @@ class TheFirstComment(unittest.TestCase):
         self.assertRegex(self.text, r"[Aa]n optional advisor[^.]*may also read[^.]*post")
         self.assertNotRegex(self.text.lower(), r"advisor (must|needs)|requires? an advisor")
 
+    def test_no_sentence_is_long(self):
+        # Review Fix 3: the first sentence was 45 words.
+        for s in re.split(r"(?<=[.!?])\s", self.text):
+            self.assertLessEqual(len(s.split()), 30, s)
+
     def test_holds_no_placeholder(self):
         self.assertNotRegex(self.text, r"<[^>]+>")
 
@@ -134,6 +156,12 @@ class TheCoordinationLine(unittest.TestCase):
         line = coordination_line(read(TEMPLATE))[0]
         self.assertIn("step 5%s" % STEP, line)
         self.assertNotIn("advisor", line)
+
+    def test_the_template_line_says_setup_writes_only_this_repos_form(self):
+        # Review Fix 4: setup writes `#N`; `owner/name#N` is for a human pointing at another repo.
+        line = coordination_line(read(TEMPLATE))[0]
+        self.assertIn("writes `#N` here.", line)
+        self.assertIn("For an issue in another repo, write `owner/name#N`.", line)
 
     def test_the_line_setup_writes_is_read_back_by_the_hook(self):
         # Property: for any issue number, the template with its line replaced as step 5h says is read by
@@ -188,6 +216,14 @@ class TheAdvisorIsOptional(unittest.TestCase):
             for line in read(rel).splitlines():
                 if "advisor" in line.lower():
                     self.assertRegex(line, self.OPTIONAL, "%s: %s" % (rel, line))
+
+    def test_the_playbook_rules_name_the_advisor_only_if_there_is_one(self):
+        # Review Fix 2.
+        text = flat(read("docs/playbook.md"))
+        self.assertIn("Then an advisor, if the project has one, sees it, and it stays on GitHub.", text)
+        self.assertIn("A question for the human, or for the advisor if the project has one, is a comment", text)
+        self.assertNotIn("Then the advisor sees it", text)
+        self.assertNotIn("A question for the human or the advisor", text)
 
     def test_the_playbook_says_what_the_coordination_issue_is(self):
         text = flat(read("docs/playbook.md"))
