@@ -80,10 +80,25 @@ class Summary(unittest.TestCase):
         self.assertIn("Decision thread", body)
         self.assertIn("section 13 (Open questions)", body)
 
-    def test_each_decision_gets_context_not_files(self):
+    def test_each_open_question_gets_context_and_its_link_not_files(self):
         # The playbook rule it follows gives "the exact files to look at"; step 7 overrides that.
         _, body = self.summary_step()
-        self.assertIn("one line of context instead of files to look at", body)
+        self.assertIn("one line of context and the link to its line, instead of files to look at", body)
+
+    def test_reviewer_decisions_are_linked_not_asked_in_chat(self):
+        # Decision 9 = b: the reviewer's Decisions stay as conversations on the PRD PR.
+        _, body = self.summary_step()
+        for words in ("The reviewer's Decisions stay as conversations on the PRD PR",
+                      "with its thread link and recommendation", "doesn't ask it in chat",
+                      '"Resolve conversation"'):
+            self.assertIn(words, body, words)
+
+    def test_only_the_open_questions_are_asked_in_chat_one_at_a_time(self):
+        _, body = self.summary_step()
+        asked = body[body.index("Only the open questions"):]
+        self.assertIn("section 13 (Open questions)", asked)
+        self.assertIn("are asked in chat: one at a time", asked)
+        self.assertNotIn("Decision", asked)
 
     def test_the_prd_links_the_research_not_the_pr(self):
         _, body = self.summary_step()
@@ -156,6 +171,25 @@ class RestatedEndings(unittest.TestCase):
         for words in ("What you need to know", "What you need to decide", 'never "go read these docs"',
                       "prd step"):
             self.assertIn(words, rule, words)
+
+    def test_playbook_gate_rule_links_decisions_and_asks_open_questions(self):
+        rule = self.gate_rule()
+        self.assertIn("reviewer's Decisions linked to their threads", rule)
+        self.assertIn("open questions asked one at a time", rule)
+
+    def test_playbook_no_repeat_rule_has_the_gate_1_exception(self):
+        text = flat(read(PLAYBOOK))
+        start = text.index("Don't repeat the review items in chat.")
+        bullet = text[start:text.index(" - ", start)]
+        n, _ = step_with("What you need to know")
+        for words in ("At gate 1", "lists the reviewer's Decisions", "as links, one line each",
+                      "asks none of them in chat", "(prd step %d)" % n):
+            self.assertIn(words, bullet, words)
+
+    def test_collaborator_guide_sends_decisions_to_the_pr(self):
+        step = self.guide_step(4, "Review the PRD.")
+        self.assertIn("open questions one at a time", step)
+        self.assertIn("answer each on the PR", step)
 
     def test_playbook_names_the_right_prd_step(self):
         n, _ = step_with("What you need to know")

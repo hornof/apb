@@ -26,7 +26,7 @@ Claude proposes every change as a pull request (PR) on GitHub. You approve a PR 
 
 3. **PRD input.** The repo has an issue called "PRD input" (on GitHub, under the repo's **Issues** tab). It lists questions to answer. Write your answers, and anything else you want built, as a comment on it. Then tell Claude: "I posted the PRD input; draft the PRD." Claude writes `docs/PRD.md`, makes clickable mockups of the main screens if the product has screens, and opens a PR. If a technical question could change the design, such as whether something is possible at all, Claude first runs a spike: a short, time-boxed investigation that answers it, saved in `docs/spikes/`. The PR waits until each question is answered, or until you accept the risk.
 
-4. **Review the PRD.** Claude gives you a short summary in chat: what you need to know, and what you need to decide. It asks the decisions one at a time, each with its suggestion, so "ok" is a fine answer.
+4. **Review the PRD.** Claude gives you a short summary in chat: what you need to know, and what you need to decide. It asks the PRD's open questions one at a time, each with its suggestion, so "ok" is a fine answer. The reviewer's decisions are linked instead: answer each on the PR, by a comment or "Resolve conversation".
    - Answer the open questions in chat or on the PR. Each one has Claude's suggestion, so "ok" is a fine answer.
    - To comment on a specific line, use the PR's "Files changed" tab.
    - When the PRD says what you mean, tell Claude so in plain words, such as "yes, that's it". Claude makes its last updates to the PR and asks you to merge. Click **Merge**. That's gate 1. Nothing gets built before it.
