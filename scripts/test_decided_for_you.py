@@ -252,8 +252,10 @@ cc = load_consistency_check()
 HEADINGS = {
     "fix": ["## Fix", "**Fix items**", "Fix:", "### Fix (2)"],
     "notes": ["## Notes", "**Notes**", "Notes:", "Note (1)"],
+    # Review fix 1 on #222: "Decided for you items" is the name the reviewer file and the playbook use.
     "decided": ["## Decided for you", "**Decided for you**", "Decided for you:", "Decided for you (3)",
-                "### Decided for you"],
+                "### Decided for you", "## Decided for you items", "**Decided for you items**",
+                "Decided for you items:", "Decided for you items (2)"],
     "decisions": ["## Decisions", "**Decisions**", "Decisions:"],
 }
 
@@ -310,6 +312,73 @@ class ConsistencyCheckSections(unittest.TestCase):
             notes, _ = cc.note_items(body)
             self.assertEqual(sorted(notes), [2, 3], line)
             self.assertEqual(cc.fix_items(body), {}, line)
+
+
+class ReviewFixes(unittest.TestCase):
+    """The docs side of the review of PR #222: fixes 3 and 4, and notes 5 to 7."""
+
+    def test_the_no_repeat_exception_covers_both_gates(self):
+        text = flat(read(PLAYBOOK))
+        start = text.index("Don't repeat the review items in chat.")
+        rule = text[start:text.index(" - ", start)]
+        for words in ("Decided for you items", "(prd step 7)", "At gate 2", "(tdd step 4)",
+                      "under their review numbers"):
+            self.assertIn(words, rule, words)
+
+    def test_a_moved_decision_lands_in_the_post_and_the_index(self):
+        _, body = step_with(REVIEW_SKILL, "Check before the hand-off.")
+        for words in ("delete its thread", "add the item under its own number to the Decided for you post",
+                      "correct the counts in the index", "before the human sees the PR"):
+            self.assertIn(words, body, words)
+
+    def test_an_item_that_keeps_the_pr_is_marked_and_the_check_accepts_the_mark(self):
+        item = bullet(read(REVIEWER), "%s:" % BLOCK)
+        self.assertIn('"kept as it is"', item)
+        self.assertIn("kept as it is", flat(read(REVIEW_SKILL)))
+        self.assertTrue(cc.WHY_NOT.search("Grey button: kept as it is."))
+        self.assertFalse(cc.WHY_NOT.search("Grey button: it is kept."))
+
+    def test_the_gate_blocks_keep_the_review_numbers(self):
+        for rel in (PRD_SKILL, TDD_SKILL):
+            self.assertIn("keep their review numbers", flat(read(rel)), rel)
+
+    def test_the_tdd_template_records_gate_2_choices(self):
+        section_text = section(read("templates/TDD-template.md"), BLOCK)
+        self.assertIn("overturn", section_text)
+        self.assertIn("ask test", section_text)
+        self.assertIn('"%s" section' % BLOCK, flat(read(TDD_SKILL)))
+
+
+class DecidedItemsHoldTheMerge(unittest.TestCase):
+    """Review fix 2 on #222: through the whole check, a Decided-for-you item with no commit holds the merge,
+    as a Fix item does, and one with a commit on the PR, or marked "kept as it is" (note 5), passes."""
+
+    def setUp(self):
+        import test_consistency_check as t
+        self.t = t
+
+    def found(self, item, heading="## Decided for you items"):
+        t = self.t
+        review = ("Index: 1 Fix, 1 decided for you.\n\n## Fix\n1. Rename the flag. abc1234\n\n%s\n2. %s\n\n"
+                  "— Claude (reviewer)" % (heading, item))
+        p = t.pr(120, assignees=[t.HUMAN], comments=[t.comment(review)], commits=[t.OID])
+        return cc.check(t.snap(prs=[p]), {"prs": [120], "merge": [120], "issues": [], "decisions": []})
+
+    def test_an_item_with_no_commit_is_flagged_by_its_kind(self):
+        for heading in HEADINGS["decided"]:
+            found = self.found("Blue button: it matches the logo.", heading)
+            self.assertEqual(self.t.cases(found), ["merge-with-open-request"], heading)
+            self.assertIn("Decided for you item 2", found[0]["problem"], heading)
+
+    def test_an_item_with_a_commit_on_the_pr_passes(self):
+        self.assertEqual(self.found("Blue button: it matches the logo. Applied in abc1234."), [])
+
+    def test_an_item_that_keeps_the_pr_as_it_is_passes(self):
+        for item in ("Keep the grey button: kept as it is.", "Keep the label. Kept as is."):
+            self.assertEqual(self.found(item), [], item)
+
+    def test_a_commit_not_on_the_pr_is_still_flagged(self):
+        self.assertEqual(self.t.cases(self.found("Blue button. Applied in 1234567.")), ["merge-with-open-request"])
 
 
 if __name__ == "__main__":

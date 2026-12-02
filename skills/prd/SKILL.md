@@ -23,7 +23,7 @@ Before step 1: open an issue called "PRD" and add it to the project's board in I
 7. **Run `/apb:review` on the PR, then hand the human a short summary, not the docs.** The summary is a few lines in chat, in three parts:
    - **What you need to know:** what the research found, including the answer to each technical uncertainty, one line each, for example "Can the site show the live camera feeds? Yes: each camera page offers an embed link."
    - **What you need to decide:** the reviewer's Decision items and the PRD's own open questions, one line each, each with a recommended answer. Each decision line links where it lives: its Decision thread, or its line in the PRD's section 13 (Open questions). If there are none, say "Nothing to decide."
-   - **"Decided for you":** one block, one line each: what was chosen and why, for every choice that failed the ask test, yours and the reviewer's Decided for you items. Number them, so the human can overturn any of them at any time by its number. The block only lists them: don't ask about them.
+   - **"Decided for you":** one block, one line each: what was chosen and why, for every choice that failed the ask test, yours and the reviewer's Decided for you items. The reviewer's items keep their review numbers; number yours on from the review's last item, so each number points at one item. The human can overturn any of them at any time by its number. The block only lists them: don't ask about them.
 
    Never "go read these docs", and never a list of files to open. The PRD links the research docs and findings files for anyone who wants them.
 

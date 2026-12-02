@@ -16,3 +16,9 @@
 `<For each piece: what the human looks at on its PR, usually the preview link and one check that takes a minute or two.>`
 ## Risks
 `<what could sink this, and the check that catches it early>`
+## Decided for you
+| # | Choice | What was chosen, and why |
+|---|---|---|
+| `<the number it has in the gate 2 summary>` | `<a choice that failed the ask test: a different answer wouldn't change what gets built, or would be cheap to change later>` | `<the answer, and where in the doc it lives>` |
+
+`<The human can overturn any of these at any time by its number.>`

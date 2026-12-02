@@ -117,15 +117,17 @@ SIGNATURE = re.compile(r"[—-]\s*Claude \([\w ]+\)\s*$")
 QUOTE_MIN = 15  # characters a quoted line needs to say which comment it answers
 # A word that may be a commit: 7 to 40 hex characters. It counts only if a commit on the PR starts with it.
 SHA = re.compile(r"(?i)(?<![0-9a-z])[0-9a-f]{7,40}(?![0-9a-z])")
+# A reason an item has no commit. "Kept as it is" marks a Decided-for-you item that keeps the PR as it is
+# (#216, review note 5).
 WHY_NOT = re.compile(r"(?i)\b(?:not fixed|won'?t fix|wontfix|why not|not doing|declined|no change|left as is|"
-                     r"not changed|skipped)\b")
+                     r"not changed|skipped|kept as it is|kept as is)\b")
 ITEM = re.compile(r"\s*(\d+)[.)]\s+\S")
 # A numbered item, maybe in bold: "2. …", "**3.** …" (#173).
 NOTE_ITEM = re.compile(r"\s*[*_]{0,2}(\d+)[.)][*_]{0,2}\s+\S")
 NOTES_HEADING = re.compile(r"(?i)notes?\b(?:\s*\([^)]*\))?\W*$")
 # The label of the reviewer's "Decided for you" section (#216): its items are applied like Fix items, and
-# are never Notes. Only the whole label counts, maybe with a "(…)" count after it.
-DECIDED_HEADING = re.compile(r"(?i)decided\s+for\s+you\b(?:\s*\([^)]*\))?\W*$")
+# are never Notes. Only the whole label counts, maybe with "items" and a "(…)" count after it.
+DECIDED_HEADING = re.compile(r"(?i)decided\s+for\s+you(?:\s+items?)?\b(?:\s*\([^)]*\))?\W*$")
 # A label that ends a Fix, Decided-for-you or Notes section, after heading or bold marks.
 OTHER_HEADING = re.compile(r"(?i)(?:notes?|decisions?)\b(?:\s*\([^)]*\))?\W*$")
 # A card a text links: #N, or a link to an issue. Not a PR ("PR #44"), an HTML entity (&#44;) or a word#N.

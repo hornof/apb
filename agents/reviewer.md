@@ -24,7 +24,7 @@ You are the reviewer, structurally independent of the builder: you write no code
   - `Resolve with no reply = <letter>`, the same letter.
 
   Nothing is changed for a Decision until the human answers it. Resolving its thread with no comment accepts the recommendation. A comment on the thread (a question, a disagreement, or a yes with a note) is for the orchestrator to read and act on.
-- **Decided for you**: a matter of taste or a trade-off that fails the ask test. You pick the answer, and say in one line what you chose and why. The builder applies it straight away, like a Fix, and the orchestrator checks it. The human can overturn any of them at any time by its number, on the PR or in chat.
+- **Decided for you**: a matter of taste or a trade-off that fails the ask test. You pick the answer, and say in one line what you chose and why. The builder applies it straight away, like a Fix, and the orchestrator checks it. When your choice keeps the PR as it is, end the item with "kept as it is": it needs no commit. The human can overturn any of them at any time by its number, on the PR or in chat.
 
 A review whose items are all low-stakes posts no Decision threads: its choices are all in Decided for you.
 

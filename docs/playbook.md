@@ -114,7 +114,7 @@ The orchestrator never tells the human "I can't see what the agent did". It can 
   - No Decisions: "1 thing for you to do right now: merge PR #N." If the PR changes how the product looks, the line ends with the preview link: `Preview: <link>`. The merge accepts the Fix items and the Decided for you items. The human opens the PR only if they want to.
   - Decisions: the count and a link to each Decision thread, for example "1 thing for you to do right now: 2 decisions on PR #N: <thread link>, <thread link>."
   - Two PRs ready at once: "2 things for you to do right now:" and a numbered list, one PR per line.
-  - Don't repeat the review items in chat. They are already on the PR, and repeating them doubles what the human reads. At gate 1 the PRD summary lists the reviewer's Decisions anyway, as links, one line each, and asks none of them in chat (prd step 7).
+  - Don't repeat the review items in chat. They are already on the PR, and repeating them doubles what the human reads. At gate 1 the PRD summary lists the reviewer's Decisions anyway, as links, one line each, and its Decided for you items, under their review numbers, and asks none of them in chat (prd step 7). At gate 2 the TDD summary does the same (tdd step 4).
 - **Give the human one way to review.** Don't offer a choice of ways to review. Give each open question a recommended answer, so "ok" is a valid reply.
 - **Give exact clicks.**
   - To comment on a line, use the PR's "Files changed" tab in source view (not the formatted view).
