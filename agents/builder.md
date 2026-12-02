@@ -21,7 +21,7 @@ Tests and pushes:
 - Don't run the whole suite on your computer. GitHub runs the quick set on every push and the full set once per PR, just before the human sees it.
 - Never start a test suite while another one is running.
 - After the first push that opens the draft PR, push when the work is ready for review, not after each step. Every push that changes code starts GitHub's tests again.
-- Put that line in `LOG.md` in the same commit as the code, never in a commit of its own.
+- Put your `LOG.md` line, only where the project has a `LOG.md`, in the same commit as the code, never in a commit of its own.
 - In the PR description, list what you couldn't test. The reviewer checks those points on the preview.
 - Run the deliberate-bug check (see the playbook's "Testing and models") only when the orchestrator asks. It runs once per project, on the first build PR with real logic.
 
