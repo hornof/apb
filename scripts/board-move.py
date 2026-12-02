@@ -173,7 +173,7 @@ def move_pr_cards(ask, repo, number, draft, column):
 def pr_ready(repo, number, ask=gh_graphql):
     """Move each card the PR closes to the top of In review. Returns what to say next."""
     cards = move_pr_cards(ask, repo, number, False, "In review")
-    return "Moved %s to the top of In review. Now run apb-review on PR #%d." % (
+    return "Moved %s to the top of In review. Now run /apb:review on PR #%d." % (
         ", ".join("#%d" % c for c in cards), number)
 
 

@@ -1,7 +1,7 @@
 """What apb changed for this project since the version it last took (issue #186).
 
 Projects depend on apb; apb keeps no list of them. Each project's CLAUDE.md records the apb version it
-last took, in an `apb version:` line. The apb-update skill brings a project up to date in a PR in that
+last took, in an `apb version:` line. The update skill brings a project up to date in a PR in that
 project, and this script is its lookup:
 
   python3 <apb plugin folder>/scripts/apb-update.py [--project <folder>] [--from <version>]
@@ -11,8 +11,8 @@ commit on apb's main: the version bump commits that .github/workflows/plugin-ver
 "Plugin 0.3.79 (#179)". Then one GitHub compare of the two commits gives:
 - the apb PRs merged in between, one line each, with a link and its title;
 - each project file apb changed in between, with its diff: anything under templates/ (what a project's
-  files start from), skills/apb-setup/SKILL.md (the setup steps a project went through) and
-  skills/apb-tdd/SKILL.md (its step 5 sets up CI, hosting and labels in a project past its TDD);
+  files start from), skills/setup/SKILL.md (the setup steps a project went through) and
+  skills/tdd/SKILL.md (its step 5 sets up CI, hosting and labels in a project past its TDD);
 - a last line, starting "Verdict:": nothing to take, or how many project files changed.
 With no line and no --from, it makes no call: the verdict says to compare each template with the
 project's own file and add the line. When the installed version isn't on main yet, it compares with
@@ -37,13 +37,13 @@ PAGES = 10  # pages of version bump commits read, 100 each
 BUMP = re.compile(r"Plugin (\d+(?:\.\d+)+)(?: \(#(\d+)\))?\s*$")
 MERGE = re.compile(r"Merge pull request #(\d+) from \S+\s*\n\s*\n\s*(.+)")
 SQUASH = re.compile(r"(.+?) \(#(\d+)\)\s*$")
-# A file apb changed that a project holds a copy of, or a setup step the project went through: apb-setup's,
-# or apb-tdd's step 5 (CI, hosting, labels).
-PROJECT_FILE = re.compile(r"templates/.+|skills/apb-(?:setup|tdd)/SKILL\.md")
-SKILL = "the apb-update skill"
+# A file apb changed that a project holds a copy of, or a setup step the project went through: the setup skill's,
+# or the tdd skill's step 5 (CI, hosting, labels).
+PROJECT_FILE = re.compile(r"templates/.+|skills/(?:setup|tdd)/SKILL\.md")
+SKILL = "the update skill"
 # With no diff to read, a project still takes the setup steps that apply once it is set up (review of #201,
-# Fix 1): a board change, such as #194's Backlog column, lives in apb-setup, not in templates/.
-SETUP_STEPS = ("then read skills/apb-setup/SKILL.md and do each step that applies to a project already set up, "
+# Fix 1): a board change, such as #194's Backlog column, lives in the setup skill, not in templates/.
+SETUP_STEPS = ("then read skills/setup/SKILL.md and do each step that applies to a project already set up, "
                "at least running board-view.py again on the project's board")
 
 

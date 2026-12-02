@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SCRIPT = os.path.join(HERE, "apb-popups.py")
 HOOKS_JSON = os.path.join(HERE, "hooks.json")
-SETUP = os.path.join(ROOT, "skills", "apb-setup", "SKILL.md")
+SETUP = os.path.join(ROOT, "skills", "setup", "SKILL.md")
 PLAYBOOK = os.path.join(ROOT, "docs", "playbook.md")
 
 ASK = "AskUserQuestion"
@@ -86,7 +86,7 @@ class OutsideSetup(Project):
         self.assertIn("in chat", text)
         self.assertIn("1 thing for you to do right now", text)
         self.assertIn("things for you to do right now", text)
-        self.assertIn("/apb:apb-setup", text)
+        self.assertIn("/apb:setup", text)
 
     def test_wrap_up_with_a_question_or_buttons_is_refused(self):
         for tool_input in ({"recap": "Done.", "ask": "Merge it?"},

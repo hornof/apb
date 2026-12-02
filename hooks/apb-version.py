@@ -171,7 +171,7 @@ def project_note(folder, installed):
     recorded = project_version(folder)
     if recorded is None:
         return ("this project's CLAUDE.md has no `apb version:` line, so no one can tell which apb changes it "
-                "has: run the apb-update skill (`/apb:apb-update`) between cards; it adds the line in a PR here")
+                "has: run the update skill (`/apb:update`) between cards; it adds the line in a PR here")
     if not newer(installed, recorded):
         return None
     said = read_project_said(folder)
@@ -179,8 +179,8 @@ def project_note(folder, installed):
         return None
     record_project_said(folder, installed)
     return ("this project took apb %s; the plugin is %s. Between cards, run `python3 %s` to see whether "
-            "anything since then changes the project's files; if it does, the apb-update skill "
-            "(`/apb:apb-update`) takes it in a PR here. Said once per plugin version"
+            "anything since then changes the project's files; if it does, the update skill "
+            "(`/apb:update`) takes it in a PR here. Said once per plugin version"
             % (recorded, installed, os.path.join(ROOT, "scripts", "apb-update.py")))
 
 

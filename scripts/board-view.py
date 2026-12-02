@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Give a project board apb's kanban view: one view, "kanban", board layout, its columns the Status
-field's Backlog / Todo / In progress / In review / Done. apb-setup runs it in step 3, right after it
+field's Backlog / Todo / In progress / In review / Done. The setup skill runs it in step 3, right after it
 creates the board, and a project set up before the Backlog column (#194) runs it again, through
-apb-update, to add Backlog:
+the update skill, to add Backlog:
 
     python3 board-view.py <owner> <board number>
 

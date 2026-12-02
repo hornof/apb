@@ -1,7 +1,7 @@
 """Tests for issue #165: the orchestrator's session runs one watcher, the hook's. Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts -p test_one_watcher_docs.py
 
-The apb-build skill and the playbook used to tell the orchestrator to start a watcher of its own per
+The build skill and the playbook used to tell the orchestrator to start a watcher of its own per
 card, beside the hook's, so one PR event woke the session twice. Now they tell it to follow the card
 with `apb-watch.py --follow N`, which the hook's watcher reads.
 """
@@ -10,7 +10,7 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOCS = ("skills/apb-build/SKILL.md", "docs/playbook.md", "skills/apb-loop/SKILL.md", "README.md")
+DOCS = ("skills/build/SKILL.md", "docs/playbook.md", "skills/autobuild/SKILL.md", "README.md")
 
 
 def read(rel):
@@ -28,7 +28,7 @@ class OneWatcher(unittest.TestCase):
             self.assertNotIn("own watcher", text, rel)
 
     def test_the_build_skill_and_playbook_follow_the_card(self):
-        for rel in ("skills/apb-build/SKILL.md", "docs/playbook.md"):
+        for rel in ("skills/build/SKILL.md", "docs/playbook.md"):
             text = read(rel)
             self.assertIn("apb-watch.py --follow", text, rel)
             self.assertIn("--unfollow", text, rel)

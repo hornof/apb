@@ -3,7 +3,7 @@ Run from the repo root: python3 -m unittest discover -s scripts -t scripts
 
 The card's last acceptance criterion: the playbook says all of it in one place, "Run the current apb
 plugin and checkout". The other places that used to say a version-raising merge means a new session
-(apb-build step 11, the README's plugin-update.py row) point to that section instead of restating it.
+(build step 11, the README's plugin-update.py row) point to that section instead of restating it.
 """
 import os
 import re
@@ -28,7 +28,7 @@ def playbook_rule():
 
 
 def apb_build_step_11():
-    text = read("skills", "apb-build", "SKILL.md")
+    text = read("skills", "build", "SKILL.md")
     start = text.index("\n11. ")
     end = re.search(r"\n(\d+\. |#)", text[start + 1:])
     return text[start:start + 1 + end.start()] if end else text[start:]

@@ -2,14 +2,14 @@
 python3 -m unittest discover -s scripts -t scripts
 
 Until #186, apb pushed each of its changes into the projects using it, so it kept a list of them
-(docs/projects.md, #145), a test pinned the list's rows, apb-setup step 7 opened a PR on the apb repo to
+(docs/projects.md, #145), a test pinned the list's rows, setup step 7 opened a PR on the apb repo to
 add each new project's row, and the Stop hook held back an apb PR's hand-off until its description had a
 "Projects:" line. Every project start or stop needed an apb PR, and the pinned rows failed CI (#185).
 
 Now projects depend on apb, and apb doesn't know its users:
 - each project records the apb version it last took, in an `apb version:` line in its CLAUDE.md, which
   setup writes from the template;
-- the apb-update skill, run in the project, takes what changed since then in a PR in the project;
+- the update skill, run in the project, takes what changed since then in a PR in the project;
 - the session-start self-check says when the project's version is behind the plugin (hooks/apb-version.py's
   project_note, tested in hooks/test_apb_selfcheck.py);
 - docs/projects.md, its test, setup's apb PR and the Stop hook's Projects check are gone.
@@ -24,7 +24,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULE = "A project takes apb's changes through its own update PR."
 OLD_RULE = "An apb change reaches the projects already using apb in the same round"
-UPDATE_SKILL = "skills/apb-update/SKILL.md"
+UPDATE_SKILL = "skills/update/SKILL.md"
 
 
 def read(rel):
@@ -73,7 +73,7 @@ def the_rule(playbook):
 
 
 def setup_step(n):
-    text = read("skills/apb-setup/SKILL.md")
+    text = read("skills/setup/SKILL.md")
     m = re.search(r"^%d\. (.*?)(?=^\d+[a-z]?\. |\Z)" % n, text, re.S | re.M)
     return flat(m.group(1)) if m else ""
 
@@ -129,7 +129,7 @@ class Setup(unittest.TestCase):
         self.assertTrue(step, "step 7 exists")
         for gone in ("gh repo clone", "-R <apb repo>", "apb's list of projects", "permissions.push", "<clone>"):
             self.assertNotIn(gone, step)
-        self.assertNotIn("apb PR", flat(read("skills/apb-setup/SKILL.md")))
+        self.assertNotIn("apb PR", flat(read("skills/setup/SKILL.md")))
 
     def test_setup_writes_the_version_line(self):
         step = setup_step(1)
@@ -149,7 +149,7 @@ class UpdateSkill(unittest.TestCase):
 
     def test_front_matter(self):
         head = self.text.split("---")[1]
-        self.assertIn("name: apb-update", head)
+        self.assertIn("name: update", head)
         self.assertRegex(head, r"description: .+")
 
     def test_runs_the_script_and_opens_a_pr_in_the_project(self):
@@ -214,27 +214,27 @@ class Playbook(unittest.TestCase):
         self.assertIn("once per plugin version", skill)
 
     def test_the_rule_says_how(self):
-        for part in ("`apb version:`", "apb-update", "keeps no list", "templates/", "skills/apb-setup/SKILL.md"):
+        for part in ("`apb version:`", "the update skill", "keeps no list", "templates/", "skills/setup/SKILL.md"):
             self.assertIn(part, self.rule)
 
 
 class TddSetupStep(unittest.TestCase):
-    """apb-tdd step 5 sets things up in each project too, so the update reads it (review of #199, Fix 5)."""
+    """tdd step 5 sets things up in each project too, so the update reads it (review of #199, Fix 5)."""
 
     def test_named_wherever_the_project_files_are(self):
         for rel in ("scripts/apb-update.py", UPDATE_SKILL, "README.md"):
-            self.assertIn("skills/apb-tdd/SKILL.md", read(rel), rel)
-        self.assertIn("skills/apb-tdd/SKILL.md", the_rule(read("docs/playbook.md")))
+            self.assertIn("skills/tdd/SKILL.md", read(rel), rel)
+        self.assertIn("skills/tdd/SKILL.md", the_rule(read("docs/playbook.md")))
         skill = read(UPDATE_SKILL)
         for n in (2, 4):
             step = re.search(r"^%d\. (.*?)(?=^\d\. |\Z)" % n, skill, re.S | re.M).group(1)
-            self.assertIn("apb-tdd", step, "step %d" % n)
+            self.assertIn("skills/tdd/SKILL.md", step, "step %d" % n)
 
 
 class Readme(unittest.TestCase):
     def test_lists_the_new_pieces(self):
         text = read("README.md")
-        self.assertIn("`skills/apb-update`", text)
+        self.assertIn("`skills/update`", text)
         self.assertIn("`scripts/apb-update.py`", text)
 
 

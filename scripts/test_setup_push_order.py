@@ -1,4 +1,4 @@
-"""Tests for the order of pushes in apb-setup. Run from the repo root:
+"""Tests for the order of pushes in the setup skill. Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts -p test_setup_push_order.py
 
 The initial commit is the one direct push to main a project ever gets: there is no branch to open
@@ -14,7 +14,7 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SETUP = "skills/apb-setup/SKILL.md"
+SETUP = "skills/setup/SKILL.md"
 SETTINGS_TEMPLATE = "templates/claude-settings-template.json"
 CHECK_PUSH = "git push origin main"
 
@@ -29,7 +29,7 @@ def flat(text):
 
 
 def steps():
-    """Top-level numbered steps of apb-setup, keyed by their label ("1", "1a", "4", ...)."""
+    """Top-level numbered steps of the setup skill, keyed by their label ("1", "1a", "4", ...)."""
     parts = re.split(r"^(\d+[a-z]?)\. ", read(SETUP), flags=re.M)
     return {parts[i]: flat(parts[i + 1]) for i in range(1, len(parts), 2)}
 

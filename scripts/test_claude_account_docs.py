@@ -1,7 +1,7 @@
 """Tests for how the docs describe Claude's own GitHub account. Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts
 
-apb-setup has one step that gives Claude Code its own GitHub account: what the human makes, how the
+The setup skill has one step that gives Claude Code its own GitHub account: what the human makes, how the
 token is handed over and stored, how commits show the account, and how the account gets into every
 repo and the board. The project CLAUDE.md template, the playbook, the map template and the README
 agree with it, and no file in the repo holds a token.
@@ -24,7 +24,7 @@ def flat(text):
 
 
 def setup_step(text):
-    """The apb-setup step about Claude's GitHub account: from its number to the next top-level step."""
+    """The setup skill's step about Claude's GitHub account: from its number to the next top-level step."""
     m = re.search(r"^(\d+)\. \*\*Claude's GitHub account\.\*\*(.*?)(?=^\d+[a-z]?\. |^Do NOT|\Z)", text, re.S | re.M)
     return (int(m.group(1)), m.group(2)) if m else (None, "")
 
@@ -32,12 +32,12 @@ def setup_step(text):
 class SetupStep(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.skill = read("skills/apb-setup/SKILL.md")
+        cls.skill = read("skills/setup/SKILL.md")
         cls.number, body = setup_step(cls.skill)
         cls.text = flat(body)
 
     def test_exists(self):
-        self.assertIsNotNone(self.number, "apb-setup has no step called \"Claude's GitHub account.\"")
+        self.assertIsNotNone(self.number, "the setup skill has no step called \"Claude's GitHub account.\"")
 
     def test_comes_after_the_repo_and_the_board(self):
         # With GH_TOKEN set, `gh repo create` would make the repo under Claude's account.
@@ -114,7 +114,7 @@ class ReuseAnEarlierAccount(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.skill = read("skills/apb-setup/SKILL.md")
+        cls.skill = read("skills/setup/SKILL.md")
         cls.text = flat(setup_step(cls.skill)[1])
 
     def test_looks_before_asking(self):
@@ -159,15 +159,15 @@ class OtherDocs(unittest.TestCase):
         self.assertNotIn("GitHub doesn't let you approve your own PR, so", text)
 
     def test_apb_tdd_points_to_the_human_for_admin_settings(self):
-        text = flat(read("skills/apb-tdd/SKILL.md"))
+        text = flat(read("skills/tdd/SKILL.md"))
         self.assertIn("env -u GH_TOKEN", text)
-        self.assertIn("apb-setup step 5", text)
+        self.assertIn("setup step 5", text)
 
     def test_script_docstrings_no_longer_say_claude_always_uses_the_humans_login(self):
         for rel in ("scripts/decision-check.py", "scripts/card-times.py"):
             text = flat(read(rel))
             self.assertNotIn("since Claude uses the human's login", text, rel)
-            self.assertIn("Claude's own GitHub account (apb-setup step 5), signed or not", text, rel)
+            self.assertIn("Claude's own GitHub account (setup step 5), signed or not", text, rel)
 
     def test_map_template_has_a_row(self):
         self.assertIn("Claude's GitHub account", read("templates/MAP-template.md"))

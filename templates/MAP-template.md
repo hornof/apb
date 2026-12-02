@@ -76,5 +76,5 @@ Services many kinds of project use: payments (Stripe), email sending, error trac
 
 | Piece | What it is | When it's used |
 |---|---|---|
-| Claude's GitHub account: `<account link>` | The account Claude Code acts as on GitHub, a collaborator on the repo and the board (apb-setup step 5). Its token's expiry: `<date, or never>`. Remove this row if the project has none. | Every stage |
+| Claude's GitHub account: `<account link>` | The account Claude Code acts as on GitHub, a collaborator on the repo and the board (setup step 5). Its token's expiry: `<date, or never>`. Remove this row if the project has none. | Every stage |
 | `<service name and link>` | `<for example: hosting for the live product>` | `<for example: from the first deploy on>` |

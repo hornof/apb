@@ -225,7 +225,7 @@ def check_account(ctx):
         human = (own_repo(ctx) or "").split("/")[0] or None
     if human and active.lower() == human.lower():
         return False, ("gh posts as %s, the human's own account. Claude's token (GH_TOKEN in "
-                       ".claude/settings.local.json, set by apb-setup) isn't in this session: set it, then open "
+                       ".claude/settings.local.json, set by the setup skill) isn't in this session: set it, then open "
                        "a new session." % active)
     return True, "gh posts as %s%s" % (active, ", not %s" % human if human else "")
 

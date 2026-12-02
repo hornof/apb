@@ -1,4 +1,4 @@
-# CI for an apb project, written for Playwright browser tests on Node. apb-tdd step 5 copies it to
+# CI for an apb project, written for Playwright browser tests on Node. tdd step 5 copies it to
 # .github/workflows/ci.yml and changes the commands and project names to the TDD's own.
 #
 # When each set runs:

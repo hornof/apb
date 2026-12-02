@@ -2,7 +2,7 @@
 python3 -m unittest discover -s scripts -t scripts
 
 While building #130, a builder's first test run went to the session's main checkout, because a
-builder's shell starts there, and so it tested main's code instead of the PR's. Step 3 of apb-build
+builder's shell starts there, and so it tested main's code instead of the PR's. Step 3 of the build skill
 gave each builder a worktree but said nothing about keeping it there. The rule now sits in step 3:
 how the builder stays in its worktree, and that the orchestrator checks a builder's test results ran
 in it before trusting them.
@@ -12,7 +12,7 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKILL = "skills/apb-build/SKILL.md"
+SKILL = "skills/build/SKILL.md"
 
 
 def read(rel):

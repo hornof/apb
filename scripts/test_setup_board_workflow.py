@@ -1,4 +1,4 @@
-"""Tests for the board's "Item closed" workflow in apb-setup. Run from the repo root:
+"""Tests for the board's "Item closed" workflow in the setup skill. Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts -p test_setup_board_workflow.py
 
 Done when: a fresh setup ends with the workflow on and no manual step for it.
@@ -15,7 +15,7 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SETUP = "skills/apb-setup/SKILL.md"
+SETUP = "skills/setup/SKILL.md"
 CLICKS = "Workflows → Item closed → Edit → set Status to Done → Save and turn on"
 WORKFLOW_STEP = "g"
 

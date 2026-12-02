@@ -1,6 +1,6 @@
 ---
-name: apb-board
-description: Turn an approved TDD's work pieces into GitHub Issues on a Projects board. Use only after TDD gate 2 is approved.
+name: cards
+description: Turn an approved TDD's work pieces into board cards. Use only after TDD gate 2 is approved.
 ---
 1. One issue per TDD work piece: title, acceptance criteria copied from the PRD/TDD (not paraphrased), and what the human will look at on the PR.
    - Copy the dependencies from the TDD into each issue: "Needs #N merged first", or "Needs nothing".

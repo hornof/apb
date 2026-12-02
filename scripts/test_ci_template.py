@@ -190,18 +190,18 @@ class TemplateShape(unittest.TestCase):
 
 class DocsAgree(unittest.TestCase):
     def test_no_doc_says_the_whole_suite_runs_on_every_push(self):
-        for rel in ("agents/builder.md", "docs/playbook.md", "skills/apb-tdd/SKILL.md"):
+        for rel in ("agents/builder.md", "docs/playbook.md", "skills/tdd/SKILL.md"):
             text = read(rel)
             self.assertNotRegex(text, r"whole (test )?suite[^.]*on every (PR and )?push", rel)
             self.assertNotIn("GitHub runs it when you push", text, rel)
 
     def test_tdd_step_points_at_the_template_and_label(self):
-        text = read("skills/apb-tdd/SKILL.md")
+        text = read("skills/tdd/SKILL.md")
         self.assertIn("templates/ci-template.yml", text)
         self.assertIn("full-tests", text)
 
     def test_hand_off_adds_the_label(self):
-        self.assertIn("--add-label full-tests", read("skills/apb-review/SKILL.md"))
+        self.assertIn("--add-label full-tests", read("skills/review/SKILL.md"))
 
     def test_readme_lists_the_template(self):
         self.assertRegex(read("README.md"), r"`templates/`[^\n]*CI workflow")

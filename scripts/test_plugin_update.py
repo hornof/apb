@@ -312,7 +312,7 @@ class FitsTheBashTimeout(Clean):
         self.assertGreater(m.TIMEOUT, 120)
 
     def test_the_build_skill_names_the_bash_timeout(self):
-        with open(os.path.join(os.path.dirname(HERE), "skills", "apb-build", "SKILL.md"), encoding="utf-8") as f:
+        with open(os.path.join(os.path.dirname(HERE), "skills", "build", "SKILL.md"), encoding="utf-8") as f:
             step = [l for l in f.read().splitlines() if "plugin-update.py" in l]
         self.assertEqual(len(step), 1, step)
         self.assertIn("`timeout` set to %d" % self.load().BASH_TIMEOUT_MS, step[0])

@@ -1,7 +1,7 @@
 """Tests for claude-account-sources.py. Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts -p test_claude_account_sources.py
 
-apb-setup step 5 asks one question when an earlier apb project already holds the token of Claude's
+setup step 5 asks one question when an earlier apb project already holds the token of Claude's
 GitHub account: "Use <account>, copying its token from <project>?", naming the oldest such project.
 The script finds those projects. The rules checked here, on random folder trees too:
 - a folder counts only when it is an apb project (it has docs/MAP.md) and its

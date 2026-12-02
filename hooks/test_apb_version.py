@@ -899,15 +899,15 @@ class Round(Clean):
     def test_session_run_files_merged_since_the_start_are_listed(self):
         commit_at(self.other, "hooks/apb-stop.py", self.started - 500)  # before the session: not listed
         commit_at(self.other, "agents/reviewer.md", self.started + 10)
-        commit_at(self.other, "skills/apb-build/SKILL.md", self.started + 20)
+        commit_at(self.other, "skills/build/SKILL.md", self.started + 20)
         commit_at(self.other, "scripts/apb-watch.py", self.started + 30)
         commit_at(self.other, "hooks/test_apb_stop.py", self.started + 40)  # a test: not run by the session
         commit_at(self.other, "docs/playbook.md", self.started + 50)  # read, not run
         self.push()
         self.assertEqual(version.session_run_changes(self.clone, self.started, 10),
-                         ["agents/reviewer.md", "scripts/apb-watch.py", "skills/apb-build/SKILL.md"])
+                         ["agents/reviewer.md", "scripts/apb-watch.py", "skills/build/SKILL.md"])
         note = self.wake()
-        for part in ["agents/reviewer.md", "scripts/apb-watch.py", "skills/apb-build/SKILL.md", "--next",
+        for part in ["agents/reviewer.md", "scripts/apb-watch.py", "skills/build/SKILL.md", "--next",
                      "one line", "hand off"]:
             self.assertIn(part, note)
         for part in ["hooks/apb-stop.py", "test_apb_stop", "playbook.md"]:
@@ -939,7 +939,7 @@ class Round(Clean):
         # hooks/, agents/, skills/ or scripts/, its name doesn't start with test_, and a commit on main
         # dated after the session started changed it.
         rng = random.Random(195)
-        folders = ["hooks", "agents", "skills/apb-build", "scripts", "docs", "templates", ""]
+        folders = ["hooks", "agents", "skills/build", "scripts", "docs", "templates", ""]
         expected = set()
         for i in range(14):
             folder = rng.choice(folders)

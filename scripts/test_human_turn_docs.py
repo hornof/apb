@@ -2,7 +2,7 @@
 on them. Run from the repo root: python3 -m unittest discover -s scripts -t scripts
 
 The playbook's "Helping the human keep track" holds the rule; the orchestrator's hand-off steps in
-apb-build and apb-review say when to assign and unassign, and to run scripts/human-turn.py on every
+The build and review skills say when to assign and unassign, and to run scripts/human-turn.py on every
 status check.
 """
 import os
@@ -48,17 +48,17 @@ class Playbook(unittest.TestCase):
 
 class Skills(unittest.TestCase):
     def test_build_assigns_and_checks(self):
-        text = flat(read("skills/apb-build/SKILL.md"))
+        text = flat(read("skills/build/SKILL.md"))
         for words in ("human-turn.py", "--add-assignee", "--remove-assignee"):
             self.assertIn(words, text, words)
 
     def test_review_assigns_at_the_hand_off(self):
-        text = flat(read("skills/apb-review/SKILL.md"))
+        text = flat(read("skills/review/SKILL.md"))
         for words in ("--add-assignee", "--remove-assignee", "human-turn.py"):
             self.assertIn(words, text, words)
 
-    def test_loop_assigns_unassigns_and_checks(self):
-        step3 = re.search(r"^3\. (.*?)(?=^4\. )", read("skills/apb-loop/SKILL.md"), re.S | re.M)
+    def test_autobuild_assigns_unassigns_and_checks(self):
+        step3 = re.search(r"^3\. (.*?)(?=^4\. )", read("skills/autobuild/SKILL.md"), re.S | re.M)
         self.assertIsNotNone(step3)
         step3 = flat(step3.group(1))
         for words in ("--add-assignee", "--remove-assignee", "human-turn.py",

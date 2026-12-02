@@ -4,7 +4,7 @@ the repo root: python3 -m unittest discover -s scripts -t scripts
 In tahoe-tracker the human answered a decision on the card's issue, the watcher then reported a
 merge, and the orchestrator asked the decision again without rereading its thread. The rule sits
 where the orchestrator reads it: the playbook's "While Claude waits", next to "Check before
-stating", and the two skills it follows while decisions are open, apb-build and apb-review.
+stating", and the two skills it follows while decisions are open, the build and review skills.
 """
 import os
 import re
@@ -71,7 +71,7 @@ class Playbook(unittest.TestCase):
 
 class Skills(unittest.TestCase):
     def test_apb_build_and_apb_review_say_it(self):
-        for skill in ("skills/apb-build/SKILL.md", "skills/apb-review/SKILL.md"):
+        for skill in ("skills/build/SKILL.md", "skills/review/SKILL.md"):
             text = flat(read(skill))
             self.assertRegex(text, r"Before you ask a [dD]ecision again, or say it is still open, read its thread",
                              skill)

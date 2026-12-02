@@ -149,11 +149,11 @@ class AskGoesLast(unittest.TestCase):
 
     def places(self):
         hook = ast.get_docstring(ast.parse(read("hooks/apb-stop.py")))
-        skill = read("skills/apb-review/SKILL.md")
+        skill = read("skills/review/SKILL.md")
         step5 = re.search(r"^5\. (.*?)(?=^6\. )", skill, re.S | re.M)
         return {"docs/playbook.md": section(read("docs/playbook.md"), SECTION),
                 "hooks/apb-stop.py": hook or "",
-                "skills/apb-review/SKILL.md step 5": step5.group(1) if step5 else "",
+                "skills/review/SKILL.md step 5": step5.group(1) if step5 else "",
                 "templates/CLAUDE-template.md": read("templates/CLAUDE-template.md")}
 
     def test_the_rule_reads_the_same_everywhere(self):

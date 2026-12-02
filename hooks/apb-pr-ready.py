@@ -81,7 +81,7 @@ def move(step, repo, number, gh="gh", budget=BUDGET):
     ask = bm.asker(gh, budget, TIME_LIMIT)
     try:
         # The hook words its own note: board-move.py's pr-ready text tells the orchestrator to run
-        # apb-review, and this note usually lands in the builder's session (review fix 1 on #160).
+        # /apb:review, and this note usually lands in the builder's session (review fix 1 on #160).
         draft = step == "pr-draft"
         column = "In progress" if draft else "In review"
         cards = bm.move_pr_cards(ask, repo, number, draft, column)

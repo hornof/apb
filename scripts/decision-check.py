@@ -11,7 +11,7 @@ line per thread:
 - its answer: resolved, answered with an option letter in the human's last reply, a design discussion
   (three or more replies from the human and no letter), or waiting on the human.
 Only the human's own replies are an answer (#169). A reply is Claude's when it comes from Claude's own
-GitHub account (apb-setup step 5), signed or not, or when it is signed "— Claude (<role>)", as in older
+GitHub account (setup step 5), signed or not, or when it is signed "— Claude (<role>)", as in older
 comments, the advisor's, and projects without the account. comment-author.py holds that rule and says where
 Claude's login comes from; --claude-login gives it directly. When the human's login is known (--human, or
 by default the repo's owner when that is a person), a reply is the human's only when it comes from that
