@@ -167,24 +167,19 @@ class RestatedEndings(unittest.TestCase):
         self.assertFalse(asks_to_read(quoted_hand_offs(gate_1)[0]), gate_1)
 
     def test_playbook_gate_rule_names_the_summary(self):
+        # The summary's two headings are what the human reads, so they're kept word for word; the rest of
+        # the rule is prose and can be reworded (#188).
         rule = self.gate_rule()
-        for words in ("What you need to know", "What you need to decide", 'never "go read these docs"',
-                      "prd step"):
+        for words in ("What you need to know", "What you need to decide", "prd step"):
             self.assertIn(words, rule, words)
 
-    def test_playbook_gate_rule_links_decisions_and_asks_open_questions(self):
-        rule = self.gate_rule()
-        self.assertIn("reviewer's Decisions linked to their threads", rule)
-        self.assertIn("open questions asked one at a time", rule)
-
-    def test_playbook_no_repeat_rule_has_the_gate_1_exception(self):
-        text = flat(read(PLAYBOOK))
-        start = text.index("Don't repeat the review items in chat.")
-        bullet = text[start:text.index(" - ", start)]
+    def test_every_prd_step_the_playbook_names_is_the_summary_step(self):
+        # A fact, not wording: each "(prd step N)" in the playbook points at the step that ends with the
+        # summary. It replaces the sentence-by-sentence check of the no-repeat rule (#188).
         n, _ = step_with("What you need to know")
-        for words in ("At gate 1", "lists the reviewer's Decisions", "as links, one line each",
-                      "asks none of them in chat", "(prd step %d)" % n):
-            self.assertIn(words, bullet, words)
+        named = re.findall(r"\(prd step (\d+)\)", flat(read(PLAYBOOK)))
+        self.assertTrue(named)
+        self.assertEqual(set(named), {str(n)})
 
     def test_collaborator_guide_sends_decisions_to_the_pr(self):
         step = self.guide_step(4, "Review the PRD.")

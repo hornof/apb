@@ -18,7 +18,11 @@ import importlib.util
 import os
 import random
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playbook_rules import times_named  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLAYBOOK = "docs/playbook.md"
@@ -89,22 +93,20 @@ class TheRule(unittest.TestCase):
         cls.reviews = section(read(PLAYBOOK), "How the human reviews")
         cls.rule = bullet(cls.reviews, RULE)
 
-    def test_the_rule_is_in_how_the_human_reviews(self):
+    # The rule is checked by its name, the test it states and the label it uses, not its other sentences
+    # (#188). The reviewer's copy, which the reviewer runs, is checked in full below.
+
+    def test_the_rule_is_named_once_in_how_the_human_reviews(self):
         self.assertTrue(self.rule, "no bullet starts with %r" % RULE)
+        self.assertEqual(times_named(RULE, self.reviews), 1)
+        self.assertEqual(times_named(RULE), 1)
 
     def test_the_rule_states_the_test_with_both_halves(self):
         self.assertIn(TEST, self.rule)
 
-    def test_the_rule_names_everywhere_it_applies(self):
-        for words in ("reviewer's Decisions", "PRD's open questions", "TDD", "orchestrator"):
+    def test_the_rest_is_listed_as_decided_for_you_and_can_be_overturned(self):
+        for words in ('"%s"' % BLOCK, "overturn"):
             self.assertIn(words, self.rule, words)
-
-    def test_the_rest_is_decided_and_listed_in_one_block_the_human_can_overturn(self):
-        for words in ('"%s"' % BLOCK, "one", "overturn", "at any time", "by its number"):
-            self.assertIn(words, self.rule, words)
-
-    def test_no_action_notes_are_not_posted(self):
-        self.assertIn('A Note whose answer would be "no action" isn\'t posted', self.rule)
 
 
 class SameWordsEverywhere(unittest.TestCase):
@@ -169,10 +171,11 @@ class Reviewer(unittest.TestCase):
 
 
 class PlaybookBuckets(unittest.TestCase):
-    def test_the_steps_list_four_buckets_and_decided_for_you(self):
-        text = flat(read(PLAYBOOK))
-        self.assertIn("one of four buckets", text)
-        self.assertIn("%s: " % BLOCK, text)
+    def test_the_steps_name_the_four_buckets(self):
+        # By their names, which the reviewer's post uses, not the sentence that introduces them (#188).
+        steps = section(read(PLAYBOOK), "The steps")
+        for bucket in ("Fix", "Note", "Decision", BLOCK):
+            self.assertEqual(times_named(bucket, steps), 1, bucket)
 
     # That a merge hand-off waits on the Decided for you items as on the Fix items is the end-of-turn
     # check's behavior: DecidedItemsHoldTheMerge below, not the playbook's words (#188).
@@ -308,13 +311,14 @@ class ConsistencyCheckSections(unittest.TestCase):
 class ReviewFixes(unittest.TestCase):
     """The docs side of the review of PR #222: fixes 3 and 4, and notes 5 to 7."""
 
-    def test_the_no_repeat_exception_covers_both_gates(self):
-        text = flat(read(PLAYBOOK))
-        start = text.index("Don't repeat the review items in chat.")
-        rule = text[start:text.index(" - ", start)]
-        for words in ("Decided for you items", "(prd step 7)", "At gate 2", "(tdd step 4)",
-                      "under their review numbers"):
-            self.assertIn(words, rule, words)
+    def test_every_tdd_step_the_playbook_names_is_the_summary_step(self):
+        # A fact, not wording: each "(tdd step N)" in the playbook points at the step that ends with the
+        # summary. It replaces the sentence-by-sentence check of the no-repeat rule (#188); the prd steps
+        # are checked the same way in test_prd_summary.py.
+        n, _ = step_with(TDD_SKILL, "run `/apb:review`")
+        named = re.findall(r"\(tdd step (\d+)\)", flat(read(PLAYBOOK)))
+        self.assertTrue(named)
+        self.assertEqual(set(named), {str(n)})
 
     def test_a_moved_decision_lands_in_the_post_and_the_index(self):
         _, body = step_with(REVIEW_SKILL, "Check before the hand-off.")

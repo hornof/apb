@@ -185,6 +185,14 @@ class UpdateSkill(unittest.TestCase):
     def test_human_merges(self):
         self.assertIn("human merges", self.body)
 
+    def test_the_behind_note_is_said_once_per_plugin_version(self):
+        # Decision 12 b (review of #199): said once per plugin version; a missing line every time.
+        # When the note is said is hooks/apb-selfcheck.py's behavior, tested in hooks/test_apb_selfcheck.py
+        # (test_behind_is_said_once_per_plugin_version_then_quiet); only the update skill is read here (#188).
+        skill = flat(read(UPDATE_SKILL))
+        self.assertNotIn("keeps saying", skill)
+        self.assertIn("once per plugin version", skill)
+
 
 class Playbook(unittest.TestCase):
     def setUp(self):
@@ -203,16 +211,9 @@ class Playbook(unittest.TestCase):
         self.assertIn("missing", item)
         self.assertIn("never ❌", item)
 
-    def test_the_behind_note_is_said_once_per_plugin_version(self):
-        # Decision 12 b (review of #199): said once per plugin version; a missing line every time.
-        # When the note is said is hooks/apb-selfcheck.py's behavior, tested in hooks/test_apb_selfcheck.py
-        # (test_behind_is_said_once_per_plugin_version_then_quiet); only the update skill is read here (#188).
-        skill = flat(read(UPDATE_SKILL))
-        self.assertNotIn("keeps saying", skill)
-        self.assertIn("once per plugin version", skill)
-
     def test_the_rule_says_how(self):
-        for part in ("`apb version:`", "the update skill", "keeps no list", "templates/", "skills/setup/SKILL.md"):
+        # The line, the skill and the paths, not the sentences around them (#188).
+        for part in ("`apb version:`", "the update skill", "templates/", "skills/setup/SKILL.md"):
             self.assertIn(part, self.rule)
 
 

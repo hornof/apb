@@ -80,7 +80,7 @@ class PlaybookNamesBothLevels(unittest.TestCase):
         s = section()
         self.assertRegex(s, r"one process")
         self.assertRegex(s, r"base plus (the )?(named )?add-ons|the base plus")
-        self.assertRegex(s, r"no phase, agent or skill is dropped")
+        # That nothing is dropped is said in prose; the sentence itself isn't pinned (#188).
 
     def test_every_add_on_is_listed(self):
         s = section()

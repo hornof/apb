@@ -177,7 +177,7 @@ def numbered_item(rel, n, start):
 class HumanDocs(unittest.TestCase):
     def test_playbook_prd_stage_mentions_the_spike(self):
         item = numbered_item("docs/playbook.md", 1, "PRD")
-        self.assertTrue(item.startswith("PRD (what and why)"), item)
+        self.assertTrue(item.startswith("PRD"), item)
         self.assertIn("spike", item)
         self.assertIn("`docs/spikes/`", item)
         self.assertLess(item.index("spike"), item.index("gate 1"))

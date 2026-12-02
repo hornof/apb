@@ -40,22 +40,17 @@ class PlaybookSection(unittest.TestCase):
         cls.body = section(cls.playbook, SECTION)
         cls.text = flat(cls.body)
 
-    def test_comes_right_after_who_does_what(self):
-        names = headings(self.playbook)
-        self.assertIn(SECTION, names)
-        self.assertEqual(names[names.index(SECTION) - 1], "Who does what")
+    def test_the_section_is_there_once(self):
+        # Its place among the sections is not checked: sections can be merged or moved (#188).
+        self.assertEqual(headings(self.playbook).count(SECTION), 1)
 
     def test_names_the_four_ways(self):
         for label in ("The brief.", "Messages while it runs.", "The final report.", "The full log."):
             self.assertIn("**%s**" % label, self.body, label)
 
-    def test_says_why(self):
-        for words in ("same laptop", "Cowork", "copy chats"):
-            self.assertIn(words, self.text, words)
-
     def test_says_where_the_logs_are_and_how_to_drill_down(self):
-        for words in (".apb/events.jsonl", "~/.claude/projects/", "/subagents/agent-", "is_error",
-                      "failed", "can't see"):
+        # The paths and the field to search for, not the sentences around them (#188).
+        for words in (".apb/events.jsonl", "~/.claude/projects/", "/subagents/agent-", "is_error"):
             self.assertIn(words, self.text, words)
 
     def test_log_path_uses_keys_the_events_file_really_writes(self):

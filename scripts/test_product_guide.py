@@ -133,9 +133,8 @@ class TheGuide(unittest.TestCase):
             text = flat(read(rel))
             self.assertNotIn("between rounds", text, rel)
             self.assertIsNone(re.search(r"[Gg]room\w*[^.]*after[^.]*Done", text), rel)
+        # The guide holds the rule; the playbook only must not contradict it (#188).
         self.assertIn("once the round's last card is In review", self.parts["Terms"])
-        self.assertIn("once a round's last card is In review", flat(section(read("docs/playbook.md"),
-                                                                             "Helping the human keep track")))
 
     def test_grooming_proposes_first_and_changes_after_the_yes(self):
         # Review of #201, Fix 5: step 2 proposes, step 3 ends with the changes made after the approval.

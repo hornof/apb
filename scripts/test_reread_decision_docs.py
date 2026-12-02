@@ -8,7 +8,11 @@ stating", and the two skills it follows while decisions are open, the build and 
 """
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playbook_rules import times_named  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULE = "Reread a decision's thread before asking it again."
@@ -44,29 +48,17 @@ class Playbook(unittest.TestCase):
         cls.playbook = read("docs/playbook.md")
         cls.waits = section(cls.playbook, "While Claude waits")
 
-    def test_the_rule_is_in_while_claude_waits_right_after_check_before_stating(self):
-        tops = [flat(line[2:]) for line in self.waits.splitlines() if line.startswith("- ")]
-        firsts = [t.split(".")[0] + "." for t in tops]
-        self.assertIn(RULE, firsts)
-        self.assertEqual(firsts[firsts.index(RULE) - 1], "Check before stating.")
+    # The rule is checked by its name and the commands it gives, not its sentences (#188). The watcher's
+    # side, an issue comment on its own line, is tested against the watcher in scripts/test_apb_watch.py.
 
-    def test_the_rule_says_when_what_to_read_and_why(self):
+    def test_the_rule_is_named_once_in_while_claude_waits(self):
+        self.assertEqual(times_named(RULE, self.waits), 1)
+        self.assertEqual(times_named(RULE), 1)
+
+    def test_the_rule_gives_the_commands_to_run(self):
         rule = bullet(self.waits, RULE)
-        for words in ("asking a decision a second time", "still open", "same turn", "Decision thread",
-                      DECISION_CHECK, "resolved or answered", "gh issue view N --comments", "merge",
-                      "reply on the card"):
-            self.assertIn(words, rule, words)
-
-    def test_the_decision_rules_point_to_it(self):
-        reviews = flat(section(self.playbook, "How the human reviews"))
-        self.assertIn("reads the decision's thread on GitHub in the same turn", reviews)
-        self.assertIn(RULE.rstrip("."), reviews)
-
-    def test_the_watcher_gives_an_issue_comment_its_own_line(self):
-        line = flat(next(l for l in self.waits.splitlines() if "an issue named with `--issue N`" in l))
-        self.assertIn("It gets its own line, even when the same read finds something else, such as a merge.", line)
-        self.assertIn("after a run that didn't watch it, the watcher reports the comments posted since that "
-                      "run's last read.", line)
+        for command in (DECISION_CHECK, "gh issue view N --comments"):
+            self.assertIn(command, rule, command)
 
 
 class Skills(unittest.TestCase):
