@@ -175,7 +175,7 @@ From here on every card is tested three times before you merge it, by three diff
 | The builder | while it builds the card | Writes the tests from the card first, then the code, and runs the tests for its own change. |
 | GitHub | on every push | Runs the tests on every push. A bigger project runs a quick set on every push and the full set once per PR; at prototype level the two are the same, one browser at one width, so every push runs them all. |
 | The reviewer | when the PR is ready | Checks GitHub's run, tries the points the builder couldn't test, and reads the code against the PRD and TDD. |
-| You | before you merge | The one check in the PR's "What to look at" section, a minute or two. |
+| You | right after the merge | The one check in the PR's "What to look at" section, on the live page (GitHub Pages has no preview). A minute or two. |
 
 ## Step 5: The setup card, CI and hosting, `/apb:build`
 
