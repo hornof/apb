@@ -7,14 +7,11 @@ Done when:
 - A project with no level line is treated as commercial grade, so existing projects don't change.
 
 The oracle for "every add-on" is the card's own list (hornof/apb#213, "Change"), copied here as
-ADD_ONS, not read from the playbook. The oracle for the CLAUDE.md line is LEVEL_RULE below, written
-from the card: each line setup can write must read back as its level, and any CLAUDE.md without the
-line, such as every project set up before #213, must read as commercial grade.
+ADD_ONS, not read from the playbook. No apb script or hook reads the `level:` line, so the tests
+check the docs that state the rule, not a parser of their own.
 """
 import os
-import random
 import re
-import string
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -64,12 +61,6 @@ def steps():
 
 
 LEVEL_LINE = re.compile(r"^- level: (prototype|commercial)\s*$", re.M)
-
-
-def level_rule(claude_md):
-    """The card's rule: the `- level:` line names the level; no line means commercial grade."""
-    m = LEVEL_LINE.search(claude_md)
-    return m.group(1) if m else "commercial"
 
 
 def section():
@@ -188,10 +179,6 @@ class SetupAsksOnce(unittest.TestCase):
         self.assertLess(self.step.index("which level"), self.step.index("Push an initial commit"))
         self.assertGreater(self.step.index("which level"), self.step.index("public or private"))
 
-    def test_the_lines_setup_writes_read_back_as_their_level(self):
-        for value in re.findall(r"`- level: (\w+)`", self.step):
-            self.assertEqual(level_rule("# Repo rules\n- level: %s\n" % value), value)
-
 
 class TemplateLine(unittest.TestCase):
     def test_one_line_for_setup_to_fill(self):
@@ -212,30 +199,6 @@ class TemplateLine(unittest.TestCase):
 
 
 class NoLineMeansCommercial(unittest.TestCase):
-    def test_random_claude_md_without_the_line_is_commercial(self):
-        rng = random.Random(213)
-        words = ["coordination: #25", "apb version: 0.3.92", "Tests before code.", "level of detail: high",
-                 "- levels: prototype", "  - level: prototype (indented, not a rule line)", "level: prototype"]
-        for _ in range(500):
-            lines = [rng.choice(words) if rng.random() < 0.5 else
-                     "".join(rng.choice(string.ascii_letters + " :-") for _ in range(rng.randint(0, 30)))
-                     for _ in range(rng.randint(0, 20))]
-            text = "\n".join(lines)
-            if LEVEL_LINE.search(text):
-                continue
-            self.assertEqual(level_rule(text), "commercial", text)
-
-    def test_inserting_the_line_anywhere_sets_it_and_removing_it_restores_commercial(self):
-        rng = random.Random(2130)
-        base = read(TEMPLATE).replace(
-            next(l for l in read(TEMPLATE).splitlines() if l.startswith("- level:")), "").splitlines()
-        for _ in range(200):
-            value = rng.choice(["prototype", "commercial"])
-            at = rng.randint(0, len(base))
-            text = "\n".join(base[:at] + ["- level: %s" % value] + base[at:])
-            self.assertEqual(level_rule(text), value)
-            self.assertEqual(level_rule("\n".join(base)), "commercial")
-
     def test_update_skill_adds_no_level_line(self):
         body = flat(read("skills/update/SKILL.md"))
         self.assertRegex(body, r"`level:` line")
