@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRD_SKILL = "skills/prd/SKILL.md"
 TDD_SKILL = "skills/tdd/SKILL.md"
 PLAYBOOK = "docs/playbook.md"
+GUIDE = "docs/collaborator-guide.md"
 ONE_AT_A_TIME = "Several items? Overview first, then one at a time."
 
 
@@ -71,6 +72,23 @@ class Summary(unittest.TestCase):
     def test_each_decision_carries_a_recommended_answer(self):
         _, body = self.summary_step()
         self.assertIn("recommended answer", body)
+
+    def test_each_decision_links_where_it_lives(self):
+        # The stop hook bounces a decision asked without a GitHub link.
+        _, body = self.summary_step()
+        self.assertIn("Each decision line links where it lives", body)
+        self.assertIn("Decision thread", body)
+        self.assertIn("section 13 (Open questions)", body)
+
+    def test_each_decision_gets_context_not_files(self):
+        # The playbook rule it follows gives "the exact files to look at"; step 7 overrides that.
+        _, body = self.summary_step()
+        self.assertIn("one line of context instead of files to look at", body)
+
+    def test_the_prd_links_the_research_not_the_pr(self):
+        _, body = self.summary_step()
+        self.assertIn("The PRD links the research docs and findings files", body)
+        self.assertNotIn("linked from the PR ", body)
 
     def test_the_gate_1_hand_off_asks_for_a_yes_not_a_reading(self):
         _, body = step_with("Get the human's yes before the merge")
@@ -143,6 +161,23 @@ class RestatedEndings(unittest.TestCase):
         n, _ = step_with("What you need to know")
         self.assertIn("(prd step %d)" % n, self.gate_rule())
 
+    def guide_step(self, n, start):
+        text = read(GUIDE)
+        found = re.search(r"^%d\. \*\*%s\*\*(.*?)(?=^\d+\. \*\*)" % (n, re.escape(start)), text, re.S | re.M)
+        self.assertIsNotNone(found, start)
+        return flat(found.group(1))
+
+    def test_collaborator_guide_prd_review_names_the_summary_not_a_reading(self):
+        step = self.guide_step(4, "Review the PRD.")
+        for words in ("short summary", "what you need to know", "what you need to decide", "one at a time"):
+            self.assertIn(words, step, words)
+        self.assertNotIn("what to read", step)
+
+    def test_collaborator_guide_tdd_review_is_not_the_same_as_the_prd(self):
+        step = self.guide_step(5, "TDD.")
+        self.assertNotIn("same way as the PRD", step)
+        self.assertIn("read the PR and say yes, or what to change", step)
+
     def test_tdd_skill_no_longer_speaks_for_gate_1(self):
         # Gate 1's hand-off lives in the prd skill now; the tdd skill speaks only for gate 2.
         text = flat(read(TDD_SKILL))
@@ -152,7 +187,7 @@ class RestatedEndings(unittest.TestCase):
 
 class Timeless(unittest.TestCase):
     def test_no_names_or_years(self):
-        for rel in (PRD_SKILL, TDD_SKILL, PLAYBOOK):
+        for rel in (PRD_SKILL, TDD_SKILL, PLAYBOOK, GUIDE):
             text = read(rel)
             self.assertIsNone(re.search(r"\b(Luke|tahoe)\b", text, re.I), rel)
         self.assertIsNone(re.search(r"\b20\d\d\b", read(PRD_SKILL)))
