@@ -351,6 +351,28 @@ class HandOffLog(unittest.TestCase):
         self.assertEqual(last["items"], ["1. merge [PR #58 (Card #54)](https://github.com/hornof/apb/pull/58)",
                                          "2. merge [PR #61 (Card #60)](https://github.com/hornof/apb/pull/61)"])
 
+    def test_a_waiting_line_is_logged_for_the_watchers_eta_wake_up(self):
+        # #211: the watcher reads it, and wakes the orchestrator at the ETA if nothing else has.
+        r, last = self.stop_line("PR #8: the new run started.\n\n" + NOTHING)
+        self.assertFalse(r["send_back"])
+        self.assertEqual((last["holder"], last["waiting"]), ("claude", NOTHING))
+        for message in (ONE, MANY, ALL_CLEAR):
+            self.assertNotIn("waiting", self.stop_line(message)[1], message)
+
+    def test_a_long_waiting_line_keeps_its_end_and_its_eta(self):
+        spec = importlib.util.spec_from_file_location(
+            "apb_watch", os.path.join(os.path.dirname(HERE), "scripts", "apb-watch.py"))
+        watch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(watch)
+        line = ("Nothing for you to do right now. Waiting on GitHub checks for PR #8, "
+                + "then the reviewer's re-check of the two fixes, " * 8 + "ETA 7:10 PM.")
+        self.assertGreater(len(line), stop.MAX)
+        r, last = self.stop_line(line)
+        self.assertFalse(r["send_back"])
+        self.assertEqual(last["waiting"], "…" + line[-stop.MAX:])
+        said = time.mktime((2026, 12, 2, 19, 0, 0, 0, 0, -1))
+        self.assertEqual(watch.eta_time(last["waiting"], said), time.mktime((2026, 12, 2, 19, 10, 0, 0, 0, -1)))
+
     def test_link_lines_under_the_ask_are_logged(self):
         r, last = self.stop_line("1 thing for you to do right now: merge it.\nhttps://github.com/hornof/apb/pull/58")
         self.assertFalse(r["send_back"])

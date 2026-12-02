@@ -1215,7 +1215,10 @@ def iso(t):
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
 
 def checks_node(p):
-    return {"nodes": [{"commit": {"statusCheckRollup": {"state": p["checks"]} if p.get("checks") else None}}]}
+    commit = {"statusCheckRollup": {"state": p["checks"]} if p.get("checks") else None}
+    if p.get("head"):  # the head commit's id, when the model gives one
+        commit["oid"] = p["head"]
+    return {"nodes": [{"commit": commit}]}
 
 def resolved(p, n):
     return {"nodes": [{"isResolved": t[1]} for t in p.get("threads", [])[:n]]}
@@ -1285,6 +1288,8 @@ def oracle_snapshot(model, issues, watch):
             "title": p["title"], "checks": p["checks"] or "NONE", "threads": len(t),
             "open_threads": sum(1 for x in t if not x[1]), "comments": p["comments"],
             "replies": sum(x[2] - 1 for x in t), "reviews": p["reviews"]}
+        if p.get("head"):
+            snap["open"][str(p["number"])]["head"] = p["head"]
     for p in done:
         snap["merged" if p["state"] == "MERGED" else "closed"][str(p["number"])] = p["title"]
     for n in {p["number"] for p in opened + done} | {n for n in watch if n in prs}:
@@ -1388,11 +1393,12 @@ class TwoStage(unittest.TestCase):
             for step in range(rng.randint(1, 25)):
                 opened = [p for p in model["prs"] if p["state"] == "OPEN"]
                 kind = rng.choice(["open", "comment", "review", "thread", "reply", "resolve", "checks", "merge",
-                                   "close", "issue", "resolve-merged", "nothing"])
+                                   "close", "issue", "resolve-merged", "nothing", "push"])
                 if kind == "open" and len(opened) < 10 or not model["prs"]:
                     model["prs"].append(pr(next_n[0], updated=tick()))
                     next_n[0] += 1
-                elif kind in ("comment", "review", "thread", "reply", "resolve", "checks", "merge", "close") and opened:
+                elif kind in ("comment", "review", "thread", "reply", "resolve", "checks", "push", "merge",
+                              "close") and opened:
                     p = rng.choice(opened)
                     if kind == "comment":
                         p["comments"] += 1
@@ -1407,6 +1413,9 @@ class TwoStage(unittest.TestCase):
                         rng.choice(p["threads"])[1] = True
                     elif kind == "checks":
                         p["checks"] = rng.choice(["PENDING", "SUCCESS", "FAILURE"])
+                    elif kind == "push":  # a new head commit, its checks not started yet (#211)
+                        p["head"] = "c%d" % tick()
+                        p["checks"] = rng.choice([None, "PENDING"])
                     elif kind in ("merge", "close"):
                         p["state"] = "MERGED" if kind == "merge" else "CLOSED"
                     if kind not in ("resolve", "checks"):  # these two don't move updatedAt on GitHub
@@ -1843,6 +1852,278 @@ class TimeLimits(unittest.TestCase):
         got = {(func, ast.literal_eval(node.args[0])[0])
                for func, node in self.calls_by_function(tree) if ast.unparse(node.func) == "subprocess.Popen"}
         self.assertEqual(got, {(None, "top"), ("helper", "inner"), ("start_reminder", "outer"), ("other", "other")})
+
+
+# ---------------------------------------------------------------- a second run on a new head commit (#211)
+
+def open_pr(checks, head=None):
+    p = {"title": "A", "checks": checks, "threads": 0, "open_threads": 0, "comments": 0, "replies": 0, "reviews": 0}
+    if head:
+        p["head"] = head
+    return p
+
+
+def one_pr(checks, head=None):
+    return {"open": {"8": open_pr(checks, head)}, "merged": {}, "closed": {}, "issues": {}, "max": 8}
+
+
+FINISHED_LINE = "PR #8 checks finished: %s"
+
+
+class HeadCommit(unittest.TestCase):
+    """The check state is kept by the PR's head commit: a finished run on a new head commit is news,
+    even when it ends the same way as the run before."""
+
+    def test_a_second_run_that_ends_the_same_way_is_news(self):
+        self.assertEqual(w.gh_changes(one_pr("SUCCESS", "a1"), one_pr("SUCCESS", "b2")), [FINISHED_LINE % "SUCCESS"])
+        self.assertEqual(w.gh_changes(one_pr("FAILURE", "a1"), one_pr("FAILURE", "b2")), [FINISHED_LINE % "FAILURE"])
+
+    def test_the_same_run_read_again_is_not_news(self):
+        self.assertEqual(w.gh_changes(one_pr("SUCCESS", "a1"), one_pr("SUCCESS", "a1")), [])
+
+    def test_a_new_head_whose_run_has_not_finished_is_not_news(self):
+        for checks in ("PENDING", "NONE", "EXPECTED"):
+            self.assertEqual(w.gh_changes(one_pr("SUCCESS", "a1"), one_pr(checks, "b2")), [], checks)
+
+    def test_a_state_saved_before_heads_were_kept_compares_from_now_on(self):
+        self.assertEqual(w.gh_changes(one_pr("SUCCESS"), one_pr("SUCCESS", "b2")), [])
+        self.assertEqual(w.gh_changes(one_pr("PENDING"), one_pr("SUCCESS", "b2")), [FINISHED_LINE % "SUCCESS"])
+
+    def test_normalize_keeps_the_head_commit(self):
+        data = {"open": {"nodes": [
+            {"number": 8, "title": "A", "commits": {"nodes": [{"commit": {"oid": "b2", "statusCheckRollup": {"state": "SUCCESS"}}}]},
+             "reviewThreads": {"nodes": []}, "comments": {"totalCount": 0}, "reviews": {"totalCount": 0}}]},
+            "merged": {"nodes": []}, "closed": {"nodes": []}}
+        self.assertEqual(w.normalize(data, [])["open"]["8"]["head"], "b2")
+
+    def test_both_queries_ask_for_the_head_commit(self):
+        for q in (w.check_query([], []).split("recent:")[0], w.detail_query([8])):
+            self.assertRegex(q, r"commit \{ oid statusCheckRollup \{ state \} \}")
+
+    def test_random_runs_are_each_reported_once(self):
+        """Pushes at random times, each starting a run that ends at a random time; GitHub read every
+        ACTIVE seconds. Oracle: each head commit seen with a finished run at some read (other than the
+        first read, the baseline) is reported once, with its run's result, in the order first seen."""
+        rng = random.Random(211)
+        for _ in range(500):
+            pushes, t = [], 0
+            for _ in range(rng.randint(1, 8)):
+                t += rng.randint(1, 600)
+                registered = t + rng.randint(0, 30)  # GitHub shows no checks until the run registers
+                pushes.append({"head": "c%d" % t, "at": t, "registered": registered,
+                               "ends": registered + rng.randint(1, 400),
+                               "result": rng.choice(["SUCCESS", "FAILURE", "ERROR"])})
+
+            def seen(at):
+                now = [p for p in pushes if p["at"] <= at]
+                if not now:
+                    return None
+                p = now[-1]
+                checks = "NONE" if at < p["registered"] else "PENDING" if at < p["ends"] else p["result"]
+                return p, one_pr(checks, p["head"])
+
+            reads = range(pushes[0]["at"], t + 1000, w.ACTIVE)
+            got, prev, finished = [], None, []  # finished: the head commits seen with a finished run
+            for at in reads:
+                p, snap = seen(at)
+                if prev is not None:
+                    got += w.gh_changes(prev, snap)
+                if at >= p["ends"] and p not in finished:
+                    finished.append(p)
+                prev = snap
+            first = seen(reads[0])[0]
+            want = [FINISHED_LINE % p["result"] for p in finished if not (p is first and reads[0] >= p["ends"])]
+            self.assertEqual(got, want, pushes)
+
+
+class RandomQuoteCase(unittest.TestCase):
+    """hornof/random-quote#8, Dec 2: the first run ended SUCCESS and woke the orchestrator. Review fixes
+    were pushed, and the new run went from pending to SUCCESS in about 70 s, inside one 2-minute poll.
+    The watcher saw SUCCESS twice in a row and said nothing."""
+
+    setUp, run_watch = Loop.setUp, Loop.run_watch
+
+    def test_a_second_success_inside_one_poll_wakes_the_orchestrator(self):
+        t0 = self.clock.t
+        model = {"prs": [pr(8, updated=int(t0) - 600, checks="SUCCESS", head="a1")], "issues": {}}
+        gql = FakeGraphQL(model)
+
+        def github(repo, issues, prs=(), cache=None):
+            p = model["prs"][0]
+            if self.clock.t >= t0 + 17 and p["head"] == "a1":  # the review fixes are pushed
+                p.update(head="b2", checks="PENDING", updated=int(t0) + 17)
+            if self.clock.t >= t0 + 17 + 70:  # the new run passes, 70 s later
+                p["checks"] = "SUCCESS"
+            return w.gh_snapshot(repo, issues, prs, cache=cache, graphql=gql)
+
+        self.snapshot = github
+        first = self.run_watch("--limit", "0.1")  # the first run's success, already reported: the baseline
+        self.assertTrue(first[1].startswith("No change"), first)
+        self.clock.t = t0  # the push comes 17 s into the next run
+        out = self.run_watch()
+        self.assertEqual(out[1:], ["GitHub: " + FINISHED_LINE % "SUCCESS"])
+        self.assertLessEqual(self.clock.t, t0 + w.ACTIVE + w.TICK)
+
+
+# ---------------------------------------------------------------- the fallback wake-up at the ETA (#211)
+
+def local(y, mo, d, h, mi):
+    return time.mktime((y, mo, d, h, mi, 0, 0, 0, -1))
+
+
+def clock_text(t, ampm):
+    lt = time.localtime(t)
+    if ampm:
+        return "%d:%02d %s" % (lt.tm_hour % 12 or 12, lt.tm_min, "AM" if lt.tm_hour < 12 else "PM")
+    return "%d:%02d" % (lt.tm_hour, lt.tm_min)
+
+
+def waiting(eta):
+    return "Nothing for you to do right now. Waiting on GitHub checks for PR #8, ETA %s." % eta
+
+
+class EtaTime(unittest.TestCase):
+    def test_examples(self):
+        late = local(2026, 12, 2, 23, 58)
+        self.assertEqual(w.eta_time(waiting("12:12 AM"), late), local(2026, 12, 3, 0, 12))
+        seven = local(2026, 12, 2, 19, 0)
+        for text in ("7:10 PM", "7:10 p.m.", "7:10pm", "7:10 P.M", "19:10", "7:10"):
+            self.assertEqual(w.eta_time(waiting(text), seven), local(2026, 12, 2, 19, 10), text)
+        morning = local(2026, 12, 2, 9, 0)
+        self.assertEqual(w.eta_time(waiting("7:10"), morning), local(2026, 12, 2, 19, 10))
+        self.assertEqual(w.eta_time(waiting("9:20"), morning), local(2026, 12, 2, 9, 20))
+
+    def test_an_eta_already_past_wakes_a_little_after_the_stop(self):
+        said = local(2026, 12, 2, 19, 12)
+        for text in ("7:10 PM", "7:10", "19:10"):
+            self.assertEqual(w.eta_time(waiting(text), said), said + w.LATE, text)
+
+    def test_no_clock_time_no_eta(self):
+        for line in (None, "", waiting("soon"), waiting("5 minutes"), "1 thing for you to do right now: merge PR #8."):
+            self.assertIsNone(w.eta_time(line, local(2026, 12, 2, 19, 0)), line)
+
+    def test_random_clock_times_round_trip(self):
+        rng = random.Random(2110)
+        base = local(2026, 1, 1, 0, 0)
+        for _ in range(3000):
+            said = base + rng.randint(0, 400 * 86400)
+            ampm = rng.random() < 0.5
+            k = rng.randint(-59, 22 * 60 + 59 if ampm else 23 * 60)
+            target = said + k * 60
+            target -= target % 60
+            lt = time.localtime(target)
+            if time.mktime(lt[:8] + (-1,)) != target:
+                continue  # a local time that happens twice (the hour the clocks go back)
+            ambiguous = not ampm and 1 <= lt.tm_hour <= 12
+            if ambiguous and k >= 11 * 60:
+                continue  # "7:10" 11 h or more ahead: the same clock time 12 h earlier is read instead
+            want = target if target > said else said + w.LATE
+            self.assertEqual(w.eta_time(waiting(clock_text(target, ampm)), said), want,
+                             (clock_text(target, ampm), time.ctime(said)))
+
+
+def stop(t, waiting_line=None, holder="claude", **extra):
+    e = ev(t, "Stop", holder=holder, **extra) if holder else ev(t, "Stop", **extra)
+    if waiting_line:
+        e["waiting"] = waiting_line
+    return e
+
+
+class EtaDue(unittest.TestCase):
+    """Which ETA is in force: the last Stop that said who holds the ball, when Claude holds it and the
+    turn has ended."""
+
+    def setUp(self):
+        self.said = local(2026, 12, 2, 19, 0)
+        self.eta = local(2026, 12, 2, 19, 10)
+        self.events = [stop(self.said, waiting("7:10 PM"))]
+
+    def due(self, events, now, reported=None):
+        return w.eta_due(events, now, reported)
+
+    def test_due_from_the_eta_on(self):
+        self.assertIsNone(self.due(self.events, self.eta - 1))
+        got = self.due(self.events, self.eta)
+        self.assertIn(waiting("7:10 PM"), got["line"])
+        self.assertTrue(got["line"].startswith("ETA passed"), got)
+        self.assertIsNotNone(self.due(self.events, self.eta + 3600))
+        self.assertIsNone(self.due(self.events, self.eta + w.STALE))  # from a session long gone
+
+    def test_once_per_stop(self):
+        got = self.due(self.events, self.eta)
+        self.assertIsNone(self.due(self.events, self.eta + 60, got["key"]))
+
+    def test_a_later_hand_off_to_the_human_ends_it(self):
+        events = self.events + [stop(self.said + 60, holder="human", todo="merge PR #8")]
+        self.assertIsNone(self.due(events, self.eta))
+
+    def test_a_later_eta_replaces_it(self):
+        events = self.events + [stop(self.said + 300, waiting("7:30 PM"))]
+        self.assertIsNone(self.due(events, self.eta))
+        self.assertIsNotNone(self.due(events, local(2026, 12, 2, 19, 30)))
+
+    def test_not_while_a_turn_is_running(self):
+        for e in (ev(self.said + 60, "UserPromptSubmit"), ev(self.said + 60, "PostToolUse", command="gh pr view 8")):
+            self.assertIsNone(self.due(self.events + [e], self.eta), e)
+            # the turn ends with no ask line (the ball stays where it was): the ETA stands again
+            self.assertIsNotNone(self.due(self.events + [e, ev(self.said + 120, "Stop")], self.eta), e)
+
+    def test_agents_and_the_watcher_hook_do_not_count_as_a_turn(self):
+        events = self.events + [ev(self.said + 60, "PostToolUse", "a1", command="npm test"),
+                                ev(self.said + 61, "watcher-start"), ev(self.said + 62, "watcher-exit")]
+        self.assertIsNotNone(self.due(events, self.eta))
+
+    def test_a_stop_sent_back_says_nothing_about_the_ball(self):
+        events = self.events + [ev(self.said + 60, "UserPromptSubmit"), ev(self.said + 120, "Stop", sent_back=True),
+                                ev(self.said + 130, "Stop")]
+        self.assertIsNotNone(self.due(events, self.eta))
+
+    def test_no_eta_no_wake(self):
+        self.assertIsNone(self.due([stop(self.said)], self.eta + 86400))
+        self.assertIsNone(self.due([], self.eta))
+
+
+class EtaWake(unittest.TestCase):
+    """The whole loop: nothing on GitHub changes, and the orchestrator's last turn ended "Waiting on …,
+    ETA <time>". At that time the watcher reads GitHub once more and, if it finds nothing, wakes the
+    orchestrator to check for itself. (Loop's fakes, without running Loop's own tests again.)"""
+
+    snapshot = Loop.snapshot
+
+    def setUp(self):
+        Loop.setUp(self)
+        self.clock.t = local(2026, 12, 2, 19, 0)
+        self.events = os.path.join(self.dir, "events.jsonl")
+        with open(self.events, "w") as f:
+            f.write(json.dumps(stop(self.clock.t - 30, waiting("7:10 PM"))) + "\n")
+        self.snaps = [one_pr("PENDING", "b2")]
+
+    def run_watch(self, *extra):
+        opts = w.parse_args(["--repo", "o/n", "--state", self.state, "--events", self.events] + list(extra))
+        return w.watch(opts, snapshot=self.snapshot, ps_text=lambda: self.ps,
+                       now=self.clock.now, sleep=self.clock.sleep, me=999)
+
+    def test_the_eta_wakes_the_orchestrator_once(self):
+        out = self.run_watch()
+        eta = local(2026, 12, 2, 19, 10)
+        self.assertEqual(len(out), 2, out)
+        self.assertTrue(out[1].startswith("ETA passed"), out)
+        self.assertIn(waiting("7:10 PM"), out[1])
+        self.assertGreaterEqual(self.clock.t, eta)
+        self.assertLess(self.clock.t, eta + w.TICK)
+        again = self.run_watch("--limit", "30")
+        self.assertTrue(again[1].startswith("No change"), again)
+
+    def test_github_is_read_at_the_eta_and_what_it_finds_comes_instead(self):
+        eta = local(2026, 12, 2, 19, 10)
+        self.snaps = [one_pr("PENDING", "b2"), one_pr("SUCCESS", "b2")]
+        out = self.run_watch("--poll", "900")  # a slow read: the next one would come at 7:15
+        self.assertEqual(out[1:], ["GitHub: " + FINISHED_LINE % "SUCCESS"])
+        self.assertEqual(self.asked[-1], self.clock.t)
+        self.assertGreaterEqual(self.clock.t, eta)
+        self.assertLess(self.clock.t, eta + w.TICK)
+        again = self.run_watch("--limit", "30")  # the wake-up it gave counts for the ETA
+        self.assertTrue(again[1].startswith("No change"), again)
 
 
 if __name__ == "__main__":
