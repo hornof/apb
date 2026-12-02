@@ -209,7 +209,7 @@ Merge the PR. Then Claude:
 - Posts the card's times on its issue: minutes in build, in review and waiting on you.
 - Starts card 2.
 
-Now do the check from the PR's "What to look at" section on the live page: [unconfirmed] open the address, and check that a quote and its author show, and that a reload shows another one.
+Now do the check from the PR's "What to look at" section on the live page: [unconfirmed] open the address, and check that a quote and its author show, then reload a few times, and check that the quote changes.
 
 ## Step 7: Card 2, the "Another quote" button
 
