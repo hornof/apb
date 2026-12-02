@@ -85,10 +85,15 @@ QUOTE_MIN = 15  # characters a quoted line needs to say which comment it answers
 # A word that may be a commit: 7 to 40 hex characters. It counts only if a commit on the PR starts with it.
 SHA = re.compile(r"(?i)(?<![0-9a-z])[0-9a-f]{7,40}(?![0-9a-z])")
 # Something said about what happened to an applied item, in any of the usual words (#188: "Done, no commit"
-# and "fixed with no commit" were sent back while "no change" passed). Whether it is true is the reviewer's
-# call, not this script's.
-STATUS = re.compile(r"(?i)\b(?:done|fixed|applied|no commit|no change|not fixed|won'?t fix|wontfix|why not|"
-                    r"not doing|declined|left as is|not changed|unchanged|skipped|kept as it is|kept as is)\b")
+# and "fixed with no commit" were sent back while "no change" passed). A status word counts only where it
+# starts a sentence or a line (after an item number, a closing quote or bold marks), so the words of the
+# problem itself ("the hook skipped the check") report nothing (review Fix 3 on #224). "Kept as it is", which
+# ends a Decided-for-you item that keeps the PR as it is (#216), counts anywhere. Whether a status is true is
+# the reviewer's call, not this script's.
+STATUS = re.compile(r"(?im)(?:(?:^\s*(?:\d+[.)]\s*)?|[.!?][\"'”’)\]]*\s+)[*_]*\s*"
+                    r"(?:done|fixed|applied|no commit|no change|not fixed|won'?t fix|wontfix|why not|not doing|"
+                    r"declined|left as is|not changed|unchanged|skipped)\b"
+                    r"|\bkept as (?:it )?is\b)")
 ITEM = re.compile(r"\s*(\d+)[.)]\s+\S")
 # The label of the reviewer's "Decided for you" section (#216): its items are applied like Fix items.
 # Only the whole label counts, maybe with "items" and a "(…)" count after it.

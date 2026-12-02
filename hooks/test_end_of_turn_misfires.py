@@ -232,7 +232,20 @@ class AFixItemsStatusIsReadForItsMeaning(unittest.TestCase):
             self.assertEqual(self.check(status), [], status)
 
     def test_a_commit_still_settles_it(self):
-        self.assertEqual(self.check("Fixed in abc1234."), [])
+        self.assertEqual(self.check("See abc1234."), [])
+
+    def test_a_status_word_in_the_problem_itself_reports_nothing(self):
+        # Review Fix 3 on #224: the reviewer's own words ("skipped", "done", "unchanged") are no report.
+        for item in ["The hook skipped the check when the PR is a draft; make it run on drafts too.",
+                     "The page is done loading before the quote shows; wait for it.",
+                     "The flag stays unchanged after a merge; reset it."]:
+            p = pr(15, closes=[10], comments=[comment("## Fix\n\n1. %s\n\n— Claude (reviewer)" % item)],
+                   commits=[OID])
+            found = cc.check(snap(board=[card(10)], prs=[p]), {"merge": [15]})
+            self.assertEqual(cases(found), ["merge-with-open-request"], item)
+            # The same item with a report after it is settled.
+            p["comments"][0]["body"] = p["comments"][0]["body"].replace(item, item + " Done, no commit.")
+            self.assertEqual(cc.check(snap(board=[card(10)], prs=[p]), {"merge": [15]}), [], item)
 
     def test_an_item_with_nothing_said_about_it_still_holds_the_merge(self):
         # The other direction: the rule is kept. An item nobody reported on holds the merge.

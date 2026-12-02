@@ -374,14 +374,15 @@ class MergeWithOpenRequest(unittest.TestCase):
             self.assertIn("Fix item 1", found[0]["problem"])
 
     def test_a_commit_on_the_pr_in_any_form_answers_the_item(self):
-        for item in ["Fixed in abc1234.", "Fixed in `%s`." % OID, "Fixed: %s" % OID[:12],
-                     "Fixed in ABC1234.", "Fixed in https://github.com/hum/proj/commit/%s" % OID,
-                     "Fixed in https://github.com/hum/proj/pull/120/commits/abc12345"]:
+        # "See", not "Fixed": a status word at the start of a sentence settles the item on its own (#188).
+        for item in ["See abc1234.", "See `%s`." % OID, "See: %s" % OID[:12],
+                     "See ABC1234.", "See https://github.com/hum/proj/commit/%s" % OID,
+                     "See https://github.com/hum/proj/pull/120/commits/abc12345"]:
             p = pr(120, assignees=[HUMAN], comments=[comment(self.fix_post(item))], commits=["0" * 40, OID])
             self.assertEqual(cc.check(snap(prs=[p]), self.hand_off(120)), [], item)
 
     def test_a_reason_still_answers_the_item_with_no_commit(self):
-        p = pr(120, assignees=[HUMAN], comments=[comment(self.fix_post("Add the test: won't fix, no hook."))])
+        p = pr(120, assignees=[HUMAN], comments=[comment(self.fix_post("Add the test. Won't fix: no hook."))])
         self.assertEqual(cc.check(snap(prs=[p]), self.hand_off(120)), [])
 
     def test_only_a_merge_hand_off_is_checked(self):
