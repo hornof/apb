@@ -356,7 +356,7 @@ class MergeWithOpenRequest(unittest.TestCase):
         self.assertIn("Fix item 2", found[0]["problem"])
 
     def test_every_fix_item_answered_is_fine(self):
-        review = ("**Fix**\n1. Rename the flag. Fixed in abc1234.\n2. Add the test: not fixed, because the "
+        review = ("**Fix**\n1. Rename the flag. Fixed in abc1234.\n2. Add the test. Not fixed: the "
                   "hook has none.\n\n**Notes**\n1. fine, filed #9\n\n— Claude (reviewer)")
         p = pr(120, assignees=[HUMAN], reviews=[comment(review)], commits=[OID])
         self.assertEqual(cc.check(snap(prs=[p]), self.hand_off(120)), [])
