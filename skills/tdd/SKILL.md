@@ -4,6 +4,8 @@ description: Turn an approved PRD into a technical design doc (TDD) — architec
 ---
 Input: the approved PRD. Output: `docs/TDD.md` from `templates/TDD-template.md`.
 
+The project's `level:` line in CLAUDE.md sets how much the TDD holds (playbook, "Prototype or commercial grade"). A prototype's TDD is one page, and its test plan is one browser at one width with plain unit tests. Commercial grade, and a project with no level line, gets the full-length TDD and a test plan with every add-on the playbook lists.
+
 Before step 1: open an issue called "TDD" and add it to the project's board in In progress. Move the card to the top of In progress (see build step 1). The TDD's PR description says "Closes #N" for the TDD issue, so the merge at gate 2 moves it to Done.
 
 1. Design the system with `docs/system-design-guide.md`. Choose the simplest stack that meets the PRD. Name the real hosting, CI and the store for each kind of data. Don't default to local files or in-memory data: hosts often wipe both on every deploy.
