@@ -2,8 +2,8 @@
 python3 -m unittest discover -s scripts -t scripts -p test_example_doc.py
 
 Luke settled the scope on Dec 1: a one-page static site in a new public repo of the reader's own, hosted
-free on GitHub Pages, from /apb:setup through the PRD, the TDD (with CI and Pages), the cards, and one
-card built, reviewed and merged. Claude's own GitHub account is skipped, and the page says what a real
+free on GitHub Pages, from /apb:setup through the PRD, the TDD, the cards, the setup card (CI and Pages,
+#215), and one card built, reviewed and merged. Claude's own GitHub account is skipped, and the page says what a real
 project adds. It states about an hour hands-on and the total elapsed time. No advisor. The README links it.
 
 The page quotes what Claude says at each step, so a reader can tell they are on track. The skills are the
@@ -118,11 +118,12 @@ class Scope(unittest.TestCase):
         self.assertIn("about an hour", self.low)
         self.assertIn("elapsed", self.low)
 
-    def test_ci_and_hosting_come_with_the_tdd(self):
-        tdd = re.search(r"^## [^\n]*`/apb:tdd`.*?(?=^## )", self.text, re.S | re.M)
-        self.assertIsNotNone(tdd)
+    def test_ci_and_hosting_come_with_the_setup_card(self):
+        # #215: CI and hosting moved from the TDD step to the setup card, the first card built.
+        setup = re.search(r"^## [^\n]*setup card[^\n]*`/apb:build`.*?(?=^## )", self.text, re.S | re.M)
+        self.assertIsNotNone(setup)
         for word in ("CI", "GitHub Pages", "full-tests"):
-            self.assertIn(word, tdd.group(0), word)
+            self.assertIn(word, setup.group(0), word)
 
 
 class Marker(unittest.TestCase):

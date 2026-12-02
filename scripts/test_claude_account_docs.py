@@ -158,8 +158,9 @@ class OtherDocs(unittest.TestCase):
         self.assertIn("Claude's own GitHub account", text)
         self.assertNotIn("GitHub doesn't let you approve your own PR, so", text)
 
-    def test_apb_tdd_points_to_the_human_for_admin_settings(self):
-        text = flat(read("skills/tdd/SKILL.md"))
+    def test_setup_card_points_to_the_human_for_admin_settings(self):
+        # #215: the admin settings moved with the hosting setup from the tdd skill to the setup card.
+        text = flat(read("skills/cards/SKILL.md"))
         self.assertIn("env -u GH_TOKEN", text)
         self.assertIn("setup step 5", text)
 

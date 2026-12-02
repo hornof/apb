@@ -12,7 +12,7 @@ commit on apb's main: the version bump commits that .github/workflows/plugin-ver
 - the apb PRs merged in between, one line each, with a link and its title;
 - each project file apb changed in between, with its diff: anything under templates/ (what a project's
   files start from), skills/setup/SKILL.md (the setup steps a project went through) and
-  skills/tdd/SKILL.md (its step 5 sets up CI, hosting and labels in a project past its TDD);
+  skills/cards/SKILL.md (its step 1, the setup card, sets up CI, hosting and labels in a project);
 - a last line, starting "Verdict:": nothing to take, or how many project files changed.
 With no line and no --from, it makes no call: the verdict says to compare each template with the
 project's own file and add the line. When the installed version isn't on main yet, it compares with
@@ -38,8 +38,8 @@ BUMP = re.compile(r"Plugin (\d+(?:\.\d+)+)(?: \(#(\d+)\))?\s*$")
 MERGE = re.compile(r"Merge pull request #(\d+) from \S+\s*\n\s*\n\s*(.+)")
 SQUASH = re.compile(r"(.+?) \(#(\d+)\)\s*$")
 # A file apb changed that a project holds a copy of, or a setup step the project went through: the setup skill's,
-# or the tdd skill's step 5 (CI, hosting, labels).
-PROJECT_FILE = re.compile(r"templates/.+|skills/(?:setup|tdd)/SKILL\.md")
+# or the cards skill's step 1, the setup card (CI, hosting, labels).
+PROJECT_FILE = re.compile(r"templates/.+|skills/(?:setup|cards)/SKILL\.md")
 SKILL = "the update skill"
 # With no diff to read, a project still takes the setup steps that apply once it is set up (review of #201,
 # Fix 1): a board change, such as #194's Backlog column, lives in the setup skill, not in templates/.

@@ -12,6 +12,8 @@ A PR closes exactly the issues it finishes: one "Closes #N" line for each. Never
 
 When you find an idea outside your issue, leave it out of the PR and name it in your final report. The orchestrator raises it with the human in the card's hand-off.
 
+On a card with nothing to test first, such as the setup card (CI, deploys and the setup check), write no tests for it: its proof is CI running on its own PR and the site going live after the merge. Say so in the PR description.
+
 On a spike (prd step 3): no tests, no PR and no `LOG.md` line. Keep the code in your scratch folder, write `docs/spikes/<name>.md` there too, and name it in your report.
 
 Tests and pushes:

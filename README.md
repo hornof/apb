@@ -29,8 +29,8 @@ Make an empty folder, open Claude Code in it, and run these commands in order. A
 
 1. `/apb:setup` creates the repo, its board and the permissions that keep Claude from asking about every command, and offers Claude a GitHub account of its own. It ends with a "Setup" PR for you to merge, a "PRD input" issue for you to answer (what to build, and for whom), and a coordination issue: the thread where you and Claude talk about anything that isn't one card.
 2. `/apb:prd` turns your answers into `docs/PRD.md`, the product requirements, with mockups of the main screens. Merging its PR is gate 1.
-3. `/apb:tdd` turns the PRD into `docs/TDD.md`, the technical design: the parts, how each requirement is tested, and the work split into PR-sized pieces. Merging it is gate 2. Claude then sets up the hosting and the automatic tests the TDD chose.
-4. `/apb:cards` puts those pieces on the board, one card each.
+3. `/apb:tdd` turns the PRD into `docs/TDD.md`, the technical design: the parts, how each requirement is tested, and the work split into PR-sized pieces. Merging it is gate 2.
+4. `/apb:cards` puts those pieces on the board, one card each. You don't type it: Claude runs it on its own right after the TDD merges. The first card sets up the hosting and the automatic tests the TDD chose.
 5. `/apb:build` builds the top card in one PR, tests first. A separate session reviews the PR with `/apb:review` before you see it. You check the preview and merge: gate 3. Run it again for the next card.
 
 Later on:
@@ -90,7 +90,7 @@ The orchestrator (the main Claude Code session, the one the human talks to) star
 | `skills/setup` | Walks you through repo, board, Claude's own GitHub account, and (optional) @claude-bot setup — prompts you for the manual steps |
 | `skills/prd` | Turns the PRD input into a one-page PRD with checkable acceptance criteria |
 | `skills/tdd` | Turns an approved PRD into a TDD: architecture, test plan, PR-sized pieces |
-| `skills/cards` | Turns an approved TDD into GitHub Issues on a Projects board |
+| `skills/cards` | Turns an approved TDD into GitHub Issues on a Projects board, starting with the setup card: CI, deploys and the setup check |
 | `skills/build` | The orchestrator (the main Claude Code session) takes the next card from the board and spawns the builder subagent on it |
 | `skills/autobuild` | Runs the loop unattended over several cards — launch protocol, liveness by commit age, halt conditions |
 | `skills/update` | Brings a project up to date with apb: takes what apb changed in `templates/` and the setup steps since the version in the project's `apb version:` line, in one PR in the project. apb keeps no list of its projects; each project pulls |
@@ -109,7 +109,7 @@ The orchestrator (the main Claude Code session, the one the human talks to) star
 | `scripts/map-artifact.py` | Builds the map artifact, a Claude artifact, from a project's `docs/MAP.md`, so the two never disagree. It shows how many build cards are done, counted from GitHub |
 | `scripts/progress-page.py` | Builds the progress page, a Claude artifact: who holds the ball, the stages, the board's cards by column, each running agent and its last step, each open PR and who it waits on, and how long recent agents took. It reads the events file and GitHub |
 | `scripts/plugin-update.py` | The orchestrator's plugin update, once at the end of a round (#162, #195; the playbook's "Run the current apb plugin and checkout" says when): runs `claude plugin marketplace update apb` and `claude plugin update apb@apb`, checks the installed version against main's, and prints the hand-off: open a new session and send `Start #N.`, or the grooming message with Todo empty, or the two commands if the update failed |
-| `scripts/apb-update.py` | The update skill's lookup (#186): from the project's `apb version:` line to the installed plugin's version, lists the apb PRs merged in between and the project files apb changed (`templates/`, `skills/setup/SKILL.md`, `skills/tdd/SKILL.md`), with their diffs, and ends with a verdict: nothing to take, or how many files changed |
+| `scripts/apb-update.py` | The update skill's lookup (#186): from the project's `apb version:` line to the installed plugin's version, lists the apb PRs merged in between and the project files apb changed (`templates/`, `skills/setup/SKILL.md`, `skills/cards/SKILL.md`), with their diffs, and ends with a verdict: nothing to take, or how many files changed |
 | `scripts/version-bump.py` | The apb repo's own version step: `.github/workflows/plugin-version.yml` runs it to raise the plugin version by one per merge into main, and to fail a PR that changes the version |
 | `templates/` | PRD, TDD, repo-CLAUDE.md, README, LOG, LESSONS, MAP, HISTORY, reviewer-notes and .gitignore starters, and the CI workflow |
 | `docs/collaborator-guide.md` | Step-by-step onboarding for a teammate new to AI-assisted building |
