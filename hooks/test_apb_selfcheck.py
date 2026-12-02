@@ -278,6 +278,12 @@ class World:
         self.settings(os.path.join(self.home, ".claude", "settings.json"), {"enabledPlugins": {"apb@apb": False}})
 
     def break_version(self):
+        # Main's version can't be read. An older plugin than main is no longer a ❌ (#195): see older_plugin.
+        self.cfg["main_version"] = "x.y"
+        self.write_gh()
+
+    def older_plugin(self):
+        """main is at 0.3.61, newer than the 0.3.60 this session runs."""
         self.cfg["main_version"] = "0.3.61"
         self.write_gh()
 
@@ -590,10 +596,20 @@ class Broken(unittest.TestCase):
     def test_the_plugin_turned_off(self):
         self.assertIn("apb@apb", self.one("Hooks", "break_plugin_off"))
 
-    def test_an_older_plugin_than_main(self):
-        rest = self.one("Version", "break_version")
-        self.assertIn("0.3.61", rest)
-        self.assertIn("claude plugin update apb@apb", rest)
+    def test_main_unreadable(self):
+        self.assertIn("couldn't read main's plugin version", self.one("Version", "break_version"))
+
+    def test_an_older_plugin_than_main_is_said_as_information(self):
+        # #195: a round runs on the plugin version it started with. The line says the session runs an
+        # older plugin than main, and asks for no new session and no update: it stays ✅.
+        w = World()
+        w.older_plugin()
+        ok, text = lines_of(w.context())["Version"]
+        self.assertTrue(ok, text)
+        for part in ["0.3.60", "0.3.61", '"Run the current apb plugin and checkout"']:
+            self.assertIn(part, text)
+        for part in ["new session", "claude plugin update apb@apb"]:
+            self.assertNotIn(part, text)
 
     def test_random_breaks_show_exactly_those_lines_red(self):
         rnd = random.Random(1330)
@@ -871,18 +887,19 @@ class TheApbRepo(unittest.TestCase):
             self.assertIn(part, text)
         self.assertNotIn("To update", text)
 
-    def test_a_pull_that_brings_a_newer_plugin_names_the_update_once(self):
+    def test_a_pull_that_brings_a_newer_plugin_says_the_versions_once(self):
         # Review of #155: the plugin note and the pulled plugin.json name the same version; the line
-        # says to update the plugin once.
+        # says it once. Since #195 it is information: ✅, no new session, no update commands.
         w, origin = self.apb_world(behind=2, bump="0.3.61")
-        w.break_version()  # GitHub's main is at 0.3.61 too
+        w.older_plugin()  # GitHub's main is at 0.3.61 too
         found = lines_of(w.context())
         self.assertEqual(git(w.project, "rev-parse", "main"), git(origin, "rev-parse", "main"))
         ok, text = found["Version"]
-        self.assertFalse(ok)
+        self.assertTrue(ok, text)
         self.assertIn("pulled", text)
-        self.assertEqual(text.count("claude plugin marketplace update apb"), 1, text)
-        self.assertEqual(text.count("open a new session"), 1, text)
+        self.assertEqual(text.count("0.3.61"), 1, text)
+        self.assertNotIn("claude plugin marketplace update apb", text)
+        self.assertNotIn("new session", text)
 
     def test_a_dirty_behind_checkout_is_not_pulled_and_the_line_asks(self):
         w, origin = self.apb_world(behind=6)

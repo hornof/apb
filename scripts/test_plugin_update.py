@@ -1,5 +1,7 @@
 """Tests for plugin-update.py (#162): after a version-bumping merge the orchestrator updates the plugin
 itself, checks the installed version against main's, and hands the human one step: open a new session.
+Since #195 that happens once, at the end of a round (or at a hand-off mid-round), and the step always says
+what to send: `Start #N.`, or with Todo empty, the grooming message.
 Run from the repo root: python3 -m unittest discover -s scripts -t scripts
 
 The card's "Done when": a test covers the hand-off text for both the success case and the fallback.
@@ -28,6 +30,7 @@ SCRIPT = os.path.join(HERE, "plugin-update.py")
 MARKETPLACE = "claude plugin marketplace update apb"
 UPDATE = "claude plugin update apb@apb"
 ASK = "1 thing for you to do right now: "
+GROOM = "Groom the Inbox and Backlog and propose the next round."
 
 FAKE_CLAUDE = r'''
 import json, os, sys, time
@@ -161,10 +164,11 @@ class Success(Clean):
         self.assertTrue(calls[2].startswith("plugin list") and "--json" in calls[2], calls)
         self.assertEqual(len(calls), 3)
 
-    def test_without_a_next_card_the_ask_is_the_new_session_alone(self):
+    def test_without_a_next_card_the_ask_names_the_grooming_message(self):
+        # #195: with Todo empty the hand-off still says what to send, not just "open a new session".
         r = Rig().run()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(lines(r.stdout)[-1], ASK + "open a new session.")
+        self.assertEqual(lines(r.stdout)[-1], ASK + "open a new session and send `%s`" % GROOM)
 
     def test_a_card_number_with_a_hash_is_the_same(self):
         r = Rig().run("--next", "#163")
@@ -227,8 +231,15 @@ class Fallback(Clean):
     def test_without_a_next_card(self):
         r = Rig(update="fail").run()
         self.assertEqual(r.returncode, 1)
-        self.assertEqual(lines(r.stdout)[-1], ASK + "run `%s` and `%s`, then open a new session."
-                         % (MARKETPLACE, UPDATE))
+        self.assertEqual(lines(r.stdout)[-1], ASK + "run `%s` and `%s`, then open a new session and send `%s`"
+                         % (MARKETPLACE, UPDATE, GROOM))
+
+    def test_every_hand_off_says_what_to_send(self):
+        # #195: whatever happened and whatever the card, the last line names a message to send.
+        for args in ([], ["--next", "9"]):
+            for rig in (Rig(), Rig(update="fail"), Rig(main="fail")):
+                out = lines(rig.run(*args).stdout)
+                self.assertRegex(out[-1], r"open a new session and send `(Start #9\.|%s)`$" % GROOM.replace(".", r"\."))
 
 
 class EveryCase(Clean):

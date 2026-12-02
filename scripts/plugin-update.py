@@ -1,10 +1,11 @@
 """Update the apb plugin from the orchestrator's session, check it, and print the hand-off (#162).
 
-After a merge that raises the plugin version on main, the orchestrator used to hand the human two
-commands to paste before opening a new session. It runs on the human's Mac with a working shell, so it
-runs them itself:
+The orchestrator used to hand the human two commands to paste before opening a new session. It runs on
+the human's Mac with a working shell, so it runs them itself. Since #195 a round runs in one session, so
+this runs once, at the end of the round or at a hand-off mid-round (the playbook's "Run the current apb
+plugin and checkout" says when):
 
-  python3 <apb plugin folder>/scripts/plugin-update.py --next N
+  python3 <apb plugin folder>/scripts/plugin-update.py [--next N]
 
 1. `claude plugin marketplace update apb`, then `claude plugin update apb@apb` (not run if the first
    failed). Both work from inside a running session; the update takes effect only in a new one.
@@ -14,7 +15,8 @@ runs them itself:
 It prints the hand-off: a line on what happened, then the one ask on the last line.
 - Success (exit 0): both commands worked and the installed version equals main's. The line names the
   version installed; the ask is "open a new session and send `Start #N.`" (N is --next, the card the new
-  session builds; without it, "open a new session.").
+  session builds). Without --next, Todo is empty and the ask names the grooming message:
+  "open a new session and send `Groom the Inbox and Backlog and propose the next round.`" (#195).
 - Fallback (exit 1): a command failed, hung or wasn't found, or the installed or main version can't be
   read, or they differ. The line says what went wrong and the versions it saw; the ask hands the human
   both commands, then the new session. The human is never left on an old version without knowing it.
@@ -42,6 +44,7 @@ TIMEOUT = 150  # seconds for each claude command
 GH_TIMEOUT = 30  # seconds for the GitHub read of main's version
 BASH_TIMEOUT_MS = 600000  # the Bash timeout the orchestrator runs this script with (the tool's maximum)
 ASK = "1 thing for you to do right now: "
+GROOM = "Groom the Inbox and Backlog and propose the next round."  # what to send when Todo is empty (#195)
 
 
 def load_version_hook():
@@ -57,7 +60,8 @@ version = load_version_hook()
 
 def parse_args(argv):
     a = argparse.ArgumentParser(description="Update the apb plugin and print the hand-off.")
-    a.add_argument("--next", help="the card the new session builds, for the ask's `Start #N.`")
+    a.add_argument("--next", help="the card the new session builds, for the ask's `Start #N.`; leave it "
+                                  "out when Todo is empty, and the ask names the grooming message")
     a.add_argument("--claude", default="claude", help="the claude command (tests use a fake)")
     a.add_argument("--gh", default="gh", help="the gh command (tests use a fake)")
     a.add_argument("--plugin-root", default=ROOT, help="the installed plugin's folder (this session's)")
@@ -98,7 +102,7 @@ def installed_version(listing):
 
 def start(next_card):
     card = (next_card or "").strip().lstrip("#")
-    return "open a new session and send `Start #%s.`" % card if card else "open a new session."
+    return "open a new session and send `%s`" % ("Start #%s." % card if card else GROOM)
 
 
 def update(opts, seen):
