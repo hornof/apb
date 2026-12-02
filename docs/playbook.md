@@ -364,7 +364,7 @@ Every project is built to one of two levels. Both are one process: every phase, 
   - property-based tests
   - the Lighthouse speed check and size limit
   - accessibility and contrast checks
-  - the live smoke test after each release
+  - the live smoke test: an automated test, run by CI against the live site after each deploy to main (random-quote's `npm run smoke`). Claude's own check of the live product after every merge (step 6) stays at both levels.
   - the rollback trial, one rollback tried before launch
   - the README setup check: following the README's setup steps from a clean checkout
   - a full-length PRD and TDD
