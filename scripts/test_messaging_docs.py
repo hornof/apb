@@ -107,7 +107,7 @@ class Playbook(unittest.TestCase):
         for words in ("Copy a go-ahead from chat onto the card.",
                       "post it on the card or the coordination issue in the same turn",
                       "quoting their words and the time",
-                      "Then the advisor sees it, and it stays on GitHub."):
+                      "Then an advisor, if the project has one, sees it, and it stays on GitHub."):
             self.assertIn(words, self.text, words)
 
     def test_each_rule_once(self):

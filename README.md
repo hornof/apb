@@ -27,7 +27,7 @@ Joining a project someone else already set up? Follow the [collaborator guide](d
 
 Make an empty folder, open Claude Code in it, and run these commands in order. At each step Claude does the work, then tells you what to read, answer or merge. You approve by merging a PR at three gates: the PRD, the TDD and each feature.
 
-1. `/apb:setup` creates the repo, its board and the permissions that keep Claude from asking about every command, and offers Claude a GitHub account of its own. It ends with a "Setup" PR for you to merge and a "PRD input" issue for you to answer: what to build, and for whom.
+1. `/apb:setup` creates the repo, its board and the permissions that keep Claude from asking about every command, and offers Claude a GitHub account of its own. It ends with a "Setup" PR for you to merge, a "PRD input" issue for you to answer (what to build, and for whom), and a coordination issue: the thread where you and Claude talk about anything that isn't one card.
 2. `/apb:prd` turns your answers into `docs/PRD.md`, the product requirements, with mockups of the main screens. Merging its PR is gate 1.
 3. `/apb:tdd` turns the PRD into `docs/TDD.md`, the technical design: the parts, how each requirement is tested, and the work split into PR-sized pieces. Merging it is gate 2. Claude then sets up the hosting and the automatic tests the TDD chose.
 4. `/apb:cards` puts those pieces on the board, one card each.
