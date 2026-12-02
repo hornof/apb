@@ -1,6 +1,6 @@
 # The start-to-finish example
 
-Build a one-page website with apb, from an empty folder to a live page: a page that shows a random quote from a short list, with a button for another. You run each of apb's five commands (`/apb:setup`, `/apb:prd`, `/apb:tdd`, `/apb:cards` and `/apb:build`) and merge two cards: the setup card, which connects the tests and the hosting, and one card of the page itself. The site is hosted on GitHub Pages, in a new public repo of your own. GitHub Pages is free for a public repo, so the example costs nothing beyond your Claude subscription.
+Build a one-page website with apb, from an empty folder to a live page: a page that shows a random quote from a short list, with a button for another. You type four of apb's five commands (`/apb:setup`, `/apb:prd`, `/apb:tdd` and `/apb:build`); Claude runs the fifth, `/apb:cards`, on its own. You merge two cards: the setup card, which connects the tests and the hosting, and one card of the page itself. The site is hosted on GitHub Pages, in a new public repo of your own. GitHub Pages is free for a public repo, so the example costs nothing beyond your Claude subscription.
 
 It takes about an hour of your time, spread over about 3 hours elapsed: most of the elapsed time is Claude writing, building and reviewing while you do something else. On a Mac, Claude sends a desktop alert each time it's your turn.
 
@@ -132,7 +132,7 @@ GitHub Pages has no preview of each PR before it merges, so the TDD names a comm
 
 ## Step 4: Cards, `/apb:cards`
 
-Right after the TDD merges, type `/apb:cards`. [unconfirmed] Claude may run it on its own straight after the merge; then skip typing it. Claude turns the TDD into GitHub issues, cards, and puts them in Todo on the board, in the order they'll be built. The first card, on top, is "Setup: CI, deploys and the setup check": the tests and the hosting the TDD chose. Then comes one card per piece of the TDD.
+You don't type anything here: right after the TDD merges, Claude runs `/apb:cards` on its own. Claude turns the TDD into GitHub issues, cards, and puts them in Todo on the board, in the order they'll be built. The first card, on top, is "Setup: CI, deploys and the setup check": the tests and the hosting the TDD chose. Then comes one card per piece of the TDD.
 
 What you should see: one issue per card, each labelled `build`, with its acceptance criteria copied from the PRD and TDD, a "Needs #N merged first" or "Needs nothing" line, and what you'll look at on its PR. Every card after the setup card needs it merged first. No PR to merge in this step. [unconfirmed] Claude may offer to start the first build right away; that is step 5.
 

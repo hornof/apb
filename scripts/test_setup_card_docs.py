@@ -197,6 +197,39 @@ class CollaboratorGuide(unittest.TestCase):
         self.assertIn("its own PR proves they work", step)
 
 
+class ClaudeRunsTheCardsStep(unittest.TestCase):
+    """Decision 7 on PR #219, answered "a" by Luke: Claude runs /apb:cards on its own right after the TDD
+    merges; the human doesn't type it."""
+
+    def test_the_readme_says_claude_runs_it(self):
+        item = [l for l in read("README.md").splitlines() if l.startswith("4. `/apb:cards`")]
+        self.assertEqual(len(item), 1)
+        self.assertIn("You don't type it", item[0])
+        self.assertIn("on its own right after the TDD merges", item[0])
+
+    def test_the_example_says_claude_runs_it(self):
+        text = read("docs/example.md")
+        step = re.search(r"^## [^\n]*`/apb:cards`.*?(?=^## )", text, re.S | re.M).group(0)
+        self.assertNotIn("type `/apb:cards`", step)
+        self.assertNotIn("skip typing", step)
+        self.assertIn("Claude runs `/apb:cards` on its own", step)
+        first = step.split("\n\n")[1]
+        self.assertNotIn("[unconfirmed]", first)
+        intro = text.split("\n\n")[1]
+        self.assertIn("Claude runs the fifth, `/apb:cards`, on its own", intro)
+
+    def test_the_playbook_skills_and_guide_agree(self):
+        stage = flat(read("docs/playbook.md").split("## The steps", 1)[1].split("## Who does what", 1)[0])
+        self.assertIn("Claude runs the cards skill on its own right after the TDD merges", stage)
+        self.assertIn("the human doesn't type `/apb:cards`", stage)
+        tdd = steps(read(TDD))
+        self.assertIn("on your own", tdd[max(tdd)])
+        self.assertIn("don't wait for the human to type it", tdd[max(tdd)])
+        self.assertIn("Claude runs this skill on its own", flat(read(CARDS)))
+        guide = flat(read("docs/collaborator-guide.md"))
+        self.assertIn("Claude puts the work on the repo's project board on its own", guide)
+
+
 class NoDocPointsAtTheOldStep(unittest.TestCase):
     def test_no_file_sends_a_reader_to_tdd_step_5(self):
         hits = []
