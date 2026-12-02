@@ -3,7 +3,7 @@
 ## Stack & architecture
 `<components, data and where it is stored, hosting, CI, and why: the simplest that meets the PRD>`
 ## Test plan
-`<per PRD requirement: the plain unit test or browser test that checks it>`
+`<per PRD acceptance criterion: the plain unit test or browser test that checks it>`
 
 Browser tests run in one browser at one width; the logic gets plain unit tests. No mutation testing, property-based tests, Lighthouse speed check, size limit, accessibility or contrast checks, live smoke test or rollback trial unless the human asks for one.
 
