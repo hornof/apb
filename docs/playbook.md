@@ -131,7 +131,7 @@ The orchestrator never tells the human "I can't see what the agent did". It can 
 
   Then Claude sends one short message: what to do, one link per thing, nothing else.
 - **A merge or a clear yes is approval.** Praise that comes with open questions is not. Ask only when it's genuinely unclear.
-- **At gates 1 and 2 (PRD and TDD), get the yes before the merge.** The hand-off is "1 thing for you to do right now: read PR #N and say yes, or what to change." Then the updates that follow approval (the approved marker, the `docs/HISTORY.md` entry, the map) go into the same PR, and the merge closes the gate's issue. Ask for the merge after the post-approval updates are in.
+- **At gates 1 and 2 (PRD and TDD), get the yes before the merge.** At gate 2 the hand-off is "1 thing for you to do right now: read PR #N and say yes, or what to change." At gate 1 the human gets a short summary first, in a few lines: "What you need to know" and "What you need to decide", with the decisions asked one at a time, and never "go read these docs" (prd step 7). Then the hand-off is "1 thing for you to do right now: say yes to PR #N, or what to change." Then the updates that follow approval (the approved marker, the `docs/HISTORY.md` entry, the map) go into the same PR, and the merge closes the gate's issue. Ask for the merge after the post-approval updates are in.
 
 ## Helping the human keep track
 
