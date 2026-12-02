@@ -111,7 +111,7 @@ The orchestrator never tells the human "I can't see what the agent did". It can 
   - No Decisions: "1 thing for you to do right now: merge PR #N." If the PR changes how the product looks, the line ends with the preview link: `Preview: <link>`. The merge accepts the Fix items. The human opens the PR only if they want to.
   - Decisions: the count and a link to each Decision thread, for example "1 thing for you to do right now: 2 decisions on PR #N: <thread link>, <thread link>."
   - Two PRs ready at once: "2 things for you to do right now:" and a numbered list, one PR per line.
-  - Don't repeat the review items in chat. They are already on the PR, and repeating them doubles what the human reads.
+  - Don't repeat the review items in chat. They are already on the PR, and repeating them doubles what the human reads. At gate 1 the PRD summary lists the reviewer's Decisions anyway, as links, one line each, and asks none of them in chat (prd step 7).
 - **Give the human one way to review.** Don't offer a choice of ways to review. Give each open question a recommended answer, so "ok" is a valid reply.
 - **Give exact clicks.**
   - To comment on a line, use the PR's "Files changed" tab in source view (not the formatted view).
@@ -131,7 +131,7 @@ The orchestrator never tells the human "I can't see what the agent did". It can 
 
   Then Claude sends one short message: what to do, one link per thing, nothing else.
 - **A merge or a clear yes is approval.** Praise that comes with open questions is not. Ask only when it's genuinely unclear.
-- **At gates 1 and 2 (PRD and TDD), get the yes before the merge.** The hand-off is "1 thing for you to do right now: read PR #N and say yes, or what to change." Then the updates that follow approval (the approved marker, the `docs/HISTORY.md` entry, the map) go into the same PR, and the merge closes the gate's issue. Ask for the merge after the post-approval updates are in.
+- **At gates 1 and 2 (PRD and TDD), get the yes before the merge.** At gate 2 the hand-off is "1 thing for you to do right now: read PR #N and say yes, or what to change." At gate 1 the human gets a short summary first, in a few lines: "What you need to know" and "What you need to decide", with the reviewer's Decisions linked to their threads and the open questions asked one at a time, and never "go read these docs" (prd step 7). Then the hand-off is "1 thing for you to do right now: say yes to PR #N, or what to change." Then the updates that follow approval (the approved marker, the `docs/HISTORY.md` entry, the map) go into the same PR, and the merge closes the gate's issue. Ask for the merge after the post-approval updates are in.
 
 ## Helping the human keep track
 
