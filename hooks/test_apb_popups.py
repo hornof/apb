@@ -86,7 +86,7 @@ class OutsideSetup(Project):
         self.assertIn("in chat", text)
         self.assertIn("1 thing for you to do right now", text)
         self.assertIn("things for you to do right now", text)
-        self.assertIn("/apb-setup", text)
+        self.assertIn("/apb:apb-setup", text)
 
     def test_wrap_up_with_a_question_or_buttons_is_refused(self):
         for tool_input in ({"recap": "Done.", "ask": "Merge it?"},

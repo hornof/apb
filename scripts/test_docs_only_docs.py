@@ -99,6 +99,42 @@ class Playbook(unittest.TestCase, RuleText):
         self.assertEqual(flat(read("docs/playbook.md")).count(RULE), 1)
 
 
+class LogLineOnlyWhereThereIsALog(unittest.TestCase):
+    """#180, folded into #196: the apb repo has no LOG.md, so a builder there writes no LOG.md line and
+    reports no departure for it. builder.md says so where it asks for the line."""
+
+    def test_builder_states_the_exception(self):
+        text = flat(read("agents/builder.md"))
+        self.assertIn("only where the project has a `LOG.md`", text)
+        self.assertIn("the apb repo has none", text)
+
+    def test_the_apb_repo_has_no_log(self):
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "LOG.md")))
+
+    def test_every_log_line_rule_carries_the_exception(self):
+        # Each sentence in builder.md that asks for a LOG.md line sits in a paragraph or bullet that
+        # names the exception, or points to it ("that line"), so no copy of the rule reads as unconditional.
+        text = read("agents/builder.md")
+        asks = [p for p in re.split(r"\n\n|\n- ", text) if "`LOG.md` line" in p or "line to `LOG.md`" in p]
+        self.assertTrue(asks)
+        for p in asks:
+            self.assertTrue("only where the project has a `LOG.md`" in flat(p) or "no `LOG.md` line" in p
+                            or "that line" in p, p)
+
+
+class CodeNotDocsForClaudeMd(unittest.TestCase):
+    """#196 (PR #200's Note 3): the CI template counts a project's CLAUDE.md as docs, so the rule says
+    which CLAUDE.md is docs and which is code, in the same words in the playbook and builder.md."""
+
+    def test_a_projects_claude_md_is_docs(self):
+        for rel in ("docs/playbook.md", "agents/builder.md"):
+            self.assertIn("a project's `CLAUDE.md`", flat(read(rel)), rel)
+            self.assertNotIn("such as a `CLAUDE.md` with a line a hook parses", flat(read(rel)), rel)
+
+    def test_the_ci_template_counts_claude_md_as_docs(self):
+        self.assertIn("CLAUDE\\.md", read("templates/ci-template.yml"))
+
+
 class Oracle(unittest.TestCase):
     """The bullet helper finds a rule only when it is a bullet of its own (guards against a vacuous pass)."""
 
