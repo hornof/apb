@@ -230,6 +230,27 @@ class ClaudeRunsTheCardsStep(unittest.TestCase):
         self.assertIn("Claude puts the work on the repo's project board on its own", guide)
 
 
+class ReviewNotes3And6(unittest.TestCase):
+    """Notes 3 and 6 of the review of PR #219."""
+
+    def test_late_approval_updates_go_on_the_setup_card(self):
+        # Note 3: when the human merges the TDD first, its approval updates are not a PR with no card.
+        tdd = flat(read(TDD))
+        self.assertNotIn("in a follow-up PR", tdd)
+        self.assertIn("make these updates in the setup card's PR", tdd)
+        card = flat(setup_card(read(CARDS))[1])
+        for part in ("merged the TDD before", "approved marker", "`docs/HISTORY.md`", "`docs/MAP.md`"):
+            self.assertIn(part, card, part)
+
+    def test_a_project_set_up_before_the_setup_card_counts_as_past_it(self):
+        # Note 6: random-quote ran the old tdd setup steps; its next update must not redo CI and hosting.
+        step = flat(steps(read("skills/update/SKILL.md"))[4])
+        m = re.search(r"A project that ran the tdd skill's old setup steps[^.]*\.[^.]*\.", step)
+        self.assertIsNotNone(m)
+        for part in ("no setup card", "counts as past its setup card", "don't redo its CI and hosting"):
+            self.assertIn(part, m.group(0), part)
+
+
 class NoDocPointsAtTheOldStep(unittest.TestCase):
     def test_no_file_sends_a_reader_to_tdd_step_5(self):
         hits = []

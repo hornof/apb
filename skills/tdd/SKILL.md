@@ -22,5 +22,5 @@ Before step 1: open an issue called "TDD" and add it to the project's board in I
    - Get the human's yes before the merge. A clear yes is approval; praise that comes with open questions is not. Ask only when it's genuinely unclear.
    - At gate 2, the hand-off is "1 thing for you to do right now: say yes to PR #N, or what to change." Ask for the merge after the post-approval updates are in.
    - After the yes, in the same PR: mark the TDD approved at the top, add a line to `docs/HISTORY.md`, update `docs/MAP.md`, and ask the human to merge. Merging is gate 2.
-   - If the human merges first, the merge is the approval: don't ask again, and make these updates in a follow-up PR.
+   - If the human merges first, the merge is the approval: don't ask again, and make these updates in the setup card's PR (cards step 1), not in a PR of their own, so they are on a card.
 5. Right after the TDD merges, run the cards skill (`/apb:cards`) on your own, before any other work: don't wait for the human to type it. The tdd skill sets up nothing itself: CI, hosting and the README setup check are the first build card, "Setup: CI, deploys and the setup check", which the cards skill makes from the TDD. So from the TDD's merge on, every stretch of non-trivial work is on a card (playbook, step 3).
