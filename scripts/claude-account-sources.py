@@ -3,7 +3,7 @@
 Usage, from the new project's root:
     python3 <apb plugin folder>/scripts/claude-account-sources.py [--root <folder> ...] [--project <folder>]
 
-setup step 5 runs it before asking about Claude's GitHub account. It looks at each folder directly
+Step 5 of the setup skill runs it before asking about Claude's GitHub account. It looks at each folder directly
 inside every root (by default, the folder that holds the project) and lists the ones that are apb
 projects (they have docs/MAP.md) whose .claude/settings.local.json has a GH_TOKEN in its env block.
 The project being set up never counts.

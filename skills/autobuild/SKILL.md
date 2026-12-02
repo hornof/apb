@@ -1,6 +1,6 @@
 ---
 name: autobuild
-description: Run the build loop unattended over several board cards (worktrees / Agent Teams). Use for overnight or multi-feature runs; /apb:build is the interactive version, with the human watching.
+description: Run the build loop unattended over several board cards (worktrees / Agent Teams). Use for overnight or multi-feature runs; the build skill is the interactive version, with the human watching.
 ---
 1. Confirm the kickoff names: which cards, the halt conditions (all accepted / N stuck iterations / max iterations), and that questions go on the card's issue.
 2. Launch real background workers — one worktree and one scratch folder per feature, builder-agent rules apply. Each scratch folder is named after its issue (for example `scratchpad/issue-14/`), and the worker keeps every file it writes outside the repo there. Name the mechanism in your confirmation; a status message is not a launch. Start an issue only when every issue it needs is merged. Run issues at the same time only when their "Can be built at the same time as" lines name each other.

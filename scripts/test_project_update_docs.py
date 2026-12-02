@@ -219,7 +219,7 @@ class Playbook(unittest.TestCase):
 
 
 class TddSetupStep(unittest.TestCase):
-    """tdd step 5 sets things up in each project too, so the update reads it (review of #199, Fix 5)."""
+    """Step 5 of the tdd skill sets things up in each project too, so the update reads it (review of #199, Fix 5)."""
 
     def test_named_wherever_the_project_files_are(self):
         for rel in ("scripts/apb-update.py", UPDATE_SKILL, "README.md"):

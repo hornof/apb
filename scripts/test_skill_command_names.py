@@ -86,7 +86,7 @@ class OneForm(unittest.TestCase):
     def test_no_old_name_is_left(self):
         # The apb- names, and the ways the loop skill was named after the prefix went: plain "loop" stays an
         # ordinary word ("the build loop", "a for loop").
-        old = re.compile(r"\b(%s)\b|skills/apb-|/apb:loop\b|skills/loop\b|\bloop skill|name: loop\b" % "|".join(OLD))
+        old = re.compile(r"\b(%s)\b|skills/apb-|/apb:loop\b|skills/loop\b|\bloop skill|name: loop\b|\bboard skill|skills/board\b" % "|".join(OLD))
         for rel in tracked():
             if rel in ARCHIVES or os.path.abspath(os.path.join(ROOT, rel)) == os.path.abspath(__file__):
                 continue

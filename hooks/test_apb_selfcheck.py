@@ -949,7 +949,7 @@ class ProjectVersion(unittest.TestCase):
         for line in ["- apb version: 0.3.60", "- **apb version:** `0.3.61`"]:
             ok, text = lines_of(self.world(line).context())["Version"]
             self.assertTrue(ok, text)
-            self.assertNotIn("/apb:update", text, line)
+            self.assertNotRegex(text, r"/apb:update|update skill", line)
             self.assertNotIn("apb-update.py", text, line)
             self.assertNotIn("took apb", text, line)
 

@@ -2,7 +2,7 @@
 python3 -m unittest discover -s scripts -t scripts -p test_prd_input_feasibility.py
 
 The human often knows up front that something may not be possible, or depends on another site or
-service cooperating. setup step 1b asks it in the PRD input issue, and prd step 3 starts
+service cooperating. Step 1b of the setup skill asks it in the PRD input issue, and prd step 3 starts
 section 11 (Technical uncertainties) from the answer.
 """
 import os
