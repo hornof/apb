@@ -9,7 +9,7 @@ build next (a round). The playbook, the README and apb-board point to it.
 - the Inbox: open issues that aren't on the board;
 - the Backlog: a board column left of Todo, ranked, top is next; at most 10 cards;
 - a round: from the human picking cards into Todo until those cards are Done; only Todo means chosen;
-- grooming between rounds, with its caps (Inbox past 30: groom before the next card; unranked for three
+- grooming once a round's last card is In review (Decision 9 on #201), with its caps (Inbox past 30: groom before the next card; unranked for three
   groomings and 30 days: closed as "not planned"), and a "what changed" note the human approves.
 Done when: the guide describes the Inbox, the Backlog and grooming as above, and nothing in the repo
 says the `backlog` label or #86 holds the ranking.
@@ -121,10 +121,21 @@ class TheGuide(unittest.TestCase):
 
     def test_grooming_lists_the_inbox_then_ranks_merges_updates_or_closes(self):
         body = self.parts["Grooming"]
-        self.assertIn("between rounds", body)
+        self.assertIn("once the round's last card is In review", body)
         for words in ("Rank", "Merge", "Update", "Close", "not planned"):
             self.assertIn(words, body, words)
         self.assertLess(body.index("List the Inbox"), body.index("Rank"))
+
+    def test_one_time_for_grooming_everywhere(self):
+        # Decision 9 on #201 = a: grooming starts when the round's last card is In review, not once the round is
+        # Done, so nothing may say it waits for the round to end.
+        for rel in (GUIDE, "docs/playbook.md", "skills/apb-board/SKILL.md"):
+            text = flat(read(rel))
+            self.assertNotIn("between rounds", text, rel)
+            self.assertIsNone(re.search(r"[Gg]room\w*[^.]*after[^.]*Done", text), rel)
+        self.assertIn("once the round's last card is In review", self.parts["Terms"])
+        self.assertIn("once a round's last card is In review", flat(section(read("docs/playbook.md"),
+                                                                             "Helping the human keep track")))
 
     def test_grooming_proposes_first_and_changes_after_the_yes(self):
         # Review of #201, Fix 5: step 2 proposes, step 3 ends with the changes made after the approval.

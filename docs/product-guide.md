@@ -7,7 +7,7 @@ New ideas come up all the time while a project is being built: in a review, whil
 - **Inbox: open issues that aren't on the board.** Every new idea starts here. An Inbox issue is written up but not ranked.
 - **Backlog: a board column, left of Todo.** It holds the groomed issues, ranked: top is next.
 - **Round: from the human picking cards into Todo until those cards are Done.** Only Todo means chosen. A card in the Backlog is ranked, not chosen, and no build starts on it.
-- **Grooming:** going over the Inbox and the Backlog between rounds, so both stay true (see "Grooming").
+- **Grooming:** going over the Inbox and the Backlog once the round's last card is In review, so both stay true and the next round is ready when that card merges (see "Grooming").
 
 ## Out of scope or not
 
@@ -48,7 +48,7 @@ A Backlog card has no `build` label yet. It gets one when the human picks it int
 
 ## Grooming
 
-Grooming means going over the Inbox and the Backlog and keeping them true. It happens between rounds, and whenever the Inbox is past its cap. Claude does the reading and proposes each change; the human says yes or no in one reply.
+Grooming means going over the Inbox and the Backlog and keeping them true. It happens once the round's last card is In review, without waiting for it to merge, and whenever the Inbox is past its cap. Claude does the reading and proposes each change; the human says yes or no in one reply.
 
 1. **List the Inbox:** `gh issue list --search "no:project" --state open`.
 2. For each Inbox issue and each Backlog card, propose one of:
