@@ -120,6 +120,36 @@ class BuildInTodo(unittest.TestCase):
         self.assertEqual(found, [])
 
 
+class BuildInBacklog(unittest.TestCase):
+    """#194: only Todo means chosen. A Backlog card is ranked but not chosen, so a build running on it
+    started without the human's choice. Its fix is the human's choice, not start-build (which refuses a
+    Backlog card)."""
+
+    def test_a_worktree_for_a_backlog_card_is_named(self):
+        found = cc.check(snap(board=[card(193, "backlog"), card(195, "backlog")], worktrees=["issue-193-park-it"]))
+        self.assertEqual(cases(found), ["build-in-backlog"])
+        self.assertEqual([p["card"] for p in found], [193])
+        text = found[0]["problem"]
+        self.assertIn("#193", text)
+        self.assertIn("Backlog", text)
+        self.assertIn("issue-193-park-it", text)
+        self.assertIn("the human", text)
+        self.assertIn("move it to Todo", text)
+
+    def test_a_pr_for_a_backlog_card_is_a_build(self):
+        found = cc.check(snap(board=[card(5, "backlog")], prs=[pr(9, closes=[5], draft=True, head="feature")]))
+        self.assertEqual(cases(found), ["build-in-backlog"])
+
+    def test_a_backlog_card_with_no_build_is_fine(self):
+        self.assertEqual(cc.check(snap(board=[card(5, "backlog"), card(6, "todo")], worktrees=["issue-51-x"])), [])
+
+    def test_a_ready_pr_on_a_backlog_card_says_in_review_first(self):
+        # The column its PR says comes first, as for any card: pr-ready-not-in-review, once.
+        found = cc.check(snap(board=[card(5, "backlog")], prs=[pr(9, closes=[5])]))
+        self.assertEqual(cases(found), ["pr-ready-not-in-review"])
+        self.assertIn("Backlog", found[0]["problem"])
+
+
 class BuildInIsolatedWorktree(unittest.TestCase):
     """#159: a builder launched with the Agent tool's worktree isolation (#142) works on the branch Claude
     Code gives its worktree, worktree-agent-<agent id>, until it makes its own. The events file says which

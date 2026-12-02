@@ -41,6 +41,10 @@ SQUASH = re.compile(r"(.+?) \(#(\d+)\)\s*$")
 # or apb-tdd's step 5 (CI, hosting, labels).
 PROJECT_FILE = re.compile(r"templates/.+|skills/apb-(?:setup|tdd)/SKILL\.md")
 SKILL = "the apb-update skill"
+# With no diff to read, a project still takes the setup steps that apply once it is set up (review of #201,
+# Fix 1): a board change, such as #194's Backlog column, lives in apb-setup, not in templates/.
+SETUP_STEPS = ("then read skills/apb-setup/SKILL.md and do each step that applies to a project already set up, "
+               "at least running board-view.py again on the project's board")
 
 
 def _load_version():
@@ -130,8 +134,8 @@ def no_line_text(folder, to):
     return ("apb update: this project's CLAUDE.md (%s) has no `apb version:` line, so there is no version to "
             "compare from; the plugin is %s.\n"
             "Verdict: no recorded version: compare each file apb's templates/ made for this project with that "
-            "template now, take what the project lacks, and add the line `- apb version: %s`, all in one PR (%s)."
-            % (os.path.join(folder, "CLAUDE.md"), to, to, SKILL))
+            "template now, take what the project lacks, %s, and add the line `- apb version: %s`, all in one PR "
+            "(%s)." % (os.path.join(folder, "CLAUDE.md"), to, SETUP_STEPS, to, SKILL))
 
 
 def report(folder, root, gh, timeout, frm=None):
@@ -156,8 +160,8 @@ def report(folder, root, gh, timeout, frm=None):
         if frm not in bumps:
             return 1, ("apb update: this project took apb %s; the plugin is %s.\nCouldn't find apb %s's version "
                        "commit on %s's main, so there is no diff to read. Compare each file apb's templates/ made "
-                       "for this project with that template now instead (%s, no recorded version)."
-                       % (frm, to, frm, repo, SKILL))
+                       "for this project with that template now instead, %s (%s, no recorded version)."
+                       % (frm, to, frm, repo, SETUP_STEPS, SKILL))
         head = bumps[to][0] if to in bumps else "main"
         diff = gh_api(gh, "repos/%s/compare/%s...%s" % (repo, bumps[frm][0], head), timeout)
         if not isinstance(diff, dict):

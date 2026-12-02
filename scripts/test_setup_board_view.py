@@ -5,7 +5,15 @@ Done when (issue #93): a fresh setup ends with the board showing a "kanban" boar
 Status, with no manual step; it works for user-owned boards with the human's `gh` login; and the
 hand-off names what, if anything, still needs a manual step. The script's behaviour is tested in
 test_board_view.py; these check that setup runs it, as the human, and carries its result through.
+
+Done when (issue #194): a new board gets the five columns, Backlog / Todo / In progress / In review /
+Done, and an existing project that runs apb-update after #194 ends up with the Backlog column. A change to
+a board isn't a file, so it reaches a project only as a setup step: apb-update shows the project the diff
+of skills/apb-setup/SKILL.md (scripts/apb-update.py's PROJECT_FILE), and step 4 of the apb-update skill
+does a new setup step that applies to a project already set up. Step 3 says to run board-view.py again,
+which adds Backlog in place (test_board_view.py's ExistingBoard).
 """
+import importlib.util
 import os
 import re
 import unittest
@@ -39,7 +47,7 @@ class BoardStepRunsTheScript(unittest.TestCase):
         body = self.body()
         self.assertIn('"kanban"', body)
         self.assertRegex(body, r"board layout[^.]*grouped by Status")
-        self.assertIn("Todo / In progress / In review / Done", body)
+        self.assertIn("Backlog / Todo / In progress / In review / Done", body)
         self.assertIn("View 1", body)
 
     def test_says_a_rerun_changes_nothing(self):
@@ -66,6 +74,37 @@ class BoardStepRunsTheScript(unittest.TestCase):
         for sentence in re.split(r"(?<=[.!?])\s", flat(read(SETUP))):
             if "kanban" in sentence and re.search(r"(ask|tell) the human", sentence):
                 self.assertRegex(sentence, r"[Oo]nly if|fails|Manual step", sentence)
+
+
+class ExistingProjectsGetBacklog(unittest.TestCase):
+    """#194: an existing project that runs apb-update after this card ends up with the Backlog column."""
+
+    def test_step_3_tells_an_existing_project_to_run_it_again(self):
+        body = steps()["3"]
+        self.assertRegex(body, r"[Aa] project set up before the Backlog column[^.]*apb-update")
+        self.assertRegex(body, r"runs? `?board-view\.py`? again[^.]*adds Backlog")
+        self.assertIn("every card stays in its column", body)
+
+    def test_apb_update_shows_the_setup_skills_diff(self):
+        # The oracle is the script apb-update runs, not its docs.
+        spec = importlib.util.spec_from_file_location("apb_update", os.path.join(ROOT, "scripts", "apb-update.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertTrue(mod.PROJECT_FILE.fullmatch(SETUP))
+
+    def test_apb_update_does_a_new_setup_step_on_a_project_already_set_up(self):
+        text = flat(read("skills/apb-update/SKILL.md"))
+        self.assertIn("A change to `skills/apb-setup/SKILL.md` is a setup step", text)
+        self.assertRegex(text, r"[Dd]o the new part if it applies to a project already set up[^.]*board")
+
+    def test_a_project_with_no_version_line_runs_it_too(self):
+        # Review of #201, Fix 1: with no diff to read, the project still takes the setup steps, board-view.py
+        # among them. tahoe-tracker and sketch-gallery take this path.
+        text = flat(read("skills/apb-update/SKILL.md"))
+        bullet = text[text.index("A project with no `apb version:` line"):]
+        bullet = bullet[:bullet.index("5. ")]
+        self.assertIn("`skills/apb-setup/SKILL.md`", bullet)
+        self.assertIn("run `board-view.py` again", bullet)
 
 
 class HandOffNamesManualSteps(unittest.TestCase):

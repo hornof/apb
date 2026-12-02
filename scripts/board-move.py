@@ -8,7 +8,8 @@ Usage, from the project's repo root:
     python3 <apb plugin folder>/scripts/board-move.py start-build <issue> [--repo owner/name]
         The first half of starting a build: moves the card to the top of In progress, then says to
         launch the builder (an agent or a separate session). It refuses a closed card, one not on
-        the board, and one already In review or Done (#159: a card never moves back by start-build).
+        the board, one already In review or Done (#159: a card never moves back by start-build), and
+        one in Backlog (#194: ranked but not chosen; only Todo means chosen).
         Run it before every build; there is no other way to start one.
     python3 <apb plugin folder>/scripts/board-move.py pr-ready <PR> [--repo owner/name]
         When a builder marks its PR ready for review: moves each card the PR closes to the top of In
@@ -123,6 +124,10 @@ def start_build(repo, number, ask=gh_graphql):
     board, item, state, column = _item(ask, owner, name, number)
     if state != "OPEN":
         raise Refused("card #%d is closed: there is nothing to build" % number)
+    if column.lower() == "backlog":
+        # #194: only Todo means chosen. A Backlog card is ranked, not chosen.
+        raise Refused("card #%d is in Backlog: it is ranked but not chosen, and only a card in Todo is built (once "
+                      "the human chooses it, move it to Todo on the board, then run start-build %d)" % (number, number))
     if column.lower() == "in review":
         raise Refused("card #%d is in In review: its build is already done, and start-build never moves a card "
                       "back (to rework it, turn its PR back into a draft: gh pr ready --undo; the hook moves the "

@@ -304,6 +304,20 @@ class Report(Clean):
         self.assertTrue(out.strip().splitlines()[-1].startswith("Verdict:"))
         self.assertEqual(gh_calls(gh), [])
 
+    def test_no_line_also_does_the_setup_steps_for_a_project_already_set_up(self):
+        # Review of #201, Fix 1: a project with no line (tahoe-tracker, sketch-gallery) takes this path,
+        # and a board change such as #194's Backlog column lives in apb-setup, not in templates/.
+        r = run(project(line=None), fake_gh([]), "0.3.79")
+        verdict = r.stdout.strip().splitlines()[-1]
+        self.assertIn("skills/apb-setup/SKILL.md", verdict)
+        self.assertIn("board-view.py", verdict)
+
+    def test_a_version_missing_from_main_also_does_the_setup_steps(self):
+        bumps, prs = history(6)
+        r = run(project("- apb version: 0.2.9"), fake_gh(routes_for(bumps, prs, "0.2.9", "0.3.65")), "0.3.65")
+        self.assertIn("skills/apb-setup/SKILL.md", r.stdout)
+        self.assertIn("board-view.py", r.stdout)
+
     def test_no_line_names_the_version_to_record(self):
         # The skill names its branch and the new line after the installed version (review of #199, Fix 3).
         for installed in ["0.3.79", "1.2.3"]:

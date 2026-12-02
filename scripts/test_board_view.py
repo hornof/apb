@@ -11,8 +11,13 @@ GitHub is faked by `FakeGitHub`, a small in-memory board that answers the four c
 makes, the way GitHub answered them on a throwaway board on 2026-11-20: the GraphQL read, the
 `updateProjectV2Field` and `deleteProjectV2View` mutations, and the REST create-view endpoint. The
 oracle is the fake board's state after the run, checked against the target (apb's own board): one
-view, "kanban", board layout, columns from Status = Todo / In progress / In review / Done. The
-starting boards are random, so the rules hold for more than the one board GitHub makes today.
+view, "kanban", board layout, columns from Status = Backlog / Todo / In progress / In review / Done
+(#194 added Backlog). The starting boards are random, so the rules hold for more than the one board
+GitHub makes today.
+
+Done when (issue #194): a new board gets the five columns, and an existing project's board, made with
+the four columns before #194, gets Backlog added on the left by running the script again, with every
+card left in its column (apb-update brings that step to the project through apb-setup step 3).
 """
 import copy
 import importlib.util
@@ -29,7 +34,16 @@ spec = importlib.util.spec_from_file_location("board_view", os.path.join(HERE, "
 bv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bv)
 
-TARGET = ["Todo", "In progress", "In review", "Done"]
+TARGET = ["Backlog", "Todo", "In progress", "In review", "Done"]
+COLOURS = ["GRAY", "GREEN", "YELLOW", "ORANGE", "PURPLE"]  # as on apb's own board, 2026-12-01
+# The four columns a board had before #194, as board-view.py set them then.
+OLD_OPTIONS = [
+    {"id": "f75ad846", "name": "Todo", "color": "GRAY", "description": "This item hasn't been started"},
+    {"id": "47fc9ee4", "name": "In progress", "color": "YELLOW", "description": "This is actively being worked on"},
+    {"id": "5a1b2c3d", "name": "In review", "color": "BLUE", "description": ""},
+    {"id": "98236657", "name": "Done", "color": "GREEN", "description": "This has been completed"},
+]
+OLD_VIEWS = [{"id": "PVTV_k", "name": "kanban", "layout": "BOARD_LAYOUT", "group": ["Status"]}]
 # What GitHub gives a new board today (seen on the throwaway board).
 FRESH_OPTIONS = [
     {"id": "f75ad846", "name": "Todo", "color": "GREEN", "description": "This item hasn't been started"},
@@ -199,12 +213,12 @@ class FreshBoard(unittest.TestCase):
         self.assertEqual(len(kanbans(self.fake)), 1)
         self.assertEqual([v["name"] for v in self.fake.views], ["kanban"])
 
-    def test_columns_are_the_four(self):
+    def test_columns_are_the_five(self):
         self.assertEqual([o["name"] for o in self.fake.options], TARGET)
 
     def test_columns_have_apbs_colours(self):
         # As on apb's own board.
-        self.assertEqual([o["color"] for o in self.fake.options], ["GRAY", "YELLOW", "BLUE", "GREEN"])
+        self.assertEqual([o["color"] for o in self.fake.options], COLOURS)
 
     def test_keeps_the_ids_of_options_it_renames(self):
         # "In Progress" becomes "In progress" in place, so a card already in it stays in it.
@@ -223,13 +237,49 @@ class FreshBoard(unittest.TestCase):
         self.assertIn("kanban", self.out)
 
 
+class ExistingBoard(unittest.TestCase):
+    """A project's board from before #194: the four columns and the kanban view. Running the script again
+    (apb-setup step 3, which apb-update brings to the project) adds Backlog on the left."""
+
+    def setUp(self):
+        self.fake = FakeGitHub(options=OLD_OPTIONS, views=OLD_VIEWS)
+        self.code, self.out, self.err = go(self.fake)
+
+    def test_gets_backlog_left_of_todo(self):
+        self.assertEqual(self.code, 0, self.err)
+        self.assertEqual([o["name"] for o in self.fake.options], TARGET)
+
+    def test_every_card_stays_in_its_column(self):
+        # A card's column is its option id: the four keep theirs, and only Backlog is new.
+        ids = {o["name"]: o["id"] for o in self.fake.options}
+        for o in OLD_OPTIONS:
+            self.assertEqual(ids[o["name"]], o["id"], o["name"])
+        self.assertNotIn(ids["Backlog"], {o["id"] for o in OLD_OPTIONS})
+
+    def test_backlog_says_what_it_holds(self):
+        backlog = self.fake.options[0]
+        self.assertIn("ranked", backlog["description"])
+        # The columns it had keep their own descriptions.
+        self.assertEqual([o["description"] for o in self.fake.options[1:]], [o["description"] for o in OLD_OPTIONS])
+
+    def test_leaves_the_view_alone_and_says_so(self):
+        self.assertEqual(self.fake.writes, ["update"])
+        self.assertIn("Backlog / Todo / In progress / In review / Done", self.out)
+        self.assertIn("Manual steps: none", self.out)
+
+    def test_a_second_run_writes_nothing(self):
+        self.fake.writes.clear()
+        go(self.fake)
+        self.assertEqual(self.fake.writes, [])
+
+
 class RightNamesWrongColours(unittest.TestCase):
     def test_recolours_in_place(self):
         options = [{"id": "o%d" % i, "name": n, "color": "RED", "description": ""} for i, n in enumerate(TARGET)]
         fake = FakeGitHub(options=options)
         go(fake)
-        self.assertEqual([o["color"] for o in fake.options], ["GRAY", "YELLOW", "BLUE", "GREEN"])
-        self.assertEqual([o["id"] for o in fake.options], ["o0", "o1", "o2", "o3"])
+        self.assertEqual([o["color"] for o in fake.options], COLOURS)
+        self.assertEqual([o["id"] for o in fake.options], ["o0", "o1", "o2", "o3", "o4"])
 
 
 class AsTheHumansLogin(unittest.TestCase):
@@ -275,9 +325,9 @@ class RandomBoards(unittest.TestCase):
             self.assertEqual(code, 0, msg)
             # Exactly one kanban board view grouped by Status.
             self.assertEqual(len(kanbans(fake)), 1, msg)
-            # The four columns come first, in order; nothing the board had is dropped.
+            # The five columns come first, in order; nothing the board had is dropped.
             names = [o["name"] for o in fake.options]
-            self.assertEqual(names[:4], TARGET, msg)
+            self.assertEqual(names[:5], TARGET, msg)
             after = {o["id"] for o in fake.options}
             for o in options:
                 self.assertIn(o["id"], after, msg)
