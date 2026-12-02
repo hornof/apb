@@ -2,22 +2,25 @@
 python3 -m unittest discover -s scripts -t scripts
 
 The playbook's "Helping the human keep track" holds every rule for those messages, so a new project's
-orchestrator follows them with nothing else to read. It has four ask lines, says each rule once and
-names no project, person or date. The project CLAUDE.md template lists the same four lines. The ask is
-the last thing in a hand-off (#153), in the same words in every place that says where it goes.
+orchestrator follows them with nothing else to read. It has the four ask lines word for word, names each
+rule once and names no project, person or date. A rule is checked by its name, not its sentences (#188).
+The project CLAUDE.md template lists the same four lines. The ask is the last thing in a hand-off (#153),
+and no place that says where it goes still puts it first.
 """
 import ast
 import importlib.util
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playbook_rules import times_named  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTION = "Helping the human keep track"
 ALL_CLEAR = "All clear: <boards> empty, no open PRs, as of <time>."
 NOTHING = "Nothing for you to do right now. Waiting on <what>, ETA <time>."
-ASK_LAST = ("The ask is the last thing in the message: one of the four lines, then only its numbered list and "
-            "any link or fenced block that belongs to it. What happened and the status lines go above it.")
 
 
 def read(rel):
@@ -43,85 +46,39 @@ class Playbook(unittest.TestCase):
         cls.text = flat(cls.body)
 
     def test_has_four_ask_lines(self):
-        self.assertIn("one of four lines", self.text)
+        # The four ask lines are the product, kept word for word (#188).
         for line in (NOTHING, "1 thing for you to do right now: <the thing>.",
                      "N things for you to do right now:", ALL_CLEAR):
             self.assertIn(line, self.text, line)
 
-    def test_all_clear(self):
-        for words in ("Send it once", "nothing is open on any board or repo the orchestrator watches",
-                      "one desktop alert", "Nothing goes under it", "never \"or stop here\"",
-                      "Don't repeat it on later stops while everything is still clear"):
-            self.assertIn(words, self.text, words)
+    # Each rule below is checked by its name only, so its sentences can be reworded, merged or cut
+    # without editing this file (#188). What the Stop hook enforces is tested against the hook:
+    # hooks/test_apb_stop.py and hooks/test_apb_stop_checks.py.
+    NAMES = ("The human and Claude are never both idle at once.", "All clear.",
+             "Say when you notice something the human did.", "Discuss a card on the card.",
+             "Hand-offs are short and complete.", "Alert only when it's the human's turn.",
+             "Never say it's late or that the human seems tired, and never suggest stopping.",
+             "Keep what works.", "What counts as a change.", "Copy a go-ahead from chat onto the card.",
+             "Plain English.")
 
-    # "Nothing for you to do" while nothing runs: the Stop hook's behavior, tested in
-    # hooks/test_apb_stop_checks.py (NothingWithNothingRunning), not the playbook's words (#188).
+    def test_each_rule_is_named_once_in_the_section(self):
+        for name in self.NAMES:
+            self.assertEqual(times_named(name, self.body), 1, name)
+            self.assertEqual(times_named(name), 1, name)
 
-    def test_etas_are_clock_times(self):
-        # In "While Claude waits", next to the rule to run date; said there once, not again here.
-        text = flat(read("docs/playbook.md"))
-        self.assertIn("an ETA as a clock time, for example \"ETA 2:40 PM\", not \"about 10 minutes\"", text)
-        self.assertIn("Run `date` in the same turn as any clock time you state", text)
-        self.assertNotIn("about M minutes", text)
+    def test_the_rules_from_other_sections_are_named_once(self):
+        for name in ("Check before asking the human to act.", "Say when each step should finish."):
+            self.assertEqual(times_named(name), 1, name)
+
+    def test_no_eta_in_minutes_from_now(self):
+        # An ETA is a clock time: the old "about M minutes" form is gone.
+        self.assertNotIn("about M minutes", flat(read("docs/playbook.md")))
 
     def test_template_has_no_old_first_line(self):
         self.assertNotIn("about M minutes", flat(read("templates/CLAUDE-template.md")))
 
-    def test_rules_from_the_orchestrators_notes(self):
-        for words in ("Status messages are about now",  # no past timings in them
-                      "I saw your merge of <link>",  # say when you notice what the human did
-                      "Discuss a card on the card",  # answers go on GitHub, one line in chat
-                      "Never repeat the card's content in chat",
-                      "Name the repo with every card or PR number",
-                      "Hand-offs are short and complete",
-                      "Keep one name for each thing",
-                      "every step in order",
-                      "in the same turn"):  # the alert goes with the message
-            self.assertIn(words, self.text, words)
-
-    def test_keep_what_works(self):
-        for words in ("Keep what works.",
-                      "keep doing it exactly the same way",
-                      "Don't change its form, place or wording unless the human agrees",
-                      "A different form makes the human think something different is happening"):
-            self.assertIn(words, self.text, words)
-
-    def test_never_say_its_late(self):
-        self.assertIn("Never say it's late or that the human seems tired, and never suggest stopping. The human decides when to stop.", self.text)
+    def test_never_say_its_late_names_no_time_of_day(self):
         self.assertNotIn("time of day", self.text)
-
-    def test_what_counts_as_a_change(self):
-        for words in ("What counts as a change.",
-                      "Undoing or withdrawing something",
-                      "promising to do something differently \"from now on\" (even only in chat)",
-                      "rewording or \"clarifying\" a rule", "fixing a typo", "moving a card",
-                      "restarting a watcher", "telling an agent to start or stop",
-                      "Only reading, checking and answering are not changes",
-                      "When the human says to stop changing things, make no change of any kind until they say otherwise",
-                      "answer only about the time since then",
-                      "If nothing changed, say \"nothing\""):
-            self.assertIn(words, self.text, words)
-
-    def test_copy_a_go_ahead_onto_the_card(self):
-        for words in ("Copy a go-ahead from chat onto the card.",
-                      "post it on the card or the coordination issue in the same turn",
-                      "quoting their words and the time",
-                      "Then an advisor, if the project has one, sees it, and it stays on GitHub."):
-            self.assertIn(words, self.text, words)
-
-    def test_each_rule_once(self):
-        whole = flat(read("docs/playbook.md"))
-        for words in ("Never alert for progress", "Plain English.", "Check before asking the human to act",
-                      ALL_CLEAR, "one line per card in In progress and In review",
-                      "Keep what works.", "suggest stopping", "What counts as a change.",
-                      "Copy a go-ahead from chat"):
-            self.assertEqual(whole.count(words), 1, words)
-
-    def test_checks_before_a_hand_off(self):
-        text = flat(read("docs/playbook.md"))
-        for words in ("every link opens, checked by a script where possible",
-                      "the PR description matches the latest push"):
-            self.assertIn(words, text, words)
 
     def test_names_no_project_person_or_date(self):
         for words in ("sketch-gallery", "Luke", "Sam", "2026"):
@@ -142,9 +99,9 @@ class Template(unittest.TestCase):
 
 
 class AskGoesLast(unittest.TestCase):
-    """#153: the ask is the last thing in a hand-off. The rule reads the same, word for word, in the
-    playbook, the Stop hook that checks it, the review skill's hand-off step and the CLAUDE template, and
-    none of them still puts the ask in the first line."""
+    """#153: the ask is the last thing in a hand-off. None of the playbook, the Stop hook that checks it,
+    the review skill's hand-off step and the CLAUDE template still puts the ask in the first line. What the
+    hook accepts as the ask is tested in hooks/test_apb_stop.py (FinalAsk), not the playbook's words (#188)."""
 
     def places(self):
         hook = ast.get_docstring(ast.parse(read("hooks/apb-stop.py")))
@@ -154,11 +111,6 @@ class AskGoesLast(unittest.TestCase):
                 "hooks/apb-stop.py": hook or "",
                 "skills/review/SKILL.md step 5": step5.group(1) if step5 else "",
                 "templates/CLAUDE-template.md": read("templates/CLAUDE-template.md")}
-
-    def test_the_playbook_states_the_rule(self):
-        # The playbook states it once; the hook's docstring and the skill may say it in their own words. What
-        # the hook accepts as the ask is tested in hooks/test_apb_stop.py (FinalAsk), not here (#188).
-        self.assertIn(ASK_LAST, flat(self.places()["docs/playbook.md"]))
 
     def test_no_place_puts_the_ask_first(self):
         for where, text in self.places().items():
@@ -181,9 +133,8 @@ class AskGoesLast(unittest.TestCase):
         self.assertNotIn("start with", popups.HAND_OFF)
         self.assertNotIn("start with", popups.__doc__)
 
-    def test_the_status_lines_go_above_the_ask(self):
-        self.assertIn("Above the ask, one line per card in In progress and In review",
-                      flat(section(read("docs/playbook.md"), SECTION)))
+    def test_the_status_lines_go_above_the_ask_in_the_template(self):
+        # The template is what a project carries; the playbook's own sentence is prose (#188).
         self.assertIn("Above the ask, one line per card in In progress and In review",
                       flat(read("templates/CLAUDE-template.md")))
 

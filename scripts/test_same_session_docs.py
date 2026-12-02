@@ -7,7 +7,11 @@ plugin and checkout". The other places that used to say a version-raising merge 
 """
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playbook_rules import times_named  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTION = "Run the current apb plugin and checkout"
@@ -35,28 +39,27 @@ def apb_build_step_11():
 
 
 class ThePlaybookSaysItInOnePlace(unittest.TestCase):
-    def test_each_change_is_in_the_section(self):
+    # Each change is checked by the name of its rule, and by the words a reader types or sends, not by its
+    # sentences (#188). What the wakes say is hooks/apb-version.py's behavior, tested in
+    # hooks/test_apb_version.py.
+    NAMES = ("A round runs in one session, on the plugin version it started with.",
+             "One exception: the next card needs what merged.",
+             "The plugin update happens once, at the end of the round.",
+             "A long session hands off anyway, between cards.",
+             "The hand-off always says what to send.",
+             "At session start the version is said as information.")
+
+    def test_the_section_is_named_once(self):
+        self.assertEqual(times_named(SECTION + "."), 1)
+
+    def test_each_change_is_a_named_rule_in_the_section(self):
         rule = playbook_rule()
-        for part in [
-            # 1. a round runs in one session, on the version it started with
-            "A round runs in one session",
-            "even if the merge raised the plugin version",
-            # 2. the exception, over every merge since the session started
-            "any merge since this session started",
-            "`hooks/`, `agents/`, `skills/`",
-            "one line",
-            # 3. the update once, at the round's end
-            "once, at the end of the round",
-            "scripts/plugin-update.py",
-            # 4. after the first compaction, hand off at the next merge, never mid-card
-            "first compaction",
-            "never hands off in the middle of a card",
-            # 5. the hand-off always says what to send
-            "`Start #N.`",
-            GROOM,
-            # the startup notes are information
-            "as information",
-        ]:
+        for name in self.NAMES:
+            self.assertEqual(times_named(name, rule), 1, name)
+
+    def test_the_section_gives_the_command_and_what_to_send(self):
+        rule = playbook_rule()
+        for part in ("scripts/plugin-update.py", "`Start #N.`", GROOM):
             self.assertIn(part, rule)
 
     def test_no_new_session_at_session_start(self):

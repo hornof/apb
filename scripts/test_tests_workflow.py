@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import unittest
 
-from test_docs_only_docs import RULE, bullets, read, section
+from test_docs_only_docs import read, section
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOW = ".github/workflows/tests.yml"
@@ -158,11 +158,9 @@ class EveryTestFileRuns(unittest.TestCase):
 
 class Playbook(unittest.TestCase):
     def test_the_docs_only_rule_names_the_workflow(self):
+        # The workflow's path, not the sentence around it (#188).
         testing = section(read("docs/playbook.md"), "Testing and models")
-        rule = [b for b in bullets(testing, "  - ") if b.startswith(RULE)]
-        self.assertEqual(len(rule), 1)
-        self.assertIn("GitHub's checks still run as usual", rule[0])
-        self.assertIn("`%s`" % WORKFLOW, rule[0])
+        self.assertIn("`%s`" % WORKFLOW, testing)
 
 
 if __name__ == "__main__":

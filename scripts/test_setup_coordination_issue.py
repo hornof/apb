@@ -219,15 +219,16 @@ class TheAdvisorIsOptional(unittest.TestCase):
 
     def test_the_playbook_rules_name_the_advisor_only_if_there_is_one(self):
         # Review Fix 2.
+        # The old wordings that made the advisor a given are gone; the new sentences aren't pinned (#188).
         text = flat(read("docs/playbook.md"))
-        self.assertIn("Then an advisor, if the project has one, sees it, and it stays on GitHub.", text)
-        self.assertIn("A question for the human, or for the advisor if the project has one, is a comment", text)
         self.assertNotIn("Then the advisor sees it", text)
         self.assertNotIn("A question for the human or the advisor", text)
 
     def test_the_playbook_says_what_the_coordination_issue_is(self):
+        # The line the hook reads, word for word; the sentence that defines the issue is prose (#188).
         text = flat(read("docs/playbook.md"))
-        self.assertIn("The coordination issue is the thread between the human and the orchestrator", text)
+        for line in ("`coordination: #N`", "`coordination: owner/name#N`"):
+            self.assertIn(line, text)
 
 
 class TheReadme(unittest.TestCase):

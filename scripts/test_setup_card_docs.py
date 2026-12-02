@@ -117,11 +117,11 @@ class PlaybookStages(unittest.TestCase):
         self.stages = text.split("## The steps", 1)[1].split("## Who does what", 1)[0]
         self.setup = text.split("## One-time setup", 1)[1].split("## ", 1)[0]
 
-    def test_the_cards_stage_comes_right_after_the_tdd_and_starts_with_the_setup_card(self):
+    def test_the_cards_stage_starts_with_the_setup_card(self):
         step = re.search(r"^3\. (.*?)(?=^\d\. )", self.stages, re.S | re.M).group(1)
         step = flat(step)
-        self.assertIn("right after the TDD merges", step)
-        self.assertIn("before any setup work", step)
+        # The card's title and Luke's wording of the rule are kept word for word; where the step sits is
+        # checked by the diagram test below, not by its sentences (#188).
         self.assertIn(TITLE, step)
         self.assertIn(RULE, step)
         self.assertIn("every stretch of non-trivial work", step)
@@ -218,10 +218,8 @@ class ClaudeRunsTheCardsStep(unittest.TestCase):
         intro = text.split("\n\n")[1]
         self.assertIn("Claude runs the fifth, `/apb:cards`, on its own", intro)
 
-    def test_the_playbook_skills_and_guide_agree(self):
-        stage = flat(read("docs/playbook.md").split("## The steps", 1)[1].split("## Who does what", 1)[0])
-        self.assertIn("Claude runs the cards skill on its own right after the TDD merges", stage)
-        self.assertIn("the human doesn't type `/apb:cards`", stage)
+    def test_the_skills_and_guide_agree(self):
+        # The skills are what Claude runs, so they're checked; the playbook's sentence is prose (#188).
         tdd = steps(read(TDD))
         self.assertIn("on your own", tdd[max(tdd)])
         self.assertIn("don't wait for the human to type it", tdd[max(tdd)])

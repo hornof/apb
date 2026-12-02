@@ -55,7 +55,7 @@ def the_rule(items):
 
 
 class RuleText:
-    """What both copies of the rule must say."""
+    """What the builder's copy of the rule must say."""
 
     def check(self, rule):
         self.assertIsNotNone(rule, "exactly one bullet starts with the rule")
@@ -86,17 +86,15 @@ class Builder(unittest.TestCase, RuleText):
         self.assertEqual(flat(read("agents/builder.md")).count(RULE), 1)
 
 
-class Playbook(unittest.TestCase, RuleText):
-    def test_run_each_test_only_where_needed_states_the_rule(self):
-        testing = section(read("docs/playbook.md"), "Testing and models")
-        rule = the_rule(bullets(testing, "  - "))
-        self.check(rule)
-        # Whose report: not "its report", which points at the PR (Fix 3); the orchestrator's hand-off (Fix 2).
-        self.assertIn("the builder's report and the hand-off", rule)
-        self.assertNotIn("its report", rule)
+class Playbook(unittest.TestCase):
+    """The builder's copy above is what a builder runs, so it is checked in full. The playbook's copy is
+    prose for the orchestrator and the human: only the words they type or say are pinned (#188)."""
 
-    def test_the_rule_is_stated_once(self):
-        self.assertEqual(flat(read("docs/playbook.md")).count(RULE), 1)
+    def test_the_testing_section_gives_the_hand_off_words_and_the_search(self):
+        testing = flat(section(read("docs/playbook.md"), "Testing and models"))
+        self.assertIn(HAND_OFF, testing)
+        self.assertIn("grep -rl docs/playbook.md scripts hooks", testing)
+        self.assertNotIn("runs no tests", testing)
 
 
 class LogLineOnlyWhereThereIsALog(unittest.TestCase):

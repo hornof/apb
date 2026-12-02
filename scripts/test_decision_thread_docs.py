@@ -16,7 +16,11 @@ who writes the Decisions).
 import os
 import re
 import subprocess
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playbook_rules import times_named  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULE = "The advisor replies inside a Decision thread only when it helps."
@@ -61,46 +65,30 @@ class Playbook(unittest.TestCase):
         cls.reviews = section(cls.playbook, "How the human reviews")
         cls.track = section(cls.playbook, "Helping the human keep track")
 
-    def test_the_advisor_rule_sits_under_the_decision_items_bullet(self):
-        lines = self.reviews.splitlines()
-        i = next(n for n, l in enumerate(lines) if flat(l).startswith("- Decision items get one thread each"))
-        self.assertTrue(lines[i + 1].startswith("    - "), "the rule is a sub-bullet of it")
-        self.assertTrue(flat(lines[i + 1][6:]).startswith(RULE), lines[i + 1])
+    # The rules are checked by their names, not their sentences, so the playbook can be reworded or
+    # shortened without editing this file (#188). Whose reply answers a Decision is decision-check.py's
+    # behavior, tested in scripts/test_decision_check.py; the playbook only has to point there.
 
-    def test_the_advisor_rule_says_when_where_and_how(self):
-        rule = block(self.reviews, RULE)
-        for words in ("reads every Decision", "doesn't comment on every one", "a mistake",
-                      "leaves something out", "disagrees with the recommendation", "whenever the human asks",
-                      "inside the Decision thread", "simple and easy to follow", "as short as possible"):
-            self.assertIn(words, rule, words)
+    def test_the_advisor_rule_is_named_once_in_how_the_human_reviews(self):
+        self.assertEqual(times_named(RULE, self.reviews), 1)
+        self.assertEqual(times_named(RULE), 1)
 
-    def test_the_reviewer_and_orchestrator_still_wait_for_the_human(self):
-        rule = block(self.reviews, RULE)
-        self.assertIn("nobody else replies in it: not the reviewer or the orchestrator", rule)
-        self.assertIn("Resolve button", rule)
-
-    def test_only_the_humans_reply_answers(self):
-        rule = block(self.reviews, RULE)
-        # Whose reply answers a Decision is decision-check.py's behavior, tested in
-        # scripts/test_decision_check.py; the playbook only has to point there (#188).
-        self.assertIn("scripts/decision-check.py", rule)
+    def test_the_advisor_rule_points_at_the_script_that_counts_replies(self):
+        self.assertIn("scripts/decision-check.py", block(self.reviews, RULE))
 
     def test_decisions_are_in_plain_english(self):
+        self.assertEqual(times_named("Every Decision is in plain English", self.reviews), 1)
         shape = block(self.reviews, "Every Decision is in plain English")
-        for words in ("what the choice is and why it matters", "what each option means in practice",
-                      "Recommended: <letter>", "and why, in one line", "Resolve with no reply = <letter>",
-                      "scripts/decision-check.py"):
+        # The labels a Decision carries are the product, kept word for word.
+        for words in ("Recommended: <letter>", "Resolve with no reply = <letter>", "scripts/decision-check.py"):
             self.assertIn(words, shape, words)
-        # #216: a Decision is a choice that passes the ask test, not any matter of taste.
+        # #216: a Decision is a choice that passes the ask test, in the same words as everywhere else
+        # (scripts/test_decided_for_you.py, SameWordsEverywhere).
         self.assertIn("Decision: a choice where a different answer would change what gets built and would be "
-                      "costly to change later, in plain English.", flat(self.playbook))
+                      "costly to change later", flat(self.playbook))
 
-    def test_discuss_a_card_on_the_card_lets_only_the_advisor_reply_early(self):
-        rule = block(self.track, "Discuss a card on the card.")
-        self.assertIn("Never reply in a Decision thread until the human has replied in it or resolved it", rule)
-        self.assertIn("Only the advisor may, when it helps", rule)
-        self.assertIn('"How the human reviews"', rule)
-        self.assertIn("My answer is in the decision 3 thread", rule)
+    def test_discuss_a_card_on_the_card_is_named_once(self):
+        self.assertEqual(times_named("Discuss a card on the card.", self.track), 1)
 
     def test_the_stop_hooks_own_cases_bullet_starts_its_own_line(self):
         # Review fix 1 on #176: removing #97's case joined this bullet onto the one before it.

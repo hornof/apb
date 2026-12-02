@@ -11,7 +11,11 @@ build skill and the playbook all say the same.
 """
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playbook_rules import times_named  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTION = "What every watcher does"
@@ -47,12 +51,15 @@ class TestPolicy(unittest.TestCase):
         self.assertEqual(len(re.findall(r"^## %s$" % re.escape(SECTION), text, re.M)), 1)
         self.assertIn(IMPLEMENTATIONS, section(text, SECTION))
 
-    def test_policy_says_what_every_watcher_does(self):
-        policy = flat(parts()[0])
-        for words in ("PRs opened, closed or merged", "new commits", "comments", "reviews", "new issues",
-                      "board moves", "one line", "heartbeat", "2 minutes", "15 minutes",
-                      "every hour", "any change", "GitHub API budget"):
-            self.assertIn(words, policy)
+    def test_policy_names_each_part_of_the_job_once(self):
+        # Checked by the names of its rules, not their sentences, so the policy can be reworded (#188).
+        # How the orchestrator's watcher does each part is tested against it in scripts/test_apb_watch.py.
+        policy = parts()[0]
+        for name in ("It watches the project's repo:",
+                     "It wakes its session on every real change and says what changed in one line.",
+                     "It backs off while the repo is quiet,", "It stays inside the GitHub API budget,",
+                     "Every build shows on GitHub from its first minute,"):
+            self.assertEqual(times_named(name, policy), 1, name)
 
     def test_policy_names_no_implementation(self):
         # A broken watcher is swapped without touching the policy, so the policy names none.
@@ -89,10 +96,6 @@ class TestImplementations(unittest.TestCase):
         self.assertIn("scripts/apb-watch.py", orch[0])
         self.assertIn("Cowork", adv[0])
         self.assertIn("cloud chat", adv[0])
-        self.assertIn("Broken since Nov 21", adv[0])
-        self.assertIn("timed messages", adv[0])
-        # Review Fix 5: the policy names new commits; this watcher reports only changed check results.
-        self.assertIn("doesn't report new commits", orch[0])
 
     def test_orchestrator_detail_points_back(self):
         # "While Claude waits" is the orchestrator's implementation; it points to the policy.
@@ -134,10 +137,11 @@ class TestDraftPrRule(unittest.TestCase):
     def test_playbook_says_the_same(self):
         text = read("docs/playbook.md")
         steps = flat(section(text, "The steps"))
-        self.assertIn("opens a draft PR as soon as it starts", steps)
+        # The term, not the sentence around it (#188).
+        self.assertIn("draft PR", steps)
         self.assertNotIn("then opens one small PR", steps)
         who = flat(section(text, "Who does what"))
-        self.assertIn("opens a draft PR when it starts", who)
+        self.assertIn("draft PR", who)
 
 
 if __name__ == "__main__":
