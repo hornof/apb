@@ -89,8 +89,9 @@ class SetupOpensTheIssue(unittest.TestCase):
         # The board's selfcheck and grooming leave the coordination issue out of the Inbox; it is no card.
         self.assertRegex(self.body, r"never a card|off the board|not on the board")
 
-    def test_it_goes_on_the_map(self):
-        self.assertIn("docs/MAP.md", self.body)
+    def test_no_map_row(self):
+        # #217: the project map went; CLAUDE.md's coordination line is where the issue is named.
+        self.assertNotIn("docs/MAP.md", self.body)
 
     def test_it_skips_when_a_coordination_issue_is_already_named(self):
         # Review Fix 1: the update skill re-runs new setup steps on projects already set up, some with an

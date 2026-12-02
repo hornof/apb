@@ -239,8 +239,9 @@ class ReviewNotes3And6(unittest.TestCase):
         self.assertNotIn("in a follow-up PR", tdd)
         self.assertIn("make these updates in the setup card's PR", tdd)
         card = flat(setup_card(read(CARDS))[1])
-        for part in ("merged the TDD before", "approved marker", "`docs/HISTORY.md`", "`docs/MAP.md`"):
+        for part in ("merged the TDD before", "approved marker", "`docs/HISTORY.md`"):
             self.assertIn(part, card, part)
+        self.assertNotIn("MAP.md", card)  # #217: the project map went
 
     def test_a_project_set_up_before_the_setup_card_counts_as_past_it(self):
         # Note 6: random-quote ran the old tdd setup steps; its next update must not redo CI and hosting.

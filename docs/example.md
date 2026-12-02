@@ -54,12 +54,12 @@ What Claude asks, and what to answer:
 What Claude does on its own along the way:
 
 - Creates the repo `<your login>/random-quote` and a Projects board with the columns Backlog, Todo, In progress, In review and Done.
-- Publishes two Claude artifacts, private pages on claude.ai: the map (every file, issue and link in the project) and the progress page (who holds the ball, the board, the running agents).
-- Pushes the first commit to `main`: `CLAUDE.md`, `README.md`, `LOG.md`, `LESSONS.md`, `docs/MAP.md`, `docs/HISTORY.md`, `docs/reviewer-notes.md` and `.gitignore`. This is the only push to `main` the project ever gets; everything after it goes through a PR.
+- Publishes the progress page, a Claude artifact (a private page on claude.ai) that shows who holds the ball, the board and the running agents.
+- Pushes the first commit to `main`: `CLAUDE.md`, `README.md` (its "Where things live" section links the repo, the board, the live site and your local folder), `LOG.md`, `LESSONS.md`, `docs/HISTORY.md`, `docs/reviewer-notes.md` and `.gitignore`. This is the only push to `main` the project ever gets; everything after it goes through a PR.
 - Opens the "PRD input" issue, with the questions you answer in step 2, and puts it In progress on the board.
 - Switches on the board's "Item closed" workflow, which moves a closed issue's card to Done. It does this in Chrome signed in as you. Without Claude in Chrome, it gives you the board's link and the clicks: Workflows → Item closed → Edit → set Status to Done → Save and turn on.
 - Opens the "Coordination" issue: the thread for anything that isn't about one card. It stays open and never goes on the board.
-- Pushes a `setup` branch and opens a PR called "Setup" with the rest: the permission rules (`.claude/settings.json`), the coordination issue's line in `CLAUDE.md`, and the map's new rows.
+- Pushes a `setup` branch and opens a PR called "Setup" with the rest: the permission rules (`.claude/settings.json`), and the coordination issue's line in `CLAUDE.md`.
 
 Your turn: merge the "Setup" PR on GitHub, with the green merge button. Never merge with a git command; Claude never merges at all.
 

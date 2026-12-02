@@ -1,7 +1,7 @@
 """Append one JSON line per Claude Code event to .apb/events.jsonl in an apb project.
 
 Claude Code runs this from hooks/hooks.json with the event's JSON on stdin. It writes only in an apb
-project (one with docs/MAP.md) or in the apb repo itself (see hooks/apb_folder.py). It creates .apb/
+project or in the apb repo itself (see hooks/apb_folder.py). It creates .apb/
 and the events file on its first write. It never blocks Claude: it prints nothing, catches every error and
 always exits 0.
 

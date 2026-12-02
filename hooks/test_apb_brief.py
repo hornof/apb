@@ -141,9 +141,8 @@ NOT_DEPARTED = [
 
 def project():
     d = tempfile.mkdtemp()
-    os.makedirs(os.path.join(d, "docs"))
-    with open(os.path.join(d, "docs", "MAP.md"), "w") as f:
-        f.write("# map\n")
+    with open(os.path.join(d, "CLAUDE.md"), "w") as f:
+        f.write("# Repo rules (apb)\n")
     return d
 
 

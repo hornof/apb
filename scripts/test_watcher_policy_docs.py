@@ -115,12 +115,12 @@ class TestDraftPrRule(unittest.TestCase):
         self.assertIn("Except on a spike (below), open the PR as a draft", text)
 
     def test_templates_follow_the_draft_rule(self):
-        # Review Fix 4 and Note 7: a project's CLAUDE.md and MAP.md start from these.
+        # Review Fix 4 and Note 7: a project's CLAUDE.md starts from this (#217 removed the map template).
         claude = flat(read("templates/CLAUDE-template.md"))
         self.assertIn("when the builder marks the PR ready for review, spawn the reviewer", claude)
         self.assertIn("Opens one flat draft PR when it starts", claude)
         self.assertNotIn("when the PR is open, spawn the reviewer", claude)
-        for rel in ("templates/CLAUDE-template.md", "templates/MAP-template.md", "docs/playbook.md"):
+        for rel in ("templates/CLAUDE-template.md", "docs/playbook.md"):
             self.assertNotIn("whenever a PR opens", flat(read(rel)), rel)
 
     def test_apb_build_moves_the_card_when_the_pr_is_ready(self):

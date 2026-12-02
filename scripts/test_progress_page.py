@@ -32,18 +32,23 @@ def ev(t, event, **more):
 
 
 class Stages(unittest.TestCase):
-    def test_reads_the_stages_line(self):
-        text = "# x\n\n**Stages, in order:** PRD input → PRD (gate 1) → build → check the live product\n"
-        self.assertEqual(pp.stages(text), ["PRD input", "PRD (gate 1)", "build", "check the live product"])
+    """#217: the page keeps apb's stages itself; they came from the project's map file, which went."""
 
-    def test_the_template_line(self):
-        with open(os.path.join(HERE, "..", "templates", "MAP-template.md")) as f:
-            found = pp.stages(f.read())
-        self.assertIn("build", found)
-        self.assertEqual(len(found), 7)
+    def test_the_stages_are_apbs(self):
+        self.assertEqual(pp.STAGES, ["PRD input", "PRD (gate 1)", "TDD (gate 2)", "split the TDD into cards",
+                                     "build", "review and merge (gate 3)", "check the live product"])
 
-    def test_no_line_no_stages(self):
-        self.assertEqual(pp.stages("# map\n\nNo stages here.\n"), [])
+    def test_the_playbook_lists_the_same_stages(self):
+        with open(os.path.join(HERE, "..", "docs", "playbook.md"), encoding="utf-8") as f:
+            playbook = f.read()
+        self.assertIn(" → ".join(pp.STAGES), playbook)
+
+    def test_a_page_with_no_stages_given_shows_apbs(self):
+        d = data()
+        del d["stages"]
+        got = re.findall(r"<li>(.*?)</li>", pp.render(d).split('<ol class="stages">')[1].split("</ol>")[0])
+        self.assertEqual(len(got), 7)
+        self.assertEqual(got[4], "build (3 of 10 cards done)")
 
 
 def project(items, options=("Todo", "In progress", "In review", "Done")):
@@ -329,13 +334,6 @@ class Page(unittest.TestCase):
                                          "stop": NOW - 3000, "took": 300}]))
         self.assertIn("took 5 min", page)
 
-    def test_stages_message_names_the_map_file(self):
-        page = pp.render(data(stages=[], map="other/MAP.md"))
-        self.assertIn('No "Stages, in order" line in other/MAP.md.', page)
-        page = pp.render(data(stages=[], map="gone/MAP.md", map_found=False))
-        self.assertIn("gone/MAP.md not found", page)
-        self.assertNotIn("Stages, in order", page)
-
     def test_every_card_once(self):
         page = pp.render(data())
         for n in (1, 2, 3):
@@ -375,23 +373,72 @@ class Page(unittest.TestCase):
         self.assertIn("max-width", page)
 
 
-class BuildCountRule(unittest.TestCase):
-    """The count goes where the map artifact puts it: after the first word "build" in the stages."""
+def counted_by_hand(names, done, total):
+    """A second way to place the count: walk the words of the stages joined by arrows, and put it after
+    the first one that is "build" in any case, as a whole word."""
+    if not total:
+        return " → ".join(names)
+    words, placed = re.split(r"(\W+)", " → ".join(names)), False
+    for i, w in enumerate(words):
+        if not placed and w.lower() == "build":
+            words[i], placed = "%s (%d of %d cards done)" % (w, done, total), True
+    return "".join(words)
 
-    def same_as_the_map(self, names, done=3, total=10):
-        line = "<p><strong>Stages, in order:</strong> %s</p>" % " → ".join(names)
-        want = re.sub(r"<[^>]+>", "", pp.mp.add_build_count(line, done, total)).replace("Stages, in order: ", "")
+
+class BuildCountRule(unittest.TestCase):
+    """The count goes after the first word "build" in the stages."""
+
+    def same_as_by_hand(self, names, done=3, total=10):
         got = re.findall(r"<li>(.*?)</li>", pp.stages_html(names, (done, total)))
-        self.assertEqual(" → ".join(got), want)
+        self.assertEqual(" → ".join(got), counted_by_hand(names, done, total))
 
     def test_build_and_test_gets_the_count(self):
         self.assertIn("<li>build (3 of 10 cards done) and test</li>", pp.stages_html(["PRD", "build and test"], (3, 10)))
-        self.same_as_the_map(["PRD", "build and test", "ship"])
+        self.same_as_by_hand(["PRD", "build and test", "ship"])
 
-    def test_same_rule_as_the_map(self):
+    def test_same_rule_both_ways(self):
         for names in (["build"], ["PRD", "Build", "check"], ["rebuild docs", "build"], ["build", "build again"],
-                      ["PRD (gate 1)", "split the TDD into cards", "build", "review and merge (gate 3)"]):
-            self.same_as_the_map(names)
+                      ["PRD (gate 1)", "split the TDD into cards", "build", "review and merge (gate 3)"], pp.STAGES):
+            self.same_as_by_hand(names)
+
+    def test_random_counts(self):
+        rng = random.Random(217)
+        for _ in range(200):
+            total = rng.randint(0, 30)
+            done = rng.randint(0, total)
+            self.same_as_by_hand(pp.STAGES, done, total)
+
+
+class BuildCount(unittest.TestCase):
+    """The build stage shows how many build cards are done, worked out from GitHub (moved here from the
+    map script's tests in #217)."""
+
+    def test_count_from_github_issues(self):
+        issues = json.dumps([{"state": "CLOSED", "stateReason": "COMPLETED"}, {"state": "OPEN", "stateReason": ""},
+                             {"state": "CLOSED", "stateReason": "COMPLETED"}, {"state": "OPEN", "stateReason": "REOPENED"}])
+        self.assertEqual(pp.build_count(issues), (2, 4))
+
+    def test_dropped_cards_leave_both_numbers(self):
+        # 10 cards, 7 finished, 1 dropped (closed as not planned), 2 still open: "7 of 9".
+        issues = ([{"state": "CLOSED", "stateReason": "COMPLETED"}] * 7
+                  + [{"state": "CLOSED", "stateReason": "NOT_PLANNED"}]
+                  + [{"state": "OPEN", "stateReason": ""}] * 2)
+        self.assertEqual(pp.build_count(json.dumps(issues)), (7, 9))
+        self.assertIn("build (7 of 9 cards done)", pp.stages_html(pp.STAGES, (7, 9)))
+
+    def test_no_issues(self):
+        self.assertEqual(pp.build_count("[]"), (0, 0))
+
+    def test_random_counts_against_a_second_way(self):
+        rng = random.Random(31)
+        kinds = [("OPEN", ""), ("OPEN", "REOPENED"), ("CLOSED", "COMPLETED"), ("CLOSED", "NOT_PLANNED")]
+        for _ in range(300):
+            picks = [rng.choice(kinds) for _ in range(rng.randint(0, 40))]
+            raw = json.dumps([{"state": s, "stateReason": r} for s, r in picks])
+            done, total = pp.build_count(raw)
+            # Second way: count the words in the raw JSON.
+            self.assertEqual(done, raw.count('"COMPLETED"'))
+            self.assertEqual(total, raw.count('"state"') - raw.count('"NOT_PLANNED"'))
 
     def test_no_build_stage_no_count(self):
         self.assertNotIn("cards done", pp.stages_html(["PRD", "ship"], (3, 10)))
@@ -432,14 +479,60 @@ class TimeLimits(unittest.TestCase):
             self.assertGreater(kwargs.get("timeout") or 0, 0)
 
 
+# A gh that is out of GraphQL budget: every call fails the way gh does, except the rate_limit call,
+# which GitHub never counts.
+LIMITED_GH = '''import json, sys
+if sys.argv[1:3] == ["api", "rate_limit"]:
+    print(json.dumps({"resources": {"graphql": {"limit": 5000, "remaining": 0, "reset": 1800000000},
+                                    "core": {"limit": 5000, "remaining": 4990, "reset": 1800000100}}}))
+    sys.exit(0)
+if sys.argv[1:2] == ["fail"]:
+    print("HTTP 502: Bad Gateway", file=sys.stderr); sys.exit(1)
+print("GraphQL: API rate limit already exceeded for user ID 1.", file=sys.stderr)
+sys.exit(1)
+'''
+
+
+def limited_gh():
+    """A folder with the out-of-budget gh in it, and an env that puts it first on the PATH."""
+    import stat
+    import sys
+    import tempfile
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "bin"))
+    gh = os.path.join(d, "bin", "gh")
+    with open(gh, "w") as f:
+        f.write("#!" + sys.executable + "\n" + LIMITED_GH)
+    os.chmod(gh, os.stat(gh).st_mode | stat.S_IEXEC)
+    return d, dict(os.environ, PATH=os.path.join(d, "bin") + os.pathsep + os.environ["PATH"])
+
+
 class RateLimited(unittest.TestCase):
+    """Out of GitHub budget, the script says until when, in one plain line, not a traceback."""
+
+    def on_limited_path(self):
+        _, env = limited_gh()
+        real = dict(os.environ)
+        os.environ.update(env)
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(real)))
+
+    def test_run_says_until_when(self):
+        self.on_limited_path()
+        with self.assertRaises(SystemExit) as e:
+            pp.run(["gh", "repo", "view", "--json", "nameWithOwner"])
+        hhmm = pp.time.strftime("%H:%M", pp.time.localtime(1800000000))
+        self.assertEqual(str(e.exception.code),
+                         "GitHub: rate-limited until %s; the account has used up its API budget. Try again then." % hhmm)
+
+    def test_other_failures_still_raise(self):
+        self.on_limited_path()
+        with self.assertRaises(pp.subprocess.CalledProcessError):
+            pp.run(["gh", "fail"])
+
     def test_out_of_budget_says_until_when_not_a_traceback(self):
         import subprocess
         import sys
-        spec = importlib.util.spec_from_file_location("test_map_artifact", os.path.join(HERE, "test_map_artifact.py"))
-        tm = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(tm)
-        d, env = tm.limited_gh()
+        d, env = limited_gh()
         r = subprocess.run([sys.executable, os.path.join(HERE, "progress-page.py"), os.path.join(d, "out.html"),
                             "--repo", "o/r"], cwd=d, env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 1)
@@ -478,13 +571,14 @@ class Watchers(unittest.TestCase):
         self.assertNotIn("<h2>Watchers</h2>", pp.render(data()))
 
 
-class NoCopiedCode(unittest.TestCase):
-    def test_reuses_the_map_script(self):
-        # The page's look and the build count come from map-artifact.py, so the two pages can't drift.
+class StandsAlone(unittest.TestCase):
+    def test_reads_no_map(self):
+        # #217: the map script and the project's map file are gone; the page needs neither.
         with open(os.path.join(HERE, "progress-page.py")) as f:
             source = f.read()
-        self.assertIn("map-artifact.py", source)
-        self.assertIsNone(re.search(r"def build_count", source))
+        self.assertNotIn("map-artifact", source)
+        self.assertNotIn("MAP.md", source)
+        self.assertNotIn("--map", source)
 
 
 if __name__ == "__main__":

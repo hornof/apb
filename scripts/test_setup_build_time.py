@@ -1,9 +1,10 @@
-"""Tests for what the setup skill says about how long the first map and progress build takes. Run from the repo root:
+"""Tests for what the setup skill says about how long the first progress page build takes. Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts -p test_setup_build_time.py
 
 In the 2026-11-20 rehearsal (#104) the step "Building the real map and progress pages" seemed to
 take about 5 minutes. The build itself took 12-17 s; the wait was a hung check that ran just before
 it. Step 1a says the build takes seconds and runs on its own, so a long wait there points elsewhere.
+Since #217 only the progress page is built there; the map went.
 """
 import os
 import re
@@ -47,15 +48,15 @@ class BuildTakesSeconds(unittest.TestCase):
         self.assertGreaterEqual(hi, 17)
         self.assertLess(hi, 30)
 
-    def test_it_covers_both_pages_and_the_publish(self):
+    def test_it_covers_the_page_and_the_publish(self):
         s = timing_sentence() or ""
-        self.assertIn("map", s)
+        self.assertNotIn("map", s)
         self.assertIn("progress", s)
         self.assertIn("publish", s)
 
     def test_run_on_their_own_not_behind_a_slow_check(self):
         s = timing_sentence() or ""
-        self.assertIn("on their own", s)
+        self.assertRegex(s, r"on (its|their) own")
         self.assertRegex(s, r"not behind (a|any) slow check")
 
     def test_a_long_wait_means_something_else(self):

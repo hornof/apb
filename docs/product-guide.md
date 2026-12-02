@@ -34,7 +34,7 @@ An Inbox issue is written so that someone who wasn't there can act on it months 
 
 One idea per issue. Two ideas in one issue can't be ranked or closed separately.
 
-To see the Inbox, open the repo's issue list filtered to issues on no board: `https://github.com/<owner>/<repo>/issues?q=is:open+is:issue+no:project`. The coordination issue shows there too; it is never a card, and grooming leaves it alone. Link that filtered list from the project's `docs/MAP.md`, as a live list rather than a copy.
+To see the Inbox, open the repo's issue list filtered to issues on no board: `https://github.com/<owner>/<repo>/issues?q=is:open+is:issue+no:project`. The coordination issue shows there too; it is never a card, and grooming leaves it alone.
 
 **Cap: past 30, groom before the next card.** The startup self-check's Board line shows the Inbox count against the cap, for example "Inbox 12/30", and turns ❌ past 30. Then grooming comes before the next card starts.
 
@@ -96,7 +96,7 @@ A round runs from the human picking cards into Todo until those cards are Done. 
 
 Mid-round adds are the human's call. A card the human adds in the middle of a round goes straight to Todo, labeled `build`, without waiting in the Backlog.
 
-An issue in the Inbox or the Backlog never carries `build`. The map artifact counts the issues labeled `build` as the build stage's cards, so an idea must not count until it is chosen.
+An issue in the Inbox or the Backlog never carries `build`. The progress page counts the issues labeled `build` as the build stage's cards, so an idea must not count until it is chosen.
 
 ## The board's columns
 

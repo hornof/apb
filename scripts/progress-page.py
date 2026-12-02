@@ -2,13 +2,14 @@
 
 Usage, from the project's repo root:
     python3 <apb plugin folder>/scripts/progress-page.py <output.html> [--repo owner/name]
-        [--events .apb/events.jsonl] [--map docs/MAP.md]
-Then publish <output.html> to the progress page's artifact link. Never edit the page by hand.
+        [--events .apb/events.jsonl]
+Then publish <output.html> to the link in the `progress page:` line of the project's CLAUDE.md.
+Never edit the page by hand.
 
-It reads, and never changes:
-- docs/MAP.md: the stages, from its "Stages, in order" line;
+It shows apb's stages (STAGES), with the build count after "build", and reads, never changing:
 - GitHub (needs the gh CLI, signed in): the repo's board, its open PRs with their checks and reviews,
-  and the build count, worked out the same way as in the map artifact;
+  and the build count: of the issues labeled "build", those closed as completed, out of all of them
+  minus those closed as not planned (dropped cards count in neither number);
 - .apb/events.jsonl, which the apb hooks write: the agents running now and the ones that just
   finished, and who holds the ball.
 
@@ -36,19 +37,55 @@ def load(name, file):
     return module
 
 
-mp = load("map_artifact", "map-artifact.py")  # gh calls with time limits, the build count, the look
 watch = load("apb_watch", "apb-watch.py")  # reading the events file
 ABANDONED = watch.ABANDONED  # an agent silent this long is taken to be gone
 REVIEWER = "Claude (reviewer)"  # how the reviewer signs every comment it posts
 SHORT = 100  # longest command shown, in characters
+TIME_LIMIT = 60  # seconds for each gh command
+BUILD_LABEL = "build"  # the label the cards skill puts on every build card
+
+# apb's stages, in order; the playbook's "Progress page" lists the same.
+STAGES = ["PRD input", "PRD (gate 1)", "TDD (gate 2)", "split the TDD into cards", "build",
+          "review and merge (gate 3)", "check the live product"]
 
 
-# ---------------------------------------------------------------- the stages
+# ---------------------------------------------------------------- GitHub
 
-def stages(map_text):
-    """The stage names from the map's "**Stages, in order:**" line, or [] if it has none."""
-    m = re.search(r"^\*\*Stages, in order:\*\*\s*(.+)$", map_text, re.M)
-    return [s.strip() for s in m.group(1).split("→") if s.strip()] if m else []
+def run(args):
+    """A command's output. When GitHub has rate-limited the account, it exits with one plain line
+    saying until when, not a traceback; other failures raise CalledProcessError."""
+    done = subprocess.run(args, capture_output=True, text=True, timeout=TIME_LIMIT)
+    if done.returncode != 0:
+        err = getattr(done, "stderr", "") or ""
+        if args[:1] == ["gh"] and re.search(r"rate limit", err + (done.stdout or ""), re.I):
+            sys.exit(rate_limited_message())
+        raise subprocess.CalledProcessError(done.returncode, args, done.stdout, err)
+    return done.stdout
+
+
+def rate_limited_message():
+    """'GitHub: rate-limited until HH:MM; ...', from the budget that is used up. GitHub
+    doesn't count the rate_limit call itself against any budget."""
+    try:
+        out = subprocess.run(["gh", "api", "rate_limit"], capture_output=True, text=True, timeout=TIME_LIMIT)
+        res = json.loads(out.stdout)["resources"]
+        used_up = [r["reset"] for r in res.values() if isinstance(r, dict) and r.get("remaining") == 0]
+        reset = max(used_up) if used_up else None
+    except Exception:
+        reset = None
+    if reset is None:
+        return "GitHub: rate-limited; the account has used up its API budget. Try again in a few minutes."
+    return "GitHub: rate-limited until %s; the account has used up its API budget. Try again then." % (
+        time.strftime("%H:%M", time.localtime(reset)))
+
+
+def build_count(issues_json):
+    """(done, planned) for the build issues, from `gh issue list --json state,stateReason` output.
+    Done: closed as completed. Planned: all, minus those closed as not planned (dropped cards)."""
+    issues = json.loads(issues_json)
+    done = sum(i["state"] == "CLOSED" and i["stateReason"] == "COMPLETED" for i in issues)
+    dropped = sum(i["state"] == "CLOSED" and i["stateReason"] == "NOT_PLANNED" for i in issues)
+    return done, len(issues) - dropped
 
 
 # ---------------------------------------------------------------- the board
@@ -215,7 +252,7 @@ QUERY = """query($owner: String!, $name: String!) { repository(owner: $owner, na
 def github(repo):
     """(board, open PRs, build count) for repo, read from GitHub."""
     owner, name = repo.split("/", 1)
-    got = json.loads(mp.run(["gh", "api", "graphql", "-f", "owner=" + owner, "-f", "name=" + name,
+    got = json.loads(run(["gh", "api", "graphql", "-f", "owner=" + owner, "-f", "name=" + name,
                              "-f", "query=" + QUERY]))["data"]["repository"]
     projects = got["projectsV2"]["nodes"]
     prs = []
@@ -223,8 +260,8 @@ def github(repo):
         who, why = waiting_on(p)
         prs.append({"number": p["number"], "title": p["title"], "url": p["url"], "checks": checks(p),
                     "who": who, "why": why})
-    count = mp.build_count(mp.run(["gh", "issue", "list", "--repo", repo, "--label", mp.BUILD_LABEL,
-                                   "--state", "all", "--limit", "1000", "--json", "state,stateReason"]))
+    count = build_count(run(["gh", "issue", "list", "--repo", repo, "--label", BUILD_LABEL,
+                             "--state", "all", "--limit", "1000", "--json", "state,stateReason"]))
     return board(projects[0] if projects else None), prs, count
 
 
@@ -261,13 +298,8 @@ def ball_html(b, now):
     return '<p class="ball">No turn has ended yet in the events file.</p>'
 
 
-def stages_html(names, count, map_path=mp.MAP, found=True):
-    """The stages, with the build count after the first word "build", the same rule as the map
-    artifact's (map-artifact.py, add_build_count)."""
-    if not found:
-        return '<p class="muted">%s not found, so no stages.</p>' % esc(map_path)
-    if not names:
-        return '<p class="muted">No "Stages, in order" line in %s.</p>' % esc(map_path)
+def stages_html(names, count):
+    """The stages, with the build count after the first word "build"."""
     done, total = count
     out, counted = [], False
     for s in names:
@@ -356,7 +388,27 @@ def watchers_html(lines):
         esc(lines[0]), "<ul>%s</ul>" % items if items else "", notes, esc(lines[-1]))
 
 
-STYLE = re.search(r"<link[^>]*>\s*<style>.*?</style>", mp.PAGE, re.S).group(0).replace("{{", "{").replace("}}", "}")
+STYLE = """<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+:root { --bg: #FAFAF7; --fg: #1A1A1A; --muted: #55524B; --line: #DDD9D0; --card: #FFFFFF; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161614; --fg: #EDEBE6; --muted: #A9A49A; --line: #36332E; --card: #1E1D1A; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #161614; --fg: #EDEBE6; --muted: #A9A49A; --line: #36332E; --card: #1E1D1A; color-scheme: dark }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 Inter, system-ui, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 40px 16px 64px; }
+h1, h2 { font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; margin: 32px 0 10px; }
+h1 { font-size: clamp(28px, 4vw, 40px); margin-top: 0; }
+h2 { font-size: 20px; }
+.anchor { display: none; }
+a { color: inherit; text-underline-offset: 3px; }
+table { display: block; overflow-x: auto; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+td:first-child { font-weight: 600; min-width: 200px; }
+code { font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
+.note { color: var(--muted); font-size: 13px; margin-top: 32px; }
+</style>"""
 EXTRA = """<style>
 td:first-child { min-width: 0; }
 .muted, .note { color: var(--muted); }
@@ -417,7 +469,7 @@ This page is a snapshot; it is built again when something changes. Merge, commen
 })();
 </script>
 """ % {"name": esc(name), "style": STYLE, "extra": EXTRA, "ball": ball_html(d["ball"], now),
-       "stages": stages_html(d["stages"], d["build_count"], d.get("map", mp.MAP), d.get("map_found", True)),
+       "stages": stages_html(d.get("stages", STAGES), d["build_count"]),
        "board_line": board_line,
        "agents": agents_html(d["running"], now), "prs": prs_html(d["prs"]), "board": board_html(d["board"]),
        "finished": finished_html(d["finished"], now), "watchers": watchers_html(d.get("watchers")), "built": built, "events": esc(d["events"]),
@@ -429,14 +481,8 @@ def main(argv):
     a.add_argument("output")
     a.add_argument("--repo", help="owner/name whose board and PRs to show; default: this folder's repo")
     a.add_argument("--events", default=os.path.join(".apb", "events.jsonl"))
-    a.add_argument("--map", default=mp.MAP)
     opts = a.parse_args(argv)
-    repo = opts.repo or json.loads(mp.run(["gh", "repo", "view", "--json", "nameWithOwner"]))["nameWithOwner"]
-    try:
-        with open(opts.map, encoding="utf-8") as f:
-            names, found = stages(f.read()), True
-    except OSError:
-        names, found = [], False
+    repo = opts.repo or json.loads(run(["gh", "repo", "view", "--json", "nameWithOwner"]))["nameWithOwner"]
     b, prs, count = github(repo)
     now = time.time()
     events = watch.read_events(opts.events)
@@ -447,9 +493,9 @@ def main(argv):
                                  os.getcwd())
     except Exception:
         watchers = None
-    page = render({"repo": repo, "now": now, "ball": ball(events, running),"stages": names, "build_count": count,
+    page = render({"repo": repo, "now": now, "ball": ball(events, running), "stages": STAGES, "build_count": count,
                    "board": b, "prs": prs, "running": running, "finished": finished, "events": opts.events,
-                   "map": opts.map, "map_found": found, "watchers": watchers})
+                   "watchers": watchers})
     with open(opts.output, "w", encoding="utf-8") as f:
         f.write(page)
     print("wrote", opts.output)

@@ -64,9 +64,9 @@ def reason(out):
 class Project(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
-        os.makedirs(os.path.join(self.dir, "docs"))
-        with open(os.path.join(self.dir, "docs", "MAP.md"), "w") as f:
-            f.write("# Map\n")
+        self.rules = os.path.join(self.dir, "CLAUDE.md")
+        with open(self.rules, "w") as f:
+            f.write("# Repo rules (apb)\n")
         self.marker = os.path.join(self.dir, ".apb", "setup-running")
 
     def tearDown(self):
@@ -107,13 +107,14 @@ class OutsideSetup(Project):
             self.assertIsNone(run_hook(self.dir, tool, {"ask": "x", "questions": [1]}))
 
     def test_not_an_apb_project_is_left_alone(self):
-        os.remove(os.path.join(self.dir, "docs", "MAP.md"))
+        os.remove(self.rules)
         self.assertIsNone(run_hook(self.dir, ASK, question()))
         self.assertIsNone(run_hook(self.dir, WRAP, {"recap": "x", "ask": "y"}))
 
     def test_the_apb_repo_itself_counts(self):
-        # The pop-up that started issue #117 came from a session on the apb repo, which has no docs/MAP.md.
-        os.remove(os.path.join(self.dir, "docs", "MAP.md"))
+        # The pop-up that started issue #117 came from a session on the apb repo, whose CLAUDE.md has no
+        # "# Repo rules (apb)" heading.
+        os.remove(self.rules)
         os.makedirs(os.path.join(self.dir, ".claude-plugin"))
         with open(os.path.join(self.dir, ".claude-plugin", "plugin.json"), "w") as f:
             json.dump({"name": "apb", "version": "0.0.1"}, f)
@@ -157,9 +158,9 @@ class DuringSetup(Project):
         self.assertIsNone(run_hook(self.dir, ASK, question(), session="c"))
         self.assertTrue(refused(run_hook(self.dir, ASK, question(), session="a")))
 
-    def test_setup_start_works_before_docs_map_exists(self):
-        # Step 0 runs in an empty folder: no docs/MAP.md yet, no .apb/.
-        shutil.rmtree(os.path.join(self.dir, "docs"))
+    def test_setup_start_works_before_claude_md_exists(self):
+        # Step 0 runs in an empty folder: no CLAUDE.md yet, no .apb/.
+        os.remove(self.rules)
         r = cli(self.dir, "setup-start")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue(os.path.isfile(self.marker))
@@ -167,16 +168,16 @@ class DuringSetup(Project):
             self.assertEqual(f.read(), "*\n")
 
     def test_setup_in_its_real_order(self):
-        # Step 0 in an empty folder, step 1's card before docs/MAP.md exists, then the initial commit,
+        # Step 0 in an empty folder, step 1's card before CLAUDE.md exists, then the initial commit,
         # then cards from step 5 more than 2 hours after step 0.
-        shutil.rmtree(os.path.join(self.dir, "docs"))
+        os.remove(self.rules)
         cli(self.dir, "setup-start")
         self.assertIsNone(run_hook(self.dir, ASK, question(), session="setup"))
         with open(self.marker) as f:
             data = json.load(f)
         self.assertEqual(data["session"], "setup")
-        os.makedirs(os.path.join(self.dir, "docs"))
-        open(os.path.join(self.dir, "docs", "MAP.md"), "w").close()
+        with open(self.rules, "w") as f:
+            f.write("# Repo rules (apb)\n")
         self.write_marker(time.time() - UNCLAIMED_MAX - 3600, session="setup")
         self.assertIsNone(run_hook(self.dir, ASK, question(), session="setup"))
         self.assertTrue(refused(run_hook(self.dir, ASK, question(), session="other")))
@@ -237,11 +238,11 @@ class RandomAgainstOracle(Project):
         rng = random.Random(117)
         for i in range(60):
             apb = rng.random() < 0.85
-            map_md = os.path.join(self.dir, "docs", "MAP.md")
-            if apb and not os.path.exists(map_md):
-                open(map_md, "w").close()
-            if not apb and os.path.exists(map_md):
-                os.remove(map_md)
+            if apb and not os.path.exists(self.rules):
+                with open(self.rules, "w") as f:
+                    f.write("# Repo rules (apb)\n")
+            if not apb and os.path.exists(self.rules):
+                os.remove(self.rules)
             marker = rng.choice([None, "fresh", "stale", "mine", "other"])
             session = rng.choice(["s1", "s2"])
             now = time.time()

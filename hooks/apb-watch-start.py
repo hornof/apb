@@ -5,9 +5,9 @@ Claude Code runs this from hooks/hooks.json at the start of a session, on each p
 tool call and at each stop, with the event's JSON on stdin. It is an asyncRewake hook: it runs in the
 background, and when it exits with code 2, what it printed on stderr wakes the model.
 
-- It acts only in an apb project (one with docs/MAP.md) or in the apb repo itself, and only for the
+- It acts only in an apb project or in the apb repo itself, and only for the
   main session: a tool call from a builder or reviewer (its payload has an agent_id) starts nothing.
-  The apb repo has no docs/MAP.md; it is the folder whose .claude-plugin/plugin.json names the plugin
+  The apb repo is the folder whose .claude-plugin/plugin.json names the plugin
   "apb" and that holds this hook at hooks/apb-watch-start.py (hooks/apb_folder.py, which every hook
   shares). There the hook runs the project watcher on the folder's own repo, as in a project.
 - The coordination issue comes from --coordination, or from a "coordination:" line in the project's

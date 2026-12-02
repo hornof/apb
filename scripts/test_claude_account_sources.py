@@ -4,7 +4,7 @@ python3 -m unittest discover -s scripts -t scripts -p test_claude_account_source
 Step 5 of the setup skill asks one question when an earlier apb project already holds the token of Claude's
 GitHub account: "Use <account>, copying its token from <project>?", naming the oldest such project.
 The script finds those projects. The rules checked here, on random folder trees too:
-- a folder counts only when it is an apb project (it has docs/MAP.md) and its
+- a folder counts only when it is an apb project (its CLAUDE.md has the "# Repo rules (apb)" heading) and its
   .claude/settings.local.json has a GH_TOKEN in its env block; the project being set up never counts;
 - the list runs oldest first, by the project's first commit; the first line is the suggestion;
 - the token never appears in anything the script prints.
@@ -53,13 +53,13 @@ class Tree:
         test.addCleanup(shutil.rmtree, self.root)
         self.times = {}
 
-    def project(self, name, token=TOKEN, login="someone-claude", map_file=True, time=1000,
+    def project(self, name, token=TOKEN, login="someone-claude", apb=True, time=1000,
                 settings=True, raw=None):
         d = os.path.join(self.root, name)
         os.makedirs(os.path.join(d, ".claude"), exist_ok=True)
-        if map_file:
-            os.makedirs(os.path.join(d, "docs"), exist_ok=True)
-            open(os.path.join(d, "docs", "MAP.md"), "w").close()
+        if apb:
+            with open(os.path.join(d, "CLAUDE.md"), "w") as f:
+                f.write("# Repo rules (apb)\n")
         if settings:
             env = {}
             if token is not None:
@@ -96,7 +96,7 @@ class Finds(unittest.TestCase):
 
     def test_skips_a_folder_without_docs_map(self):
         t = Tree(self)
-        t.project("not-apb", map_file=False)
+        t.project("not-apb", apb=False)
         self.assertEqual(src.find([t.root], os.path.join(t.root, "x"), FakeGit(t.times)), [])
 
     def test_skips_settings_without_a_token(self):
@@ -178,10 +178,10 @@ class RandomTrees(unittest.TestCase):
             names = ["p%d" % i for i in range(rng.randint(0, 8))]
             here_name = rng.choice(names) if names and rng.random() < 0.5 else None
             for name in names:
-                kind = rng.choice(["ok", "ok", "ok", "nomap", "notoken", "nosettings", "broken"])
+                kind = rng.choice(["ok", "ok", "ok", "notapb", "notoken", "nosettings", "broken"])
                 time = None if rng.random() < 0.15 else rng.randint(0, 50)  # ties on purpose
                 tok = "ghp_" + "".join(rng.choice("abcXYZ019") for _ in range(36))
-                d = t.project(name, token=None if kind == "notoken" else tok, map_file=kind != "nomap",
+                d = t.project(name, token=None if kind == "notoken" else tok, apb=kind != "notapb",
                               settings=kind != "nosettings", raw="{" if kind == "broken" else None,
                               time=time, login=rng.choice(["a-claude", "b-claude", None]))
                 if kind == "ok" and name != here_name:

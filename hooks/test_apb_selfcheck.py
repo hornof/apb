@@ -156,9 +156,9 @@ class World:
     def __init__(self):
         self.project = tmp()
         git(self.project, "init", "-q", "-b", "main")
-        commit(self.project, "docs/MAP.md", "# map\n")
+        commit(self.project, "README.md", "# r\n")
         with open(os.path.join(self.project, "CLAUDE.md"), "w") as f:
-            f.write("# r\n\ncoordination: #25\n")
+            f.write("# Repo rules (apb)\n\ncoordination: #25\n")
         git(self.project, "remote", "add", "origin", "https://github.com/o/r.git")
         git(self.project, "branch", "issue-7-build-it")
         self.apb = os.path.join(self.project, ".apb")
@@ -505,7 +505,7 @@ class Inbox(unittest.TestCase):
         self.assertIn("Inbox 0/30", rest)
 
     def test_a_coordination_issue_in_another_repo_doesnt_hide_this_repos_issue(self):
-        ok, rest = self.board_line(issue_pages(off=[25, 40], on=[7]), claude_md="# r\n\ncoordination: x/hub#25\n")
+        ok, rest = self.board_line(issue_pages(off=[25, 40], on=[7]), claude_md="# Repo rules (apb)\n\ncoordination: x/hub#25\n")
         self.assertIn("Inbox 2/30", rest)
 
     def test_every_page_is_counted(self):
@@ -752,7 +752,7 @@ class StaysOut(unittest.TestCase):
 
     def test_a_folder_that_is_not_apb_gets_nothing(self):
         w = World()
-        os.remove(os.path.join(w.project, "docs", "MAP.md"))
+        os.remove(os.path.join(w.project, "CLAUDE.md"))
         r = w.run()
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
@@ -935,7 +935,8 @@ class ProjectVersion(unittest.TestCase):
     def world(self, line):
         w = World()
         with open(os.path.join(w.project, "CLAUDE.md"), "w") as f:
-            f.write("# r\n\ncoordination: #25\n%s\n" % line if line else "# r\n\ncoordination: #25\n")
+            f.write("# Repo rules (apb)\n\ncoordination: #25\n%s\n" % line if line else
+                    "# Repo rules (apb)\n\ncoordination: #25\n")
         return w
 
     def test_behind_says_both_versions_and_how_to_check(self):
