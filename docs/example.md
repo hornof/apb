@@ -44,6 +44,7 @@ What Claude asks, and what to answer:
 | If `gh` isn't logged in, or lacks the `project` scope: a command to run | Run it in your own terminal and log in in the browser. Claude can't do this part. |
 | "What's the project called, and what does it do in one sentence?" | `random-quote: a one-page site that shows a random quote from a short list, with a button for another.` |
 | Public or private? | **Public.** GitHub Pages is free only for a public repo on a free GitHub plan. |
+| Prototype or commercial grade? | **Prototype**, the default. The example is built as a prototype: one browser at one width, plain unit tests, a one-page PRD and TDD. |
 | Will anyone else work on the project? | No. |
 | Whether to add `"defaultMode": "auto"` to your `~/.claude/settings.json` (only if it isn't there) | Yes. Auto mode is what keeps Claude from asking before every command. |
 | Desktop app only: pick **Auto** in the mode picker for this folder | Do it once. |

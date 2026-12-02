@@ -63,7 +63,7 @@ Humans supply the idea, comment at the gates, review and merge PRs. Claude does 
 
 ## How apb checks quality
 
-Each project's TDD picks its exact tools. These are the defaults for web projects, all well known and widely used.
+Each project's TDD picks its exact tools. These are the defaults for web projects, all well known and widely used. A commercial grade project runs them all. A prototype, the level setup recommends, skips the random-input tests, Lighthouse, axe and mutation testing, and runs its browser tests in one browser at one width (playbook, "Prototype or commercial grade").
 
 | Check | Tool | What it catches | When it runs |
 |---|---|---|---|

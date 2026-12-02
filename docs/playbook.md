@@ -25,6 +25,8 @@ Idea → PRD → TDD → Split the TDD into cards → Build → Review → Merge
 6. **Check the live product** after every merge: for example, the site's content, layout and links, or that the package installs and runs. Passing tests don't prove the product works.
 7. **Turn mistakes into rules.** When something goes wrong, add one line to the project's `CLAUDE.md` the same day, so every later session follows it.
 
+Each step does more or less checking depending on the project's level, prototype or commercial grade, chosen once at setup (see "Prototype or commercial grade" below).
+
 A gate passes only when the human explicitly approves that document. After approval, its wording changes only if the human decides to change it.
 
 ## Who does what
@@ -351,9 +353,28 @@ The apb plugin keeps a log of what every Claude session and agent does in the pr
 - **What each line holds:** the time, the event, the session, and the agent's id and type. For a shell command, also the command and its exit status, but not its output. For an agent launched with the Agent tool, an `AgentLaunch` line: the agent's id and type, and the cards its description names (else the first line of its brief), but not the brief, so the end-of-turn check knows which card an isolated worktree on `worktree-agent-<id>` builds (#159). For a prompt, not its text: only whether Claude Code sent it itself, such as a notice or an agent's report (`automatic`), or, for the human's, whether it is a routine reply (`routine`): "go", a decision letter, "resolved" or "merged". For a turn's end, who holds the ball, if the ask said so, with the ask's numbered items (`items`) and link lines (`links`), so card times find each PR a hand-off names. When the Stop hook sent the message back, the line says why: the unchecked facts (`unchecked`), `decision-without-link`, what was already done (`already-done`), `one-ask`, `repeated-ask`, `nothing-running`, `malformed-ask` or `consistency`. When the end-of-turn check couldn't run, it says why (`consistency-error`). Count those lines to see how often stale facts, unlinked decisions or stale hand-offs nearly reached the human.
 - **Who reads it:** the orchestrator, the watcher, the progress page and the card times (`scripts/card-times.py`). The orchestrator reads the file to see what the builder and reviewer are doing, to notice a step that has gone quiet, and to time each step. Agents' own time estimates are often wrong; the file's times are not.
 
+## Prototype or commercial grade
+
+Every project is built to one of two levels. Both are one process: every phase, agent, skill and gate stays, and no phase, agent or skill is dropped. Only how much checking each step does changes.
+
+- **Prototype** is the base: one browser at one width, plain unit tests, and one page each for the PRD and TDD. It suits a first project, an example, or a trial of an idea.
+- **Commercial grade** is the base plus these add-ons:
+  - three browsers at two widths
+  - mutation testing
+  - property-based tests
+  - the Lighthouse speed check and size limit
+  - accessibility and contrast checks
+  - the live smoke test: an automated test, run by CI against the live site after each deploy to main (random-quote's `npm run smoke`). Claude's own check of the live product after every merge (step 6) stays at both levels.
+  - the rollback trial, one rollback tried before launch
+  - a full-length PRD and TDD
+
+Setup asks the level once, at setup step 1, as a multiple-choice question; prototype is the default. It writes the answer into the project's `CLAUDE.md` as `- level: prototype` or `- level: commercial`. Every later step reads that line. A project with no level line is commercial grade, so existing projects, set up before levels, don't change. Only the human changes the level later, by asking; Claude then edits the line in a PR.
+
+In a prototype, "every browser" and "every width" in this playbook mean its one browser and one width, so the quick set and the full set of tests are the same. Everything else in the playbook applies at both levels, including the setup card, the reviewer and the check of the live product after every merge.
+
 ## Testing and models
 
-- **For logic-heavy code, go beyond example tests:**
+- **For logic-heavy code, go beyond example tests** (commercial grade; a prototype keeps plain unit tests and the deliberate-bug check):
   - property-based tests checked against an independent second implementation
   - mutation testing to measure how good the tests are. It runs automatically, as the TDD sets it up.
   - a deliberate-bug check: by hand, separate from mutation testing, put one real bug back in, to prove the tests catch it. Do it once per project, on the first build PR with real logic. It shows early whether the tests catch real bugs, while there is still time to fix them.
