@@ -16,6 +16,10 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TITLE = "Setup: CI, deploys and the setup check"
+# Luke's rule (Dec 2, PR #219): no non-trivial work without a card; the glue between cards needs none.
+RULE = "No non-trivial work happens without a card"
+NON_TRIVIAL = "anything important, or that takes more than a few minutes"
+GLUE = ["merging", "moving cards", "hand-offs", "grooming", "the plugin update"]
 TDD = "skills/tdd/SKILL.md"
 CARDS = "skills/cards/SKILL.md"
 # The phrases that carried tdd steps 5 to 7 (CI, hosting, admin settings, the README, the setup check).
@@ -91,6 +95,12 @@ class CardsMakeTheSetupCardFirst(unittest.TestCase):
         self.assertIn("Needs nothing", card)
         self.assertIn("Label it `build`", card)
 
+    def test_the_setup_card_creates_the_build_label(self):
+        # Review of #219, Fix 2: the setup card is the first build issue, so its step creates the label.
+        self.assertIn("gh label create build --force", self.card)
+        rest = "".join(b for n, b in steps(self.text).items() if n != 1)
+        self.assertNotIn("gh label create build", rest)
+
     def test_every_other_card_needs_the_setup_card(self):
         self.assertRegex(flat(self.text), r"Every other card needs the setup card merged first")
 
@@ -113,7 +123,8 @@ class PlaybookStages(unittest.TestCase):
         self.assertIn("right after the TDD merges", step)
         self.assertIn("before any setup work", step)
         self.assertIn(TITLE, step)
-        self.assertIn("No work happens without a card", step)
+        self.assertIn(RULE, step)
+        self.assertIn("every stretch of non-trivial work", step)
 
     def test_the_diagram_still_puts_cards_before_build(self):
         line = [l for l in self.stages.splitlines() if l.startswith("Idea")][0]
@@ -123,6 +134,67 @@ class PlaybookStages(unittest.TestCase):
     def test_hosting_is_connected_by_the_setup_card(self):
         self.assertIn("setup card", self.setup)
         self.assertNotIn("connected right after it's approved", self.setup)
+
+
+class NonTrivialWork(unittest.TestCase):
+    """Luke's wording (Dec 2, PR #219): the rule is about non-trivial work, and names the glue that needs no card."""
+
+    def test_the_playbook_and_the_cards_skill_say_it(self):
+        for rel in ("docs/playbook.md", CARDS):
+            text = flat(read(rel))
+            m = re.search(re.escape(RULE) + r"[^\n]*?the plugin update\.", text)
+            self.assertIsNotNone(m, rel)
+            sentence = m.group(0)
+            self.assertIn(NON_TRIVIAL, sentence, rel)
+            self.assertIn("glue between cards needs no card", sentence, rel)
+            for glue in GLUE:
+                self.assertIn(glue, sentence, "%s: %s" % (rel, glue))
+
+    def test_nothing_says_the_old_strict_rule(self):
+        for rel in ("docs/playbook.md", CARDS, TDD, "docs/reviewer-notes.md"):
+            text = flat(read(rel))
+            self.assertNotIn("No work happens without a card", text, rel)
+            self.assertNotIn("every stretch of work", text, rel)
+
+    def test_the_reviewer_notes_hold_the_rule(self):
+        notes = flat(read("docs/reviewer-notes.md"))
+        line = [l for l in read("docs/reviewer-notes.md").splitlines() if "non-trivial" in l]
+        self.assertEqual(len(line), 1)
+        self.assertIn("PR #219", line[0])
+        for glue in GLUE:
+            self.assertIn(glue, line[0], glue)
+        self.assertIn("## Settled, don't raise again", notes)
+
+
+class Builder(unittest.TestCase):
+    def test_a_card_with_nothing_to_test_first(self):
+        # Review of #219, Note 4: the setup card has no tests to write first; its proof is CI and the deploy.
+        text = flat(read("agents/builder.md"))
+        m = re.search(r"On a card with nothing to test first[^\n]*?PR description\.", text)
+        self.assertIsNotNone(m)
+        for part in ("setup card", "CI running on its own PR", "going live"):
+            self.assertIn(part, m.group(0), part)
+
+
+class CollaboratorGuide(unittest.TestCase):
+    """Review of #219, Fix 1: the guide's TDD step ends at gate 2, and its build step names the setup card."""
+
+    def item(self, n):
+        text = read("docs/collaborator-guide.md")
+        return flat(re.search(r"^%d\. (.*?)(?=^\d+\. |\Z)" % n, text, re.S | re.M).group(1))
+
+    def test_the_tdd_step_sets_up_nothing(self):
+        step = self.item(5)
+        self.assertIn("**TDD.**", step)
+        self.assertTrue(step.rstrip().endswith("Saying yes and then merging is gate 2."), step)
+        for gone in ("sets up", "proves the setup", "small PR"):
+            self.assertNotIn(gone, step, gone)
+
+    def test_the_build_step_starts_with_the_setup_card(self):
+        step = self.item(6)
+        self.assertIn("**Build.**", step)
+        self.assertIn("The first item is the setup card", step)
+        self.assertIn("its own PR proves they work", step)
 
 
 class NoDocPointsAtTheOldStep(unittest.TestCase):
