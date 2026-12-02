@@ -18,7 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playbook_rules import ROOT, read_playbook, rule_names, section_names, times_named  # noqa: E402
 
 # The playbook's words a test may pin word for word, because they are the product: a human reads or
-# sends them, or a script, a hook or a skill matches them (#224's list, Luke's go-ahead on #188).
+# sends them, or a script, a hook or a skill matches them. The builder's list from PR #229 (#188); the
+# human can overturn any entry.
 KEPT = {
     # The four ask lines, and the gate hand-off line (the Stop hook and the skills match them).
     "Nothing for you to do right now. Waiting on <what>, ETA <time>.",
@@ -50,8 +51,6 @@ KEPT = {
     "every stretch of non-trivial work",
     # The setup card's title, which the cards skill gives the card.
     "Setup: CI, deploys and the setup check",
-    # A rule's name without its final period, as other files quote it.
-    "Run the current apb plugin and checkout",
 }
 # Section names (`## ` headings) and rule names (playbook_rules.rule_names) may always be pinned.
 MIN_WORDS = 4  # "Keep what works." is a name; a pinned sentence is longer than three words
