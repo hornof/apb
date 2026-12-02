@@ -10,7 +10,7 @@ Before step 1: open an issue called "TDD" and add it to the project's board in I
 
 1. Design the system with `docs/system-design-guide.md`. Choose the simplest stack that meets the PRD. Name the real hosting, CI and the store for each kind of data. Don't default to local files or in-memory data: hosts often wipe both on every deploy.
 2. Test plan maps 1:1 to the PRD's acceptance criteria. Mark the tests that depend on screen width. Those run at every width; the rest run at one width. A prototype has one width, so it marks none. Every child process the code or tests start has a time limit (for example `timeout` on `spawnSync`, `execSync` or `subprocess.run`), so one stuck child can't stall a whole run.
-3. Break work into PR-sized pieces (each shippable alone, ordered by dependency). Leave out the CI and hosting setup: the cards skill adds it as the setup card, which every piece needs merged first.
+3. Break work into PR-sized pieces (each shippable alone, ordered by dependency). Leave out the CI and hosting setup: the cards skill adds it as the setup card, which every piece needs merged first. If the PRD input issue or the PRD names how to split the build, use that split.
    - For each piece, name the pieces that must be merged before it starts.
    - Say which pieces can be built at the same time. They must touch different code.
    - Mark the pieces whose result is mostly a matter of taste, such as the look or how something feels, with "Early look". The human looks at these during the build.

@@ -30,7 +30,7 @@ This skill belongs in the orchestrator (the main Claude Code session, opened in 
    - Anything you're not sure is technically possible, or that depends on another site or service cooperating?
    - Any deadline?
 
-   If the human answered these up front (above), post their answers on the issue as one comment, word for word, so the PRD step reads them there and the human has nothing to post.
+   If the human answered these up front (above), post the whole PRD input part of their message on the issue as one comment, word for word, extra answers included (such as how to split the build), so the PRD step reads them there and the human has nothing to post.
 
    Link the issue from docs/HISTORY.md. Add the issue to the board (step 3) in In progress. Move the card to the top of In progress (see build step 1). When the PRD stage starts, close the issue; the board moves it to Done.
 2. Collaborators: ask whether anyone else will work on the project.

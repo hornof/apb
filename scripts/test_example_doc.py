@@ -280,6 +280,11 @@ class Setup(unittest.TestCase):
     def test_prd_input_answers_given_up_front_go_on_the_issue(self):
         self.assertIn("up front", self.step("1b. PRD input issue", "2. Collaborators"))
 
+    def test_the_whole_prd_input_part_goes_on_the_issue(self):
+        # Review Fix 3 on #231: the paste block's "How to split the build" is no answer to a step 1b question,
+        # so step 1b posts the whole PRD input part, extra answers included, or the split never reaches the TDD.
+        self.assertIn("extra answers included", self.step("1b. PRD input issue", "2. Collaborators"))
+
     def test_no_recommendation_after_a_no_up_front(self):
         five = self.step("5. **Claude's GitHub account.**", "a. **The human's steps**")
         self.assertIn("already said no", five)
@@ -287,6 +292,14 @@ class Setup(unittest.TestCase):
 
     def test_main_protection_needs_no_approvals(self):
         self.assertIn("0 required approvals", self.step("e. **Protect `main`", "5. **Claude's GitHub account.**"))
+
+
+class Tdd(unittest.TestCase):
+    def test_the_split_named_up_front_is_used(self):
+        # Review Fix 3 on #231: the tdd skill takes the split the PRD input issue or the PRD names.
+        skill = read("skills/tdd/SKILL.md")
+        three = " ".join(skill[skill.index("3. Break work into"):skill.index("4. Get it reviewed")].split())
+        self.assertIn("If the PRD input issue or the PRD names how to split the build, use that split.", three)
 
 
 class Marker(unittest.TestCase):
