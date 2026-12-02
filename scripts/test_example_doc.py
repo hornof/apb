@@ -28,7 +28,8 @@ QUOTED = {
                               "What's the project called, and what does it do in one sentence?"],
     "skills/prd/SKILL.md": ["What you need to know", "What you need to decide",
                             "1 thing for you to do right now: say yes to PR #N, or what to change."],
-    "skills/tdd/SKILL.md": ["1 thing for you to do right now: read PR #N and say yes, or what to change."],
+    # Gate 2's hand-off is gate 1's since #216 (#209): a summary, then a yes, not a reading.
+    "skills/tdd/SKILL.md": ["1 thing for you to do right now: say yes to PR #N, or what to change."],
     "skills/review/SKILL.md": ["1 thing for you to do right now: merge PR #N."],
 }
 HANDOFF = re.compile(r"1 things? for you to do right now:[^`\"\n]*")

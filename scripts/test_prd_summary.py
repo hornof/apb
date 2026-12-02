@@ -207,10 +207,12 @@ class RestatedEndings(unittest.TestCase):
             self.assertIn(words, step, words)
         self.assertNotIn("what to read", step)
 
-    def test_collaborator_guide_tdd_review_is_not_the_same_as_the_prd(self):
+    def test_collaborator_guide_tdd_review_ends_like_the_prd(self):
+        # #216 (from #209): gate 2 ends with the same short summary as gate 1, then a yes, not a reading.
         step = self.guide_step(5, "TDD.")
-        self.assertNotIn("same way as the PRD", step)
-        self.assertIn("read the PR and say yes, or what to change", step)
+        self.assertIn("As with the PRD, Claude gives you a short summary", step)
+        self.assertIn("say yes, or what to change", step)
+        self.assertNotIn("read the PR", step)
 
     def test_tdd_skill_no_longer_speaks_for_gate_1(self):
         # Gate 1's hand-off lives in the prd skill now; the tdd skill speaks only for gate 2.
