@@ -9,6 +9,14 @@ project adds. It states about an hour hands-on and the total elapsed time. No ad
 The page quotes what Claude says at each step, so a reader can tell they are on track. The skills are the
 oracle for those words: every hand-off line and every question the page quotes must appear in a skill
 or the playbook word for word, so a change to a skill that the page didn't follow fails here.
+
+The second round (Dec 2, Luke on #25, from the advisor's review items 2, 5, 8 and 9): prototype level, with
+two cards on purpose after the setup card (a working quote page live, then the "Another quote" button); one
+paste block that answers every setup question and the PRD input up front, where the quotes come from
+included; a "who tests what" table; one picture of the phases at the top; a line in the new project's
+README pointing back to the page; and setup that doesn't recommend Claude's own account once the human
+declined it up front. Item 5's measures: about an hour hands-on, no question whose answer is the default,
+every stretch of work on a card, and the human never has to ask "done?".
 """
 import os
 import random
@@ -24,10 +32,12 @@ MARK = "[unconfirmed]"
 # What the reader is told Claude says. Each is a hand-off line or a question, and appears word for word in
 # the skill named, so the page can't drift from what Claude actually says.
 QUOTED = {
-    "skills/setup/SKILL.md": ["is that right?",
-                              "What's the project called, and what does it do in one sentence?"],
+    # Each stage's last hand-off names the next command, so the human never has to ask "done?" (item 5).
+    "skills/setup/SKILL.md": ["1 thing for you to do right now: type `/apb:prd`."],
     "skills/prd/SKILL.md": ["What you need to know", "What you need to decide",
-                            "1 thing for you to do right now: say yes to PR #N, or what to change."],
+                            "1 thing for you to do right now: say yes to PR #N, or what to change.",
+                            "1 thing for you to do right now: type `/apb:tdd`."],
+    "skills/cards/SKILL.md": ["1 thing for you to do right now: type `/apb:build`."],
     # Gate 2's hand-off is gate 1's since #216 (#209): a summary, then a yes, not a reading.
     "skills/tdd/SKILL.md": ["1 thing for you to do right now: say yes to PR #N, or what to change."],
     "skills/review/SKILL.md": ["1 thing for you to do right now: merge PR #N."],
@@ -49,6 +59,35 @@ def oracle_text():
     texts = [read(os.path.join("skills", n, "SKILL.md")) for n in sorted(os.listdir(os.path.join(ROOT, "skills")))
              if os.path.isfile(os.path.join(ROOT, "skills", n, "SKILL.md"))]
     return "\n".join(texts + [read("docs/playbook.md")])
+
+
+def section(text, start, end=r"^## "):
+    """The page from the heading matching start up to the next heading matching end."""
+    m = re.search(r"^#{2,3} [^\n]*%s.*?(?=%s|\Z)" % (start, end), text, re.S | re.M)
+    return m.group(0) if m else ""
+
+
+def fenced(text, lang):
+    """Every fenced code block of the given language, in order."""
+    return re.findall(r"^```%s\n(.*?)^```" % lang, text, re.S | re.M)
+
+
+def in_order(text, words):
+    """True when each word appears in text, each first appearance after the one before."""
+    at = -1
+    for w in words:
+        i = text.find(w, at + 1)
+        if i < 0:
+            return False
+        at = i
+    return True
+
+
+def prd_input_questions():
+    """The PRD input questions setup step 1b puts on the issue: the oracle for the paste block."""
+    skill = read("skills/setup/SKILL.md")
+    body = skill[skill.index("1b. PRD input issue"):skill.index("Link the issue from docs/HISTORY.md")]
+    return [re.split(r"[?:]", line.strip()[2:])[0] for line in body.splitlines() if line.strip().startswith("- ")]
 
 
 def step_order_ok(text, order):
@@ -93,8 +132,17 @@ class Steps(unittest.TestCase):
         # The reader never types /apb:review: build step 8 and prd step 7 run it.
         self.assertIn("/apb:review", self.text)
 
-    def test_one_card_only(self):
-        self.assertIn("Build only the top card", self.text)
+    def test_two_cards_after_the_setup_card(self):
+        # Round 2 (advisor item 2): two cards on purpose, so the reader sees build, review and deploy twice.
+        heads = headings(self.text)
+        setup = next(i for i, h in enumerate(heads) if "setup card" in h)
+        one = next(i for i, h in enumerate(heads) if "Card 1" in h)
+        two = next(i for i, h in enumerate(heads) if "Card 2" in h)
+        self.assertLess(setup, one)
+        self.assertLess(one, two)
+        self.assertIn("live", heads[one])
+        self.assertIn("Another quote", heads[two])
+        self.assertNotIn("Build only the top card", self.text)
 
 
 class Scope(unittest.TestCase):
@@ -124,6 +172,121 @@ class Scope(unittest.TestCase):
         self.assertIsNotNone(setup)
         for word in ("CI", "GitHub Pages", "full-tests"):
             self.assertIn(word, setup.group(0), word)
+
+
+class Picture(unittest.TestCase):
+    PHASES = ["Setup", "PRD", "TDD", "Cards", "Setup card", "Card 1", "Card 2"]
+
+    def test_one_picture_of_the_phases_before_the_first_step(self):
+        text = read(PAGE)
+        top = text[:text.index("\n## ")]
+        pictures = fenced(top, "mermaid")
+        self.assertEqual(len(pictures), 1)
+        self.assertEqual(len(fenced(text, "mermaid")), 1)
+        self.assertTrue(in_order(pictures[0], self.PHASES), pictures[0])
+
+    def test_the_order_check_refuses_any_other_order(self):
+        rng = random.Random(1982)
+        for _ in range(200):
+            names = self.PHASES[:]
+            rng.shuffle(names)
+            self.assertEqual(in_order(" --> ".join(names), self.PHASES), names == self.PHASES, names)
+
+
+class PasteBlock(unittest.TestCase):
+    def setUp(self):
+        self.text = read(PAGE)
+        self.step1 = section(self.text, r"Step 1")
+        blocks = fenced(self.step1, "text")
+        self.block = blocks[0] if blocks else ""
+
+    def test_step_1_has_one_block_to_paste(self):
+        self.assertEqual(len(fenced(self.step1, "text")), 1)
+        self.assertIn("/apb:setup", self.block)
+
+    def test_it_answers_every_prd_input_question(self):
+        questions = prd_input_questions()
+        self.assertGreaterEqual(len(questions), 8)
+        for q in questions:
+            self.assertIn(q, self.block, q)
+
+    def test_it_answers_every_setup_question(self):
+        for words in ("folder", "Public", "Prototype", "anyone else", "auto", "Protect main",
+                      "approvals", "Claude's own GitHub account"):
+            self.assertIn(words, self.block, words)
+
+    def test_it_says_where_the_quotes_come_from(self):
+        self.assertIn("quotes come from", self.block)
+
+    def test_it_asks_for_the_two_cards(self):
+        self.assertIn("two cards", self.block)
+        self.assertIn("Another quote", self.block)
+
+    def test_the_reader_posts_nothing_at_the_prd_step(self):
+        prd = section(self.text, r"Step 2")
+        self.assertTrue(prd)
+        self.assertNotIn("post a comment", prd.lower())
+        self.assertEqual(fenced(prd, "text"), [])
+
+
+class WhoTestsWhat(unittest.TestCase):
+    def test_a_short_table(self):
+        part = section(read(PAGE), r"Who tests what", r"^#{2,3} ")
+        self.assertTrue(part, "no 'Who tests what' heading")
+        rows = [l for l in part.splitlines() if l.startswith("|") and not set(l) <= set("|-: ")]
+        self.assertLessEqual(len(rows), 5)
+        table = "\n".join(rows)
+        for words in ("builder", "GitHub", "reviewer", "quick set", "every push", "full set", "once per PR",
+                      "couldn't test", "PRD", "TDD"):
+            self.assertIn(words, table, words)
+
+
+class ItemFive(unittest.TestCase):
+    """Advisor item 5: the measures of a pleasant run."""
+
+    def setUp(self):
+        self.text = read(PAGE)
+
+    def test_the_wait_line_gives_an_eta(self):
+        self.assertIn("Nothing for you to do right now", self.text)
+        self.assertIn("ETA", self.text)
+
+    def test_the_page_asks_no_mid_step_questions_of_the_reader(self):
+        # Every answer is in the paste block: no "Claude asks | You answer" table is left.
+        self.assertNotIn("| Claude asks |", self.text)
+
+
+class NewProjectReadme(unittest.TestCase):
+    URL = "https://github.com/hornof/apb/blob/main/docs/example.md"
+
+    def test_the_readme_template_points_back_to_the_page(self):
+        self.assertIn(self.URL, read("templates/README-template.md"))
+
+
+class Setup(unittest.TestCase):
+    """What the setup skill does with the paste block."""
+
+    def setUp(self):
+        self.skill = read("skills/setup/SKILL.md")
+
+    def step(self, start, end):
+        return " ".join(self.skill[self.skill.index(start):self.skill.index(end)].split())
+
+    def test_an_answer_given_up_front_is_not_asked_again(self):
+        intro = self.step("---\nname: setup", "0. **Right folder")
+        self.assertIn("already answers", intro)
+        self.assertIn("don't ask it", intro)
+
+    def test_prd_input_answers_given_up_front_go_on_the_issue(self):
+        self.assertIn("up front", self.step("1b. PRD input issue", "2. Collaborators"))
+
+    def test_no_recommendation_after_a_no_up_front(self):
+        five = self.step("5. **Claude's GitHub account.**", "a. **The human's steps**")
+        self.assertIn("already said no", five)
+        self.assertIn("don't recommend", five)
+
+    def test_main_protection_needs_no_approvals(self):
+        self.assertIn("0 required approvals", self.step("e. **Protect `main`", "5. **Claude's GitHub account.**"))
 
 
 class Marker(unittest.TestCase):

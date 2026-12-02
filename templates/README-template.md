@@ -2,7 +2,7 @@
 
 `<one sentence: what it is>`
 
-Built with the apb process: https://github.com/hornof/apb
+Built with the apb process: https://github.com/hornof/apb. New to apb? Its start-to-finish example walks through every step a project like this one goes through: https://github.com/hornof/apb/blob/main/docs/example.md
 
 ## Where things live
 

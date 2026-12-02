@@ -306,7 +306,9 @@ class Example(unittest.TestCase):
 
     def test_ci_and_hosting_are_built_as_the_setup_card(self):
         setup = self.section("[Ss]etup card[^\n]*`/apb:build`")
-        for word in (TITLE, "CI", "GitHub Pages", "full-tests", "Build only the top card"):
+        # #198 round 2: one /apb:build builds the cards one after another, so the reader no longer
+        # tells it to stop after the top card.
+        for word in (TITLE, "CI", "GitHub Pages", "full-tests", "one after another"):
             self.assertIn(word, setup, word)
 
     def test_the_tdd_step_sets_up_nothing(self):
@@ -316,10 +318,13 @@ class Example(unittest.TestCase):
 
     def test_the_setup_card_comes_before_the_first_feature_card(self):
         heads = [l for l in self.text.splitlines() if l.startswith("## ")]
+        # #198 round 2: the reader types /apb:build once, on the setup card; card 1 and card 2 follow.
         builds = [i for i, h in enumerate(heads) if "`/apb:build`" in h]
-        self.assertEqual(len(builds), 2)
+        self.assertEqual(len(builds), 1)
         self.assertIn("etup card", heads[builds[0]])
-        self.assertNotIn("etup card", heads[builds[1]])
+        cards = [i for i, h in enumerate(heads) if re.search(r"\bCard [12]\b", h)]
+        self.assertEqual(len(cards), 2)
+        self.assertTrue(all(i > builds[0] for i in cards))
 
 
 if __name__ == "__main__":
