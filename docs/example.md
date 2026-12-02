@@ -1,6 +1,6 @@
 # The start-to-finish example
 
-Build a one-page website with apb, from an empty folder to a live page: a page that shows a random quote from a short list, with a button for another. You run each of apb's five commands once (`/apb:setup`, `/apb:prd`, `/apb:tdd`, `/apb:cards` and `/apb:build`) and merge one card. The site is hosted on GitHub Pages, in a new public repo of your own. GitHub Pages is free for a public repo, so the example costs nothing beyond your Claude subscription.
+Build a one-page website with apb, from an empty folder to a live page: a page that shows a random quote from a short list, with a button for another. You run each of apb's five commands (`/apb:setup`, `/apb:prd`, `/apb:tdd`, `/apb:cards` and `/apb:build`) and merge two cards: the setup card, which connects the tests and the hosting, and one card of the page itself. The site is hosted on GitHub Pages, in a new public repo of your own. GitHub Pages is free for a public repo, so the example costs nothing beyond your Claude subscription.
 
 It takes about an hour of your time, spread over about 3 hours elapsed: most of the elapsed time is Claude writing, building and reviewing while you do something else. On a Mac, Claude sends a desktop alert each time it's your turn.
 
@@ -16,9 +16,10 @@ Steps marked [unconfirmed] describe output this page inferred from apb's instruc
 |---|---|---|
 | 1. Setup | 15 min | 25 min |
 | 2. PRD | 10 min | 40 min |
-| 3. TDD, CI and hosting | 15 min | 60 min |
+| 3. TDD | 10 min | 30 min |
 | 4. Cards | 2 min | 5 min |
-| 5. One card: build, review, merge | 15 min | 50 min |
+| 5. The setup card: CI and hosting | 10 min | 35 min |
+| 6. One card: build, review, merge | 15 min | 50 min |
 | **Total** | **about an hour** | **about 3 hours** |
 
 [unconfirmed] The times are estimates. The first run of this page will replace them with measured ones.
@@ -112,7 +113,7 @@ Merge the PRD's PR. That is gate 1, the first of the three times you approve the
 
 You can't use GitHub's **Approve** button on these PRs: Claude opened them under your login, and GitHub doesn't let you approve your own PR. The merge is your approval.
 
-## Step 3: TDD, CI and hosting, `/apb:tdd`
+## Step 3: TDD, `/apb:tdd`
 
 The TDD (technical design document) says how the page is built and tested, and splits the work into PR-sized pieces. Type `/apb:tdd`.
 
@@ -123,30 +124,32 @@ What Claude does:
 - Splits the work into pieces, each with the pieces it needs merged first and what you'll look at on its PR. [unconfirmed] Expect two or three pieces, such as "the page with a random quote" and "the button".
 - Runs `/apb:review` on the TDD's PR.
 
-What you should see: the same short summary as in step 2, then "1 thing for you to do right now: say yes to PR #N, or what to change." If there are Decision threads, answer them as in step 2. Then answer `yes`. Claude marks the TDD approved and asks you to merge. Merge it: gate 2.
+What you should see: the same short summary as in step 2, then "1 thing for you to do right now: say yes to PR #N, or what to change." If there are Decision threads, answer them as in step 2. Then answer `yes`. Claude marks the TDD approved and asks you to merge. Merge it: gate 2. The TDD issue's card moves to Done.
 
-Then Claude sets up what the TDD chose, before any card is built:
-
-- **CI**: GitHub Actions runs the tests on every push. Claude opens a PR with `.github/workflows/ci.yml`, started from apb's template, and creates the `full-tests` label, which starts the full test run (every browser) once per PR just before it comes to you. Merge the CI PR when Claude asks.
-- **Hosting**: Claude turns on GitHub Pages for the repo, so every merge to `main` goes live at `https://<your login>.github.io/random-quote/`. [unconfirmed] Claude does it from the command line. If GitHub asks for a click instead, Claude names it, likely Settings → Pages → Source: GitHub Actions.
-- **The README**: Claude fills in its "Using it" section with the live address.
-- **A test of the whole path**: one tiny change, often that README change, goes through every step once: a PR, the automatic tests, the reviewer, your merge, and Claude checking that it went live. Merge it when Claude asks. Anything broken shows up now, on a one-line change, not on the first real card.
-
-[unconfirmed] Expect two or three PRs to merge in this step besides the TDD: the CI workflow, the Pages setup and the README change, some possibly in one PR.
+Claude sets up nothing in this step. The tests and the hosting the TDD chose are the first card, built in step 5, so no work happens off the board.
 
 GitHub Pages has no preview of each PR before it merges, so the TDD names a command to try for each piece instead of a preview link, for example opening the page from your own copy of the branch. If you don't know how, ask Claude in chat to open the branch's page for you. See [What a real project adds](#what-a-real-project-adds).
 
-What you should see when this step is done: the TDD issue's card in Done, a green check from GitHub Actions on `main`, and the live address opening. [unconfirmed] With no page built yet, the address may show a placeholder or GitHub's 404 page; that's fine.
-
 ## Step 4: Cards, `/apb:cards`
 
-Type `/apb:cards`. Claude turns each piece of the TDD into a GitHub issue, a card, and puts them in Todo on the board, in the order they'll be built, the first on top.
+Right after the TDD merges, type `/apb:cards`. [unconfirmed] Claude may run it on its own straight after the merge; then skip typing it. Claude turns the TDD into GitHub issues, cards, and puts them in Todo on the board, in the order they'll be built. The first card, on top, is "Setup: CI, deploys and the setup check": the tests and the hosting the TDD chose. Then comes one card per piece of the TDD.
 
-What you should see: one issue per piece, each labelled `build`, with its acceptance criteria copied from the PRD and TDD, a "Needs #N merged first" or "Needs nothing" line, and what you'll look at on its PR. No PR to merge in this step. [unconfirmed] Claude may offer to start the first build right away; that is step 5.
+What you should see: one issue per card, each labelled `build`, with its acceptance criteria copied from the PRD and TDD, a "Needs #N merged first" or "Needs nothing" line, and what you'll look at on its PR. Every card after the setup card needs it merged first. No PR to merge in this step. [unconfirmed] Claude may offer to start the first build right away; that is step 5.
 
-## Step 5: One card built, reviewed and merged, `/apb:build`
+## Step 5: The setup card, CI and hosting, `/apb:build`
 
-Type `/apb:build`, and add one sentence: `Build only the top card, then stop.` Without it, Claude goes on to the next card after each merge.
+Type `/apb:build`, and add one sentence: `Build only the top card, then stop.` Without it, Claude goes on to the next card after each merge. The top card is the setup card. Claude moves it to In progress and starts a builder, which opens a draft PR titled with the card at the end, such as "Setup: CI, deploys and the setup check (Card #7)". On that PR:
+
+- **CI**: GitHub Actions runs the tests on every push. The PR adds `.github/workflows/ci.yml`, started from apb's template, and Claude creates the `full-tests` label, which starts the full test run (every browser) once per PR just before it comes to you.
+- **Hosting**: Claude turns on GitHub Pages for the repo, so every merge to `main` goes live at `https://<your login>.github.io/random-quote/`. [unconfirmed] Claude does it from the command line. If GitHub asks for a click instead, Claude names it, likely Settings → Pages → Source: GitHub Actions.
+- **The README**: Claude fills in its "Using it" section with the live address.
+- **The setup check**: the card's own PR goes through every step once: the automatic tests, the reviewer, your merge, and Claude checking that it went live. Anything broken shows up now, on the setup card, not on the first real card.
+
+What you should see: "1 thing for you to do right now: merge PR #N." Merge it. The setup card moves to Done, there's a green check from GitHub Actions on `main`, and the live address opens. [unconfirmed] With no page built yet, the address may show a placeholder or GitHub's 404 page; that's fine.
+
+## Step 6: One card built, reviewed and merged, `/apb:build`
+
+Type `/apb:build` again, with the same sentence: `Build only the top card, then stop.` The top card is now the first piece of the page.
 
 What Claude does, and what you see on GitHub as it happens:
 
