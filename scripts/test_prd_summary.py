@@ -74,7 +74,7 @@ class Summary(unittest.TestCase):
         self.assertIn("recommended answer", body)
 
     def test_each_decision_links_where_it_lives(self):
-        # The stop hook bounces a decision asked without a GitHub link.
+        # A decision lives on the PR or the card; the hand-off links it.
         _, body = self.summary_step()
         self.assertIn("Each decision line links where it lives", body)
         self.assertIn("Decision thread", body)

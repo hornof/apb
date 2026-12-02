@@ -54,9 +54,8 @@ class Playbook(unittest.TestCase):
                       "Don't repeat it on later stops while everything is still clear"):
             self.assertIn(words, self.text, words)
 
-    def test_nothing_is_only_for_work_in_flight(self):
-        self.assertIn("\"Nothing for you to do right now\" means something is running or waiting on GitHub",
-                      self.text)
+    # "Nothing for you to do" while nothing runs: the Stop hook's behavior, tested in
+    # hooks/test_apb_stop_checks.py (NothingWithNothingRunning), not the playbook's words (#188).
 
     def test_etas_are_clock_times(self):
         # In "While Claude waits", next to the rule to run date; said there once, not again here.
@@ -156,9 +155,10 @@ class AskGoesLast(unittest.TestCase):
                 "skills/review/SKILL.md step 5": step5.group(1) if step5 else "",
                 "templates/CLAUDE-template.md": read("templates/CLAUDE-template.md")}
 
-    def test_the_rule_reads_the_same_everywhere(self):
-        for where, text in self.places().items():
-            self.assertIn(ASK_LAST, flat(text), where)
+    def test_the_playbook_states_the_rule(self):
+        # The playbook states it once; the hook's docstring and the skill may say it in their own words. What
+        # the hook accepts as the ask is tested in hooks/test_apb_stop.py (FinalAsk), not here (#188).
+        self.assertIn(ASK_LAST, flat(self.places()["docs/playbook.md"]))
 
     def test_no_place_puts_the_ask_first(self):
         for where, text in self.places().items():

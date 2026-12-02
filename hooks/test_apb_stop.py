@@ -164,9 +164,11 @@ class FinalAsk(unittest.TestCase):
         self.assertEqual(stop.final_ask("**All clear: the apb and project boards empty, no open PRs, as of "
                                         "9:05 AM**"), ("human", "all clear"))
         self.assertEqual(stop.final_ask("Done.\n" + ALL_CLEAR), ("human", "all clear"))  # the last line
-        for message in ["All clear.", "All clear: nothing open.",
-                        "All clear: both boards empty, no open PRs.",  # no time
-                        "All clear: both boards empty, as of 9:05 AM.",  # says nothing about PRs
+        # The words after "All clear:" are free (#188: "board empty except Done" was sent back).
+        for message in ["All clear: nothing open.", "All clear: both boards empty, no open PRs.",
+                        "All clear: tahoe-tracker board empty except Done, no open PRs, as of 08:45."]:
+            self.assertEqual(stop.final_ask(message), ("human", "all clear"), message)
+        for message in ["All clear.", "All clear:",
                         "all clear: both boards empty, no open PRs, as of 9:05 AM.",
                         "ALL CLEAR: both boards empty, no open PRs, as of 9:05 AM.",
                         ALL_CLEAR + "\nDone.",  # not the last line
@@ -174,10 +176,14 @@ class FinalAsk(unittest.TestCase):
                         ALL_CLEAR + "\n```\nx\n```"]:
             self.assertIsNone(stop.final_ask(message), message)
 
-    def test_nothing_takes_an_eta_as_a_clock_time(self):
-        for eta in ["7:10 PM", "7:10 PM.", "7:10pm", "7:10 p.m.", "19:10", "9:05 AM"]:
-            message = "Nothing for you to do right now. Waiting on the builder, ETA %s" % eta
+    def test_nothing_takes_any_eta_or_none(self):
+        # A clock time is what the watcher can wake on (#211), but any ETA, or none, says who holds the
+        # ball (#188: "ETA unknown" during GitHub's outage was sent back twice).
+        for eta in ["ETA 7:10 PM", "ETA 7:10 PM.", "ETA 7:10pm", "ETA 7:10 p.m.", "ETA 19:10", "ETA 9:05 AM",
+                    "ETA unknown", "ETA unknown, next check 09:26.", "about 5 minutes", "ETA soon"]:
+            message = "Nothing for you to do right now. Waiting on the builder, %s" % eta
             self.assertEqual(stop.final_ask(message), ("claude", None), message)
+        self.assertEqual(stop.final_ask("Nothing for you to do right now. Waiting on CI."), ("claude", None))
 
     def test_what_happened_and_the_status_lines_go_above(self):
         self.assertEqual(stop.final_ask("PR #44 (Card #41): in review.\n\n" + ONE), ("human", "merge PR #44"))
@@ -224,13 +230,10 @@ class FinalAsk(unittest.TestCase):
         for message in [None, "", "PR #37: nothing for you to decide, merge-ready.",
                         "Done. The builder finished.",
                         "Nothing for you to do right now.",  # no "Waiting on"
-                        "Nothing for you to do right now. Waiting on CI.",  # no time
+                        "Nothing for you to do.",  # #159
+                        "Nothing for you to do right now. Waiting on",
                         "1 things for you to do right now: merge PR #44.",
                         "1 things for you to do right now:\n1. Merge PR #44.",
-                        "Nothing for you to do right now. Waiting on CI, ETA soon.",
-                        "Nothing for you to do right now. Waiting on CI, about 5 minutes.",  # the old form
-                        "Nothing for you to do right now. Waiting on CI, ETA 5 minutes.",  # not a clock time
-                        "Nothing for you to do right now. Waiting on CI, ETA 7:10 PM. Then I start #5.",
                         "0 things for you to do right now:",
                         "1 thing for you to do right now:",
                         "NOTHING FOR YOU TO DO RIGHT NOW. Waiting on CI, ETA 7:10 PM.",
@@ -584,111 +587,15 @@ class CheckFirst(unittest.TestCase):
         self.assertNotIn("holder", last)
 
 
-class AsksDecision(unittest.TestCase):
-    """Whether a message asks the human for a decision. Mentioning a decision, quoting one or talking
-    about the check doesn't."""
-
-    def test_decisions(self):
-        for message in ["1 thing for you to do right now: decide the layout.",
-                        "1 thing for you to do right now: 1 decision on the PR.",
-                        "1 thing for you to do right now: make a Decision.",
-                        "1 thing for you to do right now: choose a host.",
-                        "1 thing for you to do right now: 1 decision on PR #72 (no rush).",
-                        "**1 thing for you to do right now: answer decision 3 on PR #69.**",
-                        "Still 1 thing for you to do right now: rule on the review of PR #45, including decision 7.",
-                        "Answer decision 3 on PR #69 when you can.", "Please answer [decision 8 on PR #71].",
-                        "2 decisions for you on PR #71.", "Two decisions for you on the card.",
-                        "Do you want to decide the layout now?", "Should we pick the grid or the list?",
-                        "Which do you want, the grid or the list?", "Which one would you prefer?",
-                        "**Your call** on the colors.", "It's your call.",
-                        "The layout:\n(a) a grid\n(b) a list",
-                        "The layout:\n- **(a)** a grid\n- **(b)** a list",
-                        "The layout:\na) a grid\nb) a list",
-                        # A "Nothing" line mid-message is not the ask: the question after it still asks.
-                        "Status:\nNothing for you to do right now. Waiting on CI, ETA 3:00 PM.\nWhich do you want: (a) squash or (b) merge?"]:
-            self.assertTrue(stop.asks_decision(message), message)
-
-    def test_not_decisions(self):
-        for message in [None, "", ONE, NOTHING, MANY, ALL_CLEAR, "Done. The builder finished.",
-                        "Nothing for you to do right now. Waiting on the reviewer to decide, ETA 7:10 PM.",
-                        "There will likely be one decision for you. Which do you want?\n"
-                        "Nothing for you to do right now. Waiting on the reviewer, ETA 7:10 PM.",
-                        "1 thing for you to do right now: pick up the build after lunch.",
-                        "1 thing for you to do right now: merge PR #72 (no decisions).",
-                        "Indecisive tests, rerun.", "No decisions on PR #72; merge it.", "0 decisions on PR #72.",
-                        "Zero decisions left, merge PR #72.", "No decisions for you.",
-                        # Mentioning a decision, quoting one, or talking about the check.
-                        "Decision 8 was presented the same way.",
-                        "(the automatic check again, triggered by the word 'decision')",
-                        "It fires if a line contains a word like \"decide\".",
-                        "In your question \"what do I need to decide on? Are we consistent?\" I saw two parts.",
-                        "> Which do you want?",
-                        "Choose a host.", "Pick a name for the site.", "Decide later.",
-                        "When you want to pick it up again, say so.",
-                        "The builder picked a layout.\n1. Decide the colors.",
-                        "Recommended: (b). Resolving the thread counts as (b).",
-                        "1. **The decision hand-off for PR #78.** It named only option (b)."]:
-            self.assertFalse(stop.asks_decision(message), message)
-
-
-class HasLink(unittest.TestCase):
-    def test_links(self):
-        for message in ["Decide here: https://github.com/hornof/apb/pull/44",
-                        "On the card (github.com/hornof/apb/issues/26).",
-                        "Decide.\n\n- https://github.com/o/r-2/issues/7#issuecomment-1"]:
-            self.assertTrue(stop.has_link(message), message)
-
-    def test_not_links(self):
-        for message in [None, "", "Decide on PR #44.", "Decide on #26.",
-                        "See https://github.com/hornof/apb/pulls", "See https://github.com/hornof/apb",
-                        "See https://github.com/hornof/apb/blob/main/README.md",
-                        "Decide.\n> https://github.com/hornof/apb/pull/44",  # a quoted line
-                        "Decide.\n  >  As the card says: github.com/hornof/apb/issues/26"]:
-            self.assertFalse(stop.has_link(message), message)
-
-
-class DecisionWithoutLink(unittest.TestCase):
-    """A decision asked in the message, or in a numbered item under "N things", needs its GitHub link."""
-    PR71 = "https://github.com/hornof/apb/pull/71"
-
-    def test_sent_back(self):
-        for message in [
-                "1 thing for you to do right now: decide the layout on PR #44.",
-                # The reviewer's example: a decision in an item, with no link at all.
-                "2 things for you to do right now:\n1. 2 decisions on PR #71.\n2. merge PR #72.",
-                # The link is in the message, but not on the item that asks the decision.
-                "2 things for you to do right now:\n1. 2 decisions on PR #71.\n2. merge %s." % self.PR71,
-                "2 things for you to do right now:\n1. 2 decisions on PR #71.\n2. merge PR #72.\n\n" + self.PR71,
-                "2 things for you to do right now:\n\n1. merge PR #72.\n2. **Your call** on the colors.",
-                "4 things for you to do right now:\n1. A.\n2. B.\n3. Pick a host.",  # a count that doesn't match
-                "2 things for you to do right now:\n1. merge PR #72.\n2. 1 decision on PR #71 (no rush).",
-                "Still 1 thing for you to do right now: rule on the review of PR #45, including decision 7.",
-                "The builder is done. Which do you want, the grid or the list?",
-                "The layout:\n(a) a grid\n(b) a list\n\n> https://github.com/hornof/apb/pull/44",
-                "Status:\nNothing for you to do right now. Waiting on CI, ETA 3:00 PM.\nWhich do you want: (a) squash or (b) merge?"]:
-            self.assertTrue(stop.decision_without_link(message), message)
-
-    def test_passes(self):
-        for message in [
-                None, "", ONE, NOTHING, MANY,
-                "1 thing for you to do right now: decide the layout on %s." % self.PR71,
-                "2 things for you to do right now:\n1. 2 decisions on PR #71: %s\n2. merge PR #72." % self.PR71,
-                "2 things for you to do right now:\n1. merge PR #72 (no decisions).\n2. merge PR #73.",
-                "2 things for you to do right now:\n1. Zero decisions on PR #72; merge it.\n2. 0 decisions on #73.",
-                # Below the list, a decision word is no longer an item.
-                "2 things for you to do right now:\n1. merge PR #72.\n2. merge PR #73.\n\nDecide later on the rest.",
-                "Progress: the builder picked a layout.\n1. Decide the colors.",  # no "N things" line
-                "1 thing for you to do right now: answer [decision 3 on PR #69](%s#discussion_r1)." % self.PR71,
-                "Which do you want? Both options are on %s." % self.PR71,
-                "Decision 8 was presented the same way.", "I'll leave PR #78. When you want to pick it up, say so."]:
-            self.assertFalse(stop.decision_without_link(message), message)
-
-
 with open(os.path.join(HERE, "test_apb_stop_cases.json"), encoding="utf-8") as f:
     # Messages the hook sent back on one evening, written when the ask came first (before #153), each
     # trimmed to its first line and the lines that set the check off. "sent_back_for" is what the old checks said; "still_caught" is what a person reading
     # the message says: only a real unchecked fact or a decision handed off without its link.
     REPLAYED = json.load(f)
+# #188 dropped the decision-link check, so what it caught that evening now passes. The cases file keeps
+# what was caught then; this is what is still caught now.
+for _case in REPLAYED:
+    _case["still_caught"] = [k for k in _case["still_caught"] if k != "decision-without-link"]
 
 
 class Replay(unittest.TestCase):
@@ -697,8 +604,7 @@ class Replay(unittest.TestCase):
     def test_the_evening_has_both_kinds(self):
         self.assertGreaterEqual(len(REPLAYED), 40)
         caught = [c for c in REPLAYED if c["still_caught"]]
-        self.assertEqual(sorted(k for c in caught for k in c["still_caught"]),
-                         ["decision-without-link", "github-fact"])
+        self.assertEqual(sorted(k for c in caught for k in c["still_caught"]), ["github-fact"])
         for c in REPLAYED:
             self.assertTrue(set(c["still_caught"]) <= set(c["sent_back_for"]), c["time"])
 
@@ -706,8 +612,6 @@ class Replay(unittest.TestCase):
         for c in REPLAYED:
             self.assertEqual(bool(stop.stated_facts(c["message"])), "github-fact" in c["still_caught"],
                              (c["time"], c["message"], stop.stated_facts(c["message"])))
-            self.assertEqual(stop.decision_without_link(c["message"]),
-                             "decision-without-link" in c["still_caught"], (c["time"], c["message"]))
 
     @staticmethod
     def prose_after_ask(message):
@@ -739,8 +643,7 @@ class Replay(unittest.TestCase):
                 self.assertNotIn("sent_back", read_events(project)[-1])
             last = read_events(project)[-1]
             self.assertEqual("unchecked" in last, "github-fact" in c["still_caught"], c["time"])
-            self.assertEqual("decision-without-link" in last, "decision-without-link" in c["still_caught"],
-                             c["time"])
+            self.assertNotIn("decision-without-link", last, c["time"])
         self.assertGreater(caught_by_121, 0)  # the ask written first, as on Nov 18, is caught now
         # #159: an ask line with words after its ETA, as on Nov 18 at 3:02 PM, is caught now too.
         self.assertGreater(caught_by_159, 0)
@@ -756,7 +659,7 @@ class Replay(unittest.TestCase):
         if not starts:
             return False
         head, rest = lines[starts[-1]], [l for l in lines[starts[-1] + 1:] if l]
-        if re.fullmatch(r"Nothing for you to do right now\. Waiting on .+, ETA \d{1,2}:\d{2}(\s*[AaPp]\.?[Mm]\.?)?\.?", head):
+        if re.fullmatch(r"Nothing for you to do right now\. Waiting on \S.*", head):
             return False
         if re.match(r"1 thing for you to do right now: .+", head):
             return False
@@ -764,79 +667,7 @@ class Replay(unittest.TestCase):
         if m and int(m.group(1)) >= 2:
             items = [l for l in rest if re.match(r"\d+[.)]\s", l)]
             return [int(re.match(r"\d+", l).group(0)) for l in items] != list(range(1, int(m.group(1)) + 1))
-        return not (re.fullmatch(r"All clear: .+ empty, no open PRs, as of .+", head) and not rest)
-
-
-class DecisionLink(unittest.TestCase):
-    """The hook run the way Claude Code runs it: a decision asked in a hand-off needs a GitHub link."""
-    NOTE = ("A decision was asked without a GitHub link. Put it on the PR or the card, then hand off "
-            "with the link.")
-
-    def setUp(self):
-        self.project = apb_project()
-        # The orchestrator looked something up, so the GitHub-fact check stays quiet.
-        write_events(self.project, [{"event": "UserPromptSubmit"},
-                                    {"event": "PostToolUse", "command": "gh pr view 44", "exit": 0}])
-
-    def test_a_decision_with_a_link_passes(self):
-        r = run(payload("1 thing for you to do right now: decide the layout on "
-                        "https://github.com/hornof/apb/pull/44."), self.project)
-        self.assertFalse(sent_back(r))
-        last = read_events(self.project)[-1]
-        self.assertNotIn("decision-without-link", last)
-        self.assertEqual(last["holder"], "human")
-
-    def test_a_decision_without_a_link_is_sent_back(self):
-        r = run(payload("1 thing for you to do right now: decide the layout on PR #44."), self.project)
-        self.assertEqual(r.returncode, 0)
-        out = json.loads(r.stdout)
-        self.assertNotIn("decision", out)  # a quiet note, not a block
-        note = out["hookSpecificOutput"]
-        self.assertEqual(note["hookEventName"], "Stop")
-        self.assertEqual(note["additionalContext"], self.NOTE)
-        last = read_events(self.project)[-1]
-        self.assertEqual((last["event"], last["sent_back"], last["decision-without-link"]), ("Stop", True, True))
-        self.assertNotIn("holder", last)
-
-    def test_no_decision_and_no_link_passes(self):
-        self.assertFalse(sent_back(run(payload(ONE), self.project)))
-        self.assertNotIn("decision-without-link", read_events(self.project)[-1])
-
-    def test_a_link_in_a_quoted_line_does_not_count(self):
-        r = run(payload("1 thing for you to do right now: decide the layout.\n\n"
-                        "> https://github.com/hornof/apb/pull/44"), self.project)
-        self.assertTrue(sent_back(r))
-        self.assertTrue(read_events(self.project)[-1]["decision-without-link"])
-
-    def test_a_decision_in_a_numbered_item_without_a_link_is_sent_back(self):
-        # The reviewer's example on PR #72.
-        r = run(payload("2 things for you to do right now:\n1. 2 decisions on PR #71.\n2. merge PR #72."),
-                self.project)
-        self.assertEqual(json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"], self.NOTE)
-        self.assertTrue(read_events(self.project)[-1]["decision-without-link"])
-
-    def test_a_decision_in_a_numbered_item_with_its_link_passes(self):
-        r = run(payload("2 things for you to do right now:\n1. 2 decisions on PR #71: "
-                        "https://github.com/hornof/apb/pull/71\n2. merge PR #72."), self.project)
-        self.assertFalse(sent_back(r))
-        self.assertEqual(read_events(self.project)[-1]["holder"], "human")
-
-    def test_never_sends_back_twice_in_a_row(self):
-        message = "1 thing for you to do right now: decide the layout."
-        self.assertTrue(sent_back(run(payload(message), self.project)))
-        self.assertFalse(sent_back(run(payload(message, stop_hook_active=True), self.project)))
-
-    def test_joins_the_other_notes_in_one_send_back(self):
-        project = apb_project()
-        write_events(project, FINISHED_AGENT[:-1])  # the work ran out, and no lookup this turn
-        r = run(payload("Your call on PR #44, which is open."), project)
-        context = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
-        self.assertTrue(context.startswith("Say who holds the ball"))
-        self.assertIn("You stated a GitHub fact without checking it this turn.", context)
-        self.assertTrue(context.endswith(self.NOTE))
-        last = read_events(project)[-1]
-        self.assertTrue(last["decision-without-link"])
-        self.assertEqual(last["unchecked"], ["PR #44"])
+        return not (re.fullmatch(r"All clear: .+", head) and not rest)
 
 
 APB = "hornof/apb"
@@ -2045,7 +1876,7 @@ class Properties(unittest.TestCase):
                     new_cases["after"] += after
                     new_cases["repeat"] += repeat
                     new_cases["malformed"] += malformed
-                    want_send_back = not hook_active and (no_line or (fact and not checked) or unlinked
+                    want_send_back = not hook_active and (no_line or (fact and not checked)  # no decision-link check (#188)
                                                           or after or repeat or malformed)
                     r = stop.handle(payload(message, stop_hook_active=hook_active, **extra), project, time.time(),
                                     no_github, no_github)

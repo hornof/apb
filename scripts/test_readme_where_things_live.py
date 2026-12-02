@@ -30,16 +30,6 @@ RULE_FOLDERS = ("templates", "skills", "agents", "hooks", "scripts")
 # The update skill names docs/MAP.md on purpose: it moves an existing project off it.
 MIGRATION = "skills/update/SKILL.md"
 
-# Two playbook lines sit in "Helping the human keep track", which PR #224 (card #188) rewrites at the
-# same time as this card, and the README's row for the map script sits next to a row #224 deletes.
-# Changing them here would make the two PRs conflict. They stay until both PRs have merged, then the
-# one merged second drops them; this list goes with them.
-WAITS_ON_224 = ("Mention a rebuilt map or page only when",
-                "or a run of `scripts/map-artifact.py` or `scripts/progress-page.py`",
-                "or `scripts/map-artifact.py` or `scripts/progress-page.py`, which read GitHub",
-                # PR #224 deletes the README row just above this one, so this row goes in the same way.
-                "| `scripts/map-artifact.py` | Builds the map artifact,")
-
 
 def read(rel):
     with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
@@ -108,7 +98,7 @@ class TheMapIsGone(unittest.TestCase):
             if rel == MIGRATION:
                 continue
             for n, line in enumerate(read(rel).splitlines(), 1):
-                if MAP_WORDS.search(line) and not any(w in line for w in WAITS_ON_224):
+                if MAP_WORDS.search(line):
                     found.append("%s:%d: %s" % (rel, n, MAP_WORDS.search(line).group(0)))
         self.assertEqual(found, [])
 

@@ -81,10 +81,9 @@ class Playbook(unittest.TestCase):
 
     def test_only_the_humans_reply_answers(self):
         rule = block(self.reviews, RULE)
-        for words in ("Only the human's own replies answer a Decision", "an advisor reply never does",
-                      "resolving the thread with no reply from the human still takes the recommendation",
-                      "scripts/decision-check.py"):
-            self.assertIn(words, rule, words)
+        # Whose reply answers a Decision is decision-check.py's behavior, tested in
+        # scripts/test_decision_check.py; the playbook only has to point there (#188).
+        self.assertIn("scripts/decision-check.py", rule)
 
     def test_decisions_are_in_plain_english(self):
         shape = block(self.reviews, "Every Decision is in plain English")
@@ -108,9 +107,6 @@ class Playbook(unittest.TestCase):
         self.assertTrue(any(l.startswith("- **The Stop hook's own cases,**") for l in self.playbook.splitlines()))
         self.assertNotIn(".- **The Stop hook's own cases", self.playbook)
 
-    def test_the_end_of_turn_check_lets_the_advisor_reply(self):
-        self.assertIn("reply-in-unanswered-decision: someone other than the human or the advisor replied",
-                      flat(self.playbook))
 
 
 class Reviewer(unittest.TestCase):

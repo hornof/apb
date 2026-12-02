@@ -205,10 +205,8 @@ class Playbook(unittest.TestCase):
 
     def test_the_behind_note_is_said_once_per_plugin_version(self):
         # Decision 12 b (review of #199): said once per plugin version; a missing line every time.
-        version_item = flat([l for l in self.text.splitlines() if l.strip().startswith("5. **Version:**")][0])
-        for text in (self.rule, version_item):
-            self.assertIn("once per plugin version", text)
-            self.assertIn("every time", text)
+        # When the note is said is hooks/apb-selfcheck.py's behavior, tested in hooks/test_apb_selfcheck.py
+        # (test_behind_is_said_once_per_plugin_version_then_quiet); only the update skill is read here (#188).
         skill = flat(read(UPDATE_SKILL))
         self.assertNotIn("keeps saying", skill)
         self.assertIn("once per plugin version", skill)
