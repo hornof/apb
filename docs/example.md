@@ -1,6 +1,6 @@
 # The start-to-finish example
 
-Build a one-page website with apb, from an empty folder to a live page: a page that shows a random quote from a short list, with a button for another. You run every apb step once, `/apb:setup`, `/apb:prd`, `/apb:tdd`, `/apb:cards` and `/apb:build`, and merge one card. The site is hosted on GitHub Pages, in a new public repo of your own. GitHub Pages is free for a public repo, so the example costs nothing beyond your Claude subscription.
+Build a one-page website with apb, from an empty folder to a live page: a page that shows a random quote from a short list, with a button for another. You run each of apb's five commands once (`/apb:setup`, `/apb:prd`, `/apb:tdd`, `/apb:cards` and `/apb:build`) and merge one card. The site is hosted on GitHub Pages, in a new public repo of your own. GitHub Pages is free for a public repo, so the example costs nothing beyond your Claude subscription.
 
 It takes about an hour of your time, spread over about 3 hours elapsed: most of the elapsed time is Claude writing, building and reviewing while you do something else. On a Mac, Claude sends a desktop alert each time it's your turn.
 
@@ -26,9 +26,9 @@ Steps marked [unconfirmed] describe output this page inferred from apb's instruc
 ## Before you start
 
 - apb installed, as in the [README](../README.md#install).
-- Claude Code on a Claude subscription. The desktop app or the terminal both work; where they differ, this page says so.
+- Claude Code on a Claude subscription. Either the desktop app or the terminal works; where they differ, this page says so.
 - A GitHub account, with `git` and `gh` installed. Setup checks both and walks you through logging `gh` in.
-- Node.js. [unconfirmed] The TDD for a web page picks tests that run on Node (the README's defaults are Vitest and Playwright), and Claude installs those itself, but not Node.
+- Node.js. [unconfirmed] The TDD for a web page picks tests that run on Node (the README's defaults are Vitest and Playwright), and Claude installs those itself, but not Node. Install the LTS version from nodejs.org before you start.
 - Claude in Chrome, if you have it. Setup uses it for one click on the board's settings; without it, Claude gives you the clicks instead.
 
 ## Step 1: Setup, `/apb:setup`
@@ -46,7 +46,7 @@ What Claude asks, and what to answer:
 | Will anyone else work on the project? | No. |
 | Whether to add `"defaultMode": "auto"` to your `~/.claude/settings.json` (only if it isn't there) | Yes. Auto mode is what keeps Claude from asking before every command. |
 | Desktop app only: pick **Auto** in the mode picker for this folder | Do it once. |
-| Whether to protect `main`, so every change needs a pull request | Yes. [unconfirmed] If GitHub asks how many approvals a PR needs, leave it at 0: Claude's PRs are under your login here, and GitHub doesn't let you approve your own PR. |
+| Whether to protect `main`, so every change needs a pull request | Yes. [unconfirmed] Tell Claude to require 0 approvals: Claude's PRs are under your login here, and GitHub doesn't let you approve your own PR. |
 | Whether to give Claude its own GitHub account | **No.** This is the step the example skips. If you have used apb before, Claude may first offer to reuse an earlier project's account: answer no to that as well, and no when it then recommends a new one. |
 
 What Claude does on its own along the way:
@@ -68,14 +68,14 @@ What you should see when setup is done:
 - Setup's last message links the coordination issue, says which GitHub account (yours) switched on "Item closed", and lists any manual step left on the board, or says there was none.
 - On GitHub: the repo with the Setup PR merged, two open issues ("PRD input" and "Coordination"), and the board with the PRD input card In progress.
 
-[unconfirmed] When you open a new Claude Code session in this folder from now on, its first message starts with a startup check, one line per check. The "GitHub account" line shows ❌, saying `gh` posts as your own account. That's expected in this example, since you said no to Claude's account: tell Claude to carry on.
+[unconfirmed] When you open a new Claude Code session in this folder from now on, its first message starts with a startup check, one line per check. The "GitHub account" line shows ❌, saying `gh` posts as your own account. That's expected in this example, since you said no to Claude's account: tell Claude to carry on. Until you run `/apb:prd`, the Board line may also show ❌ for the PRD input card. That's expected too.
 
 ## Step 2: PRD, `/apb:prd`
 
 The PRD (product requirements document) says what to build and how to check it. First give Claude your answers. Open the "PRD input" issue on GitHub and post a comment with these answers, changing anything you like:
 
 ```text
-What should it do? Show one quote, picked at random from a list of about 20 kept in the repo, with its author. A "Another quote" button shows a different one, never the same quote twice in a row.
+What should it do? Show one quote, picked at random from a list of about 20 kept in the repo, with its author. An "Another quote" button shows a different one, never the same quote twice in a row.
 Who is it for? Me, and anyone I send the link to.
 What similar products do you like? None in particular.
 Must-have: a random quote on load; the button; readable on a 375 px phone screen. Nice-to-have: dark colors when the device is in dark mode.
@@ -118,7 +118,7 @@ The TDD (technical design document) says how the page is built and tested, and s
 What Claude does:
 
 - Opens a "TDD" issue, In progress on the board.
-- Writes `docs/TDD.md`. [unconfirmed] For this page expect a plain HTML, CSS and JavaScript page with no server; GitHub Pages as the host, since the PRD names it; unit tests for the quote picker, including random-input tests that check it never repeats a quote; browser tests in Chromium, Firefox and WebKit; and a test plan with one test per PRD requirement.
+- Writes `docs/TDD.md`. [unconfirmed] For this page expect a plain HTML, CSS and JavaScript page with no server; GitHub Pages as the host, since the PRD names it; unit tests for the quote picker, including random-input tests that check it never shows the same quote twice in a row; browser tests in Chromium, Firefox and WebKit; and a test plan with one test per PRD requirement.
 - Splits the work into pieces, each with the pieces it needs merged first and what you'll look at on its PR. [unconfirmed] Expect two or three pieces, such as "the page with a random quote" and "the button".
 - Runs `/apb:review` on the TDD's PR.
 
@@ -133,7 +133,7 @@ Then Claude sets up what the TDD chose, before any card is built:
 
 [unconfirmed] Expect two or three PRs to merge in this step besides the TDD: the CI workflow, the Pages setup and the README change, some possibly in one PR.
 
-GitHub Pages has no preview of each PR before it merges, so the TDD names a command to try for each piece instead of a preview link, for example opening the page from your own copy of the branch. See [What a real project adds](#what-a-real-project-adds).
+GitHub Pages has no preview of each PR before it merges, so the TDD names a command to try for each piece instead of a preview link, for example opening the page from your own copy of the branch. If you don't know how, ask Claude in chat to open the branch's page for you. See [What a real project adds](#what-a-real-project-adds).
 
 What you should see when this step is done: the TDD issue's card in Done, a green check from GitHub Actions on `main`, and the live address opening. [unconfirmed] With no page built yet, the address may show a placeholder or GitHub's 404 page; that's fine.
 
@@ -158,7 +158,7 @@ What Claude does, and what you see on GitHub as it happens:
 
 What you should see: "1 thing for you to do right now: merge PR #N." Or, if the reviewer raised Decisions, a line with a link to each thread; answer them as in step 2 first.
 
-Before you merge, do the check in the PR's "What to look at" section. [unconfirmed] It is a command rather than a preview link, since GitHub Pages has no previews, for example: open the page from the branch, check a quote and its author show, and press "Another quote" ten times without seeing the same quote twice in a row.
+Before you merge, do the check in the PR's "What to look at" section. [unconfirmed] It is a command rather than a preview link, since GitHub Pages has no previews, for example: open the page from the branch, check a quote and its author show, and press "Another quote" ten times without seeing the same quote twice in a row. If you don't know how, ask Claude in chat to open the branch's page for you.
 
 Merge the PR: gate 3. Then Claude:
 
