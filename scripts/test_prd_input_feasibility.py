@@ -2,7 +2,7 @@
 python3 -m unittest discover -s scripts -t scripts -p test_prd_input_feasibility.py
 
 The human often knows up front that something may not be possible, or depends on another site or
-service cooperating. apb-setup step 1b asks it in the PRD input issue, and apb-prd step 3 starts
+service cooperating. Step 1b of the setup skill asks it in the PRD input issue, and prd step 3 starts
 section 11 (Technical uncertainties) from the answer.
 """
 import os
@@ -10,8 +10,8 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SETUP = "skills/apb-setup/SKILL.md"
-PRD_SKILL = "skills/apb-prd/SKILL.md"
+SETUP = "skills/setup/SKILL.md"
+PRD_SKILL = "skills/prd/SKILL.md"
 QUESTION = ("Anything you're not sure is technically possible, "
             "or that depends on another site or service cooperating?")
 
@@ -26,7 +26,7 @@ def flat(text):
 
 
 def input_questions():
-    """The questions apb-setup step 1b lists for the PRD input issue, in order."""
+    """The questions setup step 1b lists for the PRD input issue, in order."""
     text = read(SETUP)
     start = text.index("1b. PRD input issue:")
     end = text.index("\n\n", start)

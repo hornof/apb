@@ -3,7 +3,7 @@ python3 -m unittest discover -s scripts -t scripts
 
 The guide helps people do their own product management: whether a new idea belongs in the current
 work, where it goes if not (the Inbox), grooming, ranking (the Backlog column), and choosing what to
-build next (a round). The playbook, the README and apb-board point to it.
+build next (a round). The playbook, the README and the cards skill point to it.
 
 #194 (agreed on #25, 2026-12-01) replaced the `backlog` label and the pinned ranking issue with:
 - the Inbox: open issues that aren't on the board;
@@ -85,7 +85,7 @@ class TheGuide(unittest.TestCase):
         # Review of #201, Fix 4: only `build` is kept off an Inbox issue; labels such as from-tahoe-tracker stay.
         self.assertIn("not on the board, and without the `build` label", self.parts["The Inbox"])
         self.assertNotIn("no label", flat(self.text))
-        board = flat(read("skills/apb-board/SKILL.md"))
+        board = flat(read("skills/cards/SKILL.md"))
         self.assertIn("not on the board, and without the `build` label", board)
         self.assertNotIn("no label", board)
 
@@ -108,7 +108,7 @@ class TheGuide(unittest.TestCase):
             self.assertRegex(cmd, r"--body(-file)? ", cmd)
 
     def test_card_times_is_named_as_the_plugin_script(self):
-        # It lives in the apb plugin, not the project: named the way the playbook and apb-build name it.
+        # It lives in the apb plugin, not the project: named the way the playbook and the build skill name it.
         self.assertIn("`python3 <apb plugin folder>/scripts/card-times.py --collect`", self.text)
         self.assertNotIn("`scripts/card-times.py", self.text)
 
@@ -129,7 +129,7 @@ class TheGuide(unittest.TestCase):
     def test_one_time_for_grooming_everywhere(self):
         # Decision 9 on #201 = a: grooming starts when the round's last card is In review, not once the round is
         # Done, so nothing may say it waits for the round to end.
-        for rel in (GUIDE, "docs/playbook.md", "skills/apb-board/SKILL.md"):
+        for rel in (GUIDE, "docs/playbook.md", "skills/cards/SKILL.md"):
             text = flat(read(rel))
             self.assertNotIn("between rounds", text, rel)
             self.assertIsNone(re.search(r"[Gg]room\w*[^.]*after[^.]*Done", text), rel)
@@ -222,8 +222,8 @@ class TheGuide(unittest.TestCase):
         self.assertIn("Backlog, Todo, In progress, In review and Done", body)
         self.assertIn("No Status", body)
         self.assertIn("Auto-add", body)
-        # The columns it names are the board's real columns, as apb-board and board-view.py set them up.
-        self.assertIn(" / ".join(COLUMNS), read("skills/apb-board/SKILL.md"))
+        # The columns it names are the board's real columns, as the cards skill and board-view.py set them up.
+        self.assertIn(" / ".join(COLUMNS), read("skills/cards/SKILL.md"))
         self.assertIn('COLUMNS = [("Backlog", ', read("scripts/board-view.py"))
 
     def test_an_issue_carries_build_only_once_chosen(self):
@@ -232,7 +232,7 @@ class TheGuide(unittest.TestCase):
         self.assertIn("An issue in the Inbox or the Backlog never carries `build`", text)
 
     def test_one_name_for_the_label(self):
-        for rel in (GUIDE, "docs/playbook.md", "README.md", "skills/apb-board/SKILL.md"):
+        for rel in (GUIDE, "docs/playbook.md", "README.md", "skills/cards/SKILL.md"):
             self.assertNotIn("future work", read(rel).lower(), rel)
 
     def test_collect_is_a_real_option_of_card_times(self):
@@ -294,7 +294,7 @@ class OtherDocsPointToIt(unittest.TestCase):
         self.assertNotIn("label:backlog", rows)
 
     def test_apb_board_points_to_the_guide_and_makes_no_label(self):
-        board = read("skills/apb-board/SKILL.md")
+        board = read("skills/cards/SKILL.md")
         self.assertNotIn("gh label create backlog", board)
         self.assertIn("`%s`" % GUIDE, board)
 

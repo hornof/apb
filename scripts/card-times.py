@@ -30,7 +30,7 @@ It works the times out from .apb/events.jsonl and GitHub, never by hand:
 - messages: the human's messages between the first hand-off and that last action that aren't "go", a
   decision letter, "resolved" or "merged": prompts in the orchestrator's session (hooks/apb-events.py
   marks each one routine or not, without keeping its text) and the human's comments on the PR. A
-  comment is Claude's when it comes from Claude's own GitHub account (apb-setup step 5), signed or not,
+  comment is Claude's when it comes from Claude's own GitHub account (setup step 5), signed or not,
   or when it is signed "— Claude (<role>)", as in older comments, the advisor's, and projects without
   the account. comment-author.py holds the rule and says where Claude's login comes from;
   --claude-login gives it directly. Prompts logged

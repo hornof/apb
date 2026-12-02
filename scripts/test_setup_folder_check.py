@@ -1,4 +1,4 @@
-"""Tests for apb-setup's folder check (step 0). Run from the repo root:
+"""Tests for the setup skill's folder check (step 0). Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts -p test_setup_folder_check.py
 
 The project's `.claude/settings.json` (deny list) and `.claude/settings.local.json` (Claude's
@@ -13,9 +13,9 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SETUP = "skills/apb-setup/SKILL.md"
+SETUP = "skills/setup/SKILL.md"
 INSTRUCTION = ("open a new Code session with the folder set to `<project folder>` "
-               "and run `/apb:apb-setup` there")
+               "and run `/apb:setup` there")
 
 
 def read(rel):
@@ -66,7 +66,7 @@ class WrongFolderStops(unittest.TestCase):
         self.assertIn(INSTRUCTION, steps()["0"])
 
     def test_instruction_is_one_line_in_the_source(self):
-        line = next(l for l in read(SETUP).splitlines() if "run `/apb:apb-setup` there" in l)
+        line = next(l for l in read(SETUP).splitlines() if "run `/apb:setup` there" in l)
         self.assertIn("open a new Code session", line)
 
     def test_says_stop_and_do_nothing_else(self):

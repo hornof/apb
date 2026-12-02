@@ -8,7 +8,7 @@ apb project (one with docs/MAP.md) or in the apb repo itself (see hooks/apb_fold
 The refusal tells Claude to ask the same question in its message, in the hand-off format: the message
 ends with "1 thing for you to do right now: ...", so the human answers in their own words.
 
-During /apb:apb-setup the cards are wanted (the public/private question). Setup marks itself:
+During /apb:setup the cards are wanted (the public/private question). Setup marks itself:
 
     python3 <apb plugin folder>/hooks/apb-popups.py setup-start   (step 0, after the folder check)
     python3 <apb plugin folder>/hooks/apb-popups.py setup-done    (step 7, before the hand-off)
@@ -37,7 +37,7 @@ UNCLAIMED_MAX = 2 * 3600  # seconds an unclaimed marker stays good
 HAND_OFF = ('Ask the same question in your message instead, in the hand-off format: end the message with '
             '"1 thing for you to do right now: <the question>", or "N things for you to do right now:" and a '
             'numbered list. The ask is the last thing in the message. The human answers in their own words. A decision still goes on GitHub, with its '
-            'link in the message. Pop-ups are only for /apb:apb-setup.')
+            'link in the message. Pop-ups are only for /apb:setup.')
 
 
 def refusal(tool):
@@ -83,7 +83,7 @@ def write_marker(project, data):
 
 
 def setup_running(project, session, now=None):
-    """True when this session is running /apb:apb-setup. Claims a fresh unclaimed marker for the session."""
+    """True when this session is running /apb:setup. Claims a fresh unclaimed marker for the session."""
     now = time.time() if now is None else now
     try:
         with open(os.path.join(project, MARKER), encoding="utf-8") as f:

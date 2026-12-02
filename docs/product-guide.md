@@ -92,7 +92,7 @@ A round runs from the human picking cards into Todo until those cards are Done. 
 3. Check its size. A small idea is one build card. A medium one is split into cards, one PR each. A large one starts its own PRD, then a TDD, with their gates (see the playbook's "The steps").
 4. If it changes the approved PRD or TDD, the human approves that change first.
 5. The orchestrator proposes the round to the human in one line with a recommended answer, and waits for the yes.
-6. Move each chosen card into Todo, each in its place in build order: `gh project item-edit` sets its column, `updateProjectV2ItemPosition` puts it in its place (see "Grooming"), and `gh issue edit N --add-label build` labels it. Add the acceptance criteria, and the Needs and "Can be built at the same time as" lines, as `skills/apb-board/SKILL.md` describes for every build card.
+6. Move each chosen card into Todo, each in its place in build order: `gh project item-edit` sets its column, `updateProjectV2ItemPosition` puts it in its place (see "Grooming"), and `gh issue edit N --add-label build` labels it. Add the acceptance criteria, and the Needs and "Can be built at the same time as" lines, as `skills/cards/SKILL.md` describes for every build card.
 
 Mid-round adds are the human's call. A card the human adds in the middle of a round goes straight to Todo, labeled `build`, without waiting in the Backlog.
 

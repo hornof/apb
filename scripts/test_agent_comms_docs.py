@@ -117,7 +117,7 @@ class OtherDocsPointToIt(unittest.TestCase):
     def test_every_quoted_mention_uses_the_exact_name(self):
         # One name per thing: any quoted "How the orchestrator ... talk" is the section's own name.
         for rel in ("README.md", "docs/playbook.md", "templates/CLAUDE-template.md", "agents/builder.md",
-                    "agents/reviewer.md", "skills/apb-build/SKILL.md"):
+                    "agents/reviewer.md", "skills/build/SKILL.md"):
             for quoted in re.findall(r'"(How the orchestrator[^"]*)"', read(rel)):
                 self.assertEqual(quoted, SECTION, rel)
 

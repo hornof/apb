@@ -2,7 +2,7 @@
 python3 -m unittest discover -s scripts -t scripts
 
 A PRD can be approved while a technical question that decides the design is still open. The PRD
-template gets a "Technical uncertainties" section; apb-prd runs a spike (a time-boxed investigation
+template gets a "Technical uncertainties" section; the prd skill runs a spike (a time-boxed investigation
 whose output is an answer, not product code) for each one before the review; the reviewer checks
 for the section and for one spike file per uncertainty.
 """
@@ -12,8 +12,8 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE = "templates/PRD-template.md"
-PRD_SKILL = "skills/apb-prd/SKILL.md"
-REVIEW_SKILL = "skills/apb-review/SKILL.md"
+PRD_SKILL = "skills/prd/SKILL.md"
+REVIEW_SKILL = "skills/review/SKILL.md"
 REVIEWER = "agents/reviewer.md"
 CHANGED = (TEMPLATE, PRD_SKILL, REVIEW_SKILL, REVIEWER, "agents/builder.md", "docs/collaborator-guide.md")
 
@@ -33,7 +33,7 @@ def template_sections():
 
 
 def prd_steps():
-    """The numbered steps of apb-prd, each with its sub-bullets, as {number: flat text}."""
+    """The numbered steps of the prd skill, each with its sub-bullets, as {number: flat text}."""
     text = read(PRD_SKILL)
     parts = re.split(r"^(\d+)\. ", text, flags=re.M)
     return [(int(parts[i]), flat(parts[i + 1])) for i in range(1, len(parts), 2)]
@@ -62,7 +62,7 @@ class Template(unittest.TestCase):
         self.assertRegex(body, r"[Ww]rite .None.|.None. is (a )?valid")
 
     def test_uncertainty_section_allows_the_accepted_risk_exception(self):
-        # The same exception apb-prd step 3 and the reviewer allow: the human accepts the risk instead.
+        # The same exception prd step 3 and the reviewer allow: the human accepts the risk instead.
         body = flat(re.search(r"^## \d+\. Technical uncertainties\n(.*?)(?=^## )", read(TEMPLATE),
                               re.S | re.M).group(1))
         self.assertIn("accepts the risk", body)
@@ -85,7 +85,7 @@ class PrdSkill(unittest.TestCase):
         steps = dict(prd_steps())
         self.assertIn("Fill in every section", steps[n - 1])
         self.assertIn("mockups", steps[n + 1].lower())
-        review = [k for k, body in steps.items() if "Run `apb-review`" in body]
+        review = [k for k, body in steps.items() if "Run `/apb:review`" in body]
         self.assertEqual(len(review), 1)
         self.assertLess(n, review[0])
 
@@ -113,11 +113,11 @@ class PrdSkill(unittest.TestCase):
         # A spike brief sends the builder no tests, no PR and no LOG.md line: builder.md has to say so,
         # or the brief clashes with "a brief never changes that".
         text = flat(read("agents/builder.md"))
-        self.assertIn("On a spike (apb-prd step 3): no tests, no PR and no `LOG.md` line.", text)
+        self.assertIn("On a spike (prd step 3): no tests, no PR and no `LOG.md` line.", text)
         self.assertIn("`docs/spikes/<name>.md`", text)
         self.assertIn("name it in your report", text)
         n, _ = self.spike_step()
-        self.assertEqual(n, 3, "builder.md names apb-prd step 3")
+        self.assertEqual(n, 3, "builder.md names prd step 3")
 
     def test_prd_cites_the_spike_in_decisions_so_far(self):
         _, body = self.spike_step()

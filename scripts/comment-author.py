@@ -1,7 +1,7 @@
 """Tells Claude's GitHub comments from the human's. decision-check.py and card-times.py load it.
 
 A comment is Claude's when:
-- its author is Claude's own GitHub account (apb-setup step 5), signed or not; or
+- its author is Claude's own GitHub account (setup step 5), signed or not; or
 - it is signed "— Claude (<role>)" outside quoted lines. That covers comments posted before the
   account existed, projects without the account, where Claude uses the human's login, and the
   advisor, which posts through its own connection as the human, with its signature.

@@ -1,4 +1,4 @@
-"""Tests for the kanban view in apb-setup's board step. Run from the repo root:
+"""Tests for the kanban view in the setup skill's board step. Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts -p test_setup_board_view.py
 
 Done when (issue #93): a fresh setup ends with the board showing a "kanban" board view grouped by
@@ -7,9 +7,9 @@ hand-off names what, if anything, still needs a manual step. The script's behavi
 test_board_view.py; these check that setup runs it, as the human, and carries its result through.
 
 Done when (issue #194): a new board gets the five columns, Backlog / Todo / In progress / In review /
-Done, and an existing project that runs apb-update after #194 ends up with the Backlog column. A change to
-a board isn't a file, so it reaches a project only as a setup step: apb-update shows the project the diff
-of skills/apb-setup/SKILL.md (scripts/apb-update.py's PROJECT_FILE), and step 4 of the apb-update skill
+Done, and an existing project that runs the update skill after #194 ends up with the Backlog column. A change to
+a board isn't a file, so it reaches a project only as a setup step: the update skill shows the project the diff
+of skills/setup/SKILL.md (scripts/apb-update.py's PROJECT_FILE), and step 4 of the update skill
 does a new setup step that applies to a project already set up. Step 3 says to run board-view.py again,
 which adds Backlog in place (test_board_view.py's ExistingBoard).
 """
@@ -19,7 +19,7 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SETUP = "skills/apb-setup/SKILL.md"
+SETUP = "skills/setup/SKILL.md"
 
 
 def read(rel):
@@ -77,33 +77,33 @@ class BoardStepRunsTheScript(unittest.TestCase):
 
 
 class ExistingProjectsGetBacklog(unittest.TestCase):
-    """#194: an existing project that runs apb-update after this card ends up with the Backlog column."""
+    """#194: an existing project that runs the update skill after this card ends up with the Backlog column."""
 
     def test_step_3_tells_an_existing_project_to_run_it_again(self):
         body = steps()["3"]
-        self.assertRegex(body, r"[Aa] project set up before the Backlog column[^.]*apb-update")
+        self.assertRegex(body, r"[Aa] project set up before the Backlog column[^.]*the update skill")
         self.assertRegex(body, r"runs? `?board-view\.py`? again[^.]*adds Backlog")
         self.assertIn("every card stays in its column", body)
 
     def test_apb_update_shows_the_setup_skills_diff(self):
-        # The oracle is the script apb-update runs, not its docs.
+        # The oracle is the script the update skill runs, not its docs.
         spec = importlib.util.spec_from_file_location("apb_update", os.path.join(ROOT, "scripts", "apb-update.py"))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         self.assertTrue(mod.PROJECT_FILE.fullmatch(SETUP))
 
     def test_apb_update_does_a_new_setup_step_on_a_project_already_set_up(self):
-        text = flat(read("skills/apb-update/SKILL.md"))
-        self.assertIn("A change to `skills/apb-setup/SKILL.md` is a setup step", text)
+        text = flat(read("skills/update/SKILL.md"))
+        self.assertIn("A change to `skills/setup/SKILL.md` is a setup step", text)
         self.assertRegex(text, r"[Dd]o the new part if it applies to a project already set up[^.]*board")
 
     def test_a_project_with_no_version_line_runs_it_too(self):
         # Review of #201, Fix 1: with no diff to read, the project still takes the setup steps, board-view.py
         # among them. tahoe-tracker and sketch-gallery take this path.
-        text = flat(read("skills/apb-update/SKILL.md"))
+        text = flat(read("skills/update/SKILL.md"))
         bullet = text[text.index("A project with no `apb version:` line"):]
         bullet = bullet[:bullet.index("5. ")]
-        self.assertIn("`skills/apb-setup/SKILL.md`", bullet)
+        self.assertIn("`skills/setup/SKILL.md`", bullet)
         self.assertIn("run `board-view.py` again", bullet)
 
 

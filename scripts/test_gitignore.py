@@ -22,7 +22,7 @@ MUST_IGNORE = [
     "scripts/__pycache__/test_gitignore.cpython-312.pyc",
     "hooks/__pycache__/apb-stop.cpython-312.pyc",
     ".DS_Store",
-    "skills/apb-build/.DS_Store",
+    "skills/build/.DS_Store",
 ]
 
 # Files that must stay committable, including ones that do not exist yet but sit next to an

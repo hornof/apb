@@ -21,7 +21,7 @@ background, and when it exits with code 2, what it printed on stderr wakes the m
   With no coordination line, the project watcher runs without an issue.
   The project watcher also follows the cards in .apb/follow.json (`apb-watch.py --follow N`, #165), so
   the orchestrator never runs a second watcher of its own, and one PR event wakes it once.
-- Only the orchestrator's session (#123). Build and review sessions run in linked git worktrees (apb-build
+- Only the orchestrator's session (#123). Build and review sessions run in linked git worktrees (the build skill
   gives each builder its own; Claude Code's own isolation makes them under .claude/worktrees/), while
   the orchestrator works in the repo's main checkout. So a session whose folder is a linked worktree
   (git's git dir differs from its common dir) starts nothing. That is git's own record, not a folder
@@ -59,7 +59,7 @@ background, and when it exits with code 2, what it printed on stderr wakes the m
 - The hook passes no --poll, so its watchers read GitHub at the watcher's own pace: every 2 minutes
   while the repo is active, every 15 minutes once it has been quiet for an hour (scripts/apb-watch.py).
 - Lifetime: an idle session's watchers live for BUDGET, 23 hours, on purpose. Quiet, a watcher costs a
-  few points an hour, and an unattended run (apb-loop) has no human messages for hours but still needs
+  few points an hour, and an unattended run (the autobuild skill) has no human messages for hours but still needs
   waking on a merge. `apb-watch.py --list` shows each running watcher and its age.
 - When a watcher fails, it is not started again for --backoff seconds, and the failure wakes no one.
   The other watcher goes on.

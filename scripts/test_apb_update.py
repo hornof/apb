@@ -6,7 +6,7 @@ CLAUDE.md); a project-side update step pulls in what changed since that version,
 The script is that step's lookup. It reads the project's line and the installed plugin's version, finds
 each version's commit on apb's main (the version bump commits, "Plugin 0.3.79 (#179)"), and prints:
 - the apb PRs merged in between, one line each, with a link;
-- each project file apb changed in between (templates/, and the setup steps in skills/apb-setup/SKILL.md),
+- each project file apb changed in between (templates/, and the setup steps in skills/setup/SKILL.md),
   with its diff;
 - a last line, the verdict: nothing to take, or how many project files changed.
 A project with no line gets a verdict that says to compare the templates directly and add the line.
@@ -84,11 +84,11 @@ def history(n, start=60, rng=None, project_every=3):
         number = 100 + i
         if i % project_every == 0:
             files = [rng.choice(["templates/ci-template.yml", "templates/CLAUDE-template.md",
-                                 "skills/apb-setup/SKILL.md", "skills/apb-tdd/SKILL.md",
+                                 "skills/setup/SKILL.md", "skills/tdd/SKILL.md",
                                  "templates/gitignore-template"])]
         else:
             files = [rng.choice(["hooks/apb-stop.py", "docs/playbook.md", "agents/builder.md",
-                                 "skills/apb-build/SKILL.md", "README.md"])]
+                                 "skills/build/SKILL.md", "README.md"])]
         prs[v] = (number, files)
         bumps.append({"sha": sha(v), "commit": {"message": "Plugin %s (#%d)" % (v, number)}})
     bumps.reverse()
@@ -117,7 +117,7 @@ def oracle(prs, frm, to):
         if [int(x) for x in frm.split(".")] < parts <= [int(x) for x in to.split(".")]:
             numbers.append(number)
             for p in touched:
-                if p.startswith("templates/") or p in ("skills/apb-setup/SKILL.md", "skills/apb-tdd/SKILL.md"):
+                if p.startswith("templates/") or p in ("skills/setup/SKILL.md", "skills/tdd/SKILL.md"):
                     paths.add(p)
     return sorted(numbers), sorted(paths)
 
@@ -252,7 +252,7 @@ class Report(Clean):
         last = out.strip().splitlines()[-1]
         self.assertTrue(last.startswith("Verdict:"), last)
         self.assertIn("%d project file" % len(paths), last)
-        self.assertIn("apb-update", last)
+        self.assertIn("the update skill", last)
 
     def test_random_ranges_match_the_oracle(self):
         rng = random.Random(18602)
@@ -306,16 +306,16 @@ class Report(Clean):
 
     def test_no_line_also_does_the_setup_steps_for_a_project_already_set_up(self):
         # Review of #201, Fix 1: a project with no line (tahoe-tracker, sketch-gallery) takes this path,
-        # and a board change such as #194's Backlog column lives in apb-setup, not in templates/.
+        # and a board change such as #194's Backlog column lives in the setup skill, not in templates/.
         r = run(project(line=None), fake_gh([]), "0.3.79")
         verdict = r.stdout.strip().splitlines()[-1]
-        self.assertIn("skills/apb-setup/SKILL.md", verdict)
+        self.assertIn("skills/setup/SKILL.md", verdict)
         self.assertIn("board-view.py", verdict)
 
     def test_a_version_missing_from_main_also_does_the_setup_steps(self):
         bumps, prs = history(6)
         r = run(project("- apb version: 0.2.9"), fake_gh(routes_for(bumps, prs, "0.2.9", "0.3.65")), "0.3.65")
-        self.assertIn("skills/apb-setup/SKILL.md", r.stdout)
+        self.assertIn("skills/setup/SKILL.md", r.stdout)
         self.assertIn("board-view.py", r.stdout)
 
     def test_no_line_names_the_version_to_record(self):
@@ -375,13 +375,13 @@ class ProjectFiles(unittest.TestCase):
     """Which apb files a project holds a copy of or went through as a setup step (review of #199, Fix 5)."""
 
     def test_the_setup_skills_and_templates_count(self):
-        for path in ["templates/ci-template.yml", "templates/CLAUDE-template.md", "skills/apb-setup/SKILL.md",
-                     "skills/apb-tdd/SKILL.md"]:
+        for path in ["templates/ci-template.yml", "templates/CLAUDE-template.md", "skills/setup/SKILL.md",
+                     "skills/tdd/SKILL.md"]:
             self.assertTrue(update.PROJECT_FILE.fullmatch(path), path)
 
     def test_plugin_files_do_not(self):
-        for path in ["hooks/apb-stop.py", "skills/apb-build/SKILL.md", "docs/playbook.md", "agents/builder.md",
-                     "README.md", "skills/apb-tdd/notes.md", "xtemplates/a"]:
+        for path in ["hooks/apb-stop.py", "skills/build/SKILL.md", "docs/playbook.md", "agents/builder.md",
+                     "README.md", "skills/tdd/notes.md", "xtemplates/a"]:
             self.assertFalse(update.PROJECT_FILE.fullmatch(path), path)
 
 

@@ -7,7 +7,7 @@ then lists each implementation with where it runs and its known limits. On #132 
 in a local worktree for about 15 minutes with nothing on GitHub, so every watcher came back quiet.
 The fix is a policy, not a listed limit: a builder pushes its branch and opens a draft PR as soon
 as it starts, and marks it ready for review when the build is done. agents/builder.md, the
-apb-build skill and the playbook all say the same.
+build skill and the playbook all say the same.
 """
 import os
 import re
@@ -124,7 +124,7 @@ class TestDraftPrRule(unittest.TestCase):
             self.assertNotIn("whenever a PR opens", flat(read(rel)), rel)
 
     def test_apb_build_moves_the_card_when_the_pr_is_ready(self):
-        text = flat(read("skills/apb-build/SKILL.md"))
+        text = flat(read("skills/build/SKILL.md"))
         self.assertIn("draft PR", text)
         self.assertIn("When the builder marks the PR ready for review, move the card", text)
         self.assertIn("Before the builder marks the PR ready for review", text)

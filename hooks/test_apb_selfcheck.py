@@ -942,21 +942,22 @@ class ProjectVersion(unittest.TestCase):
         w = self.world("- apb version: 0.3.51")
         ok, text = lines_of(w.context())["Version"]
         self.assertTrue(ok, text)
-        for part in ["0.3.51", "0.3.60", "apb-update.py", "apb-update"]:
+        for part in ["0.3.51", "0.3.60", "apb-update.py", "/apb:update"]:
             self.assertIn(part, text)
 
     def test_current_or_newer_says_nothing_about_it(self):
         for line in ["- apb version: 0.3.60", "- **apb version:** `0.3.61`"]:
             ok, text = lines_of(self.world(line).context())["Version"]
             self.assertTrue(ok, text)
-            self.assertNotIn("apb-update", text, line)
+            self.assertNotRegex(text, r"/apb:update|update skill", line)
+            self.assertNotIn("apb-update.py", text, line)
             self.assertNotIn("took apb", text, line)
 
     def test_no_line_says_to_add_it(self):
         ok, text = lines_of(self.world(None).context())["Version"]
         self.assertTrue(ok, text)
         self.assertIn("no `apb version:` line", text)
-        self.assertIn("apb-update", text)
+        self.assertIn("/apb:update", text)
 
     def test_random_versions_say_behind_exactly_when_the_plugin_is_newer(self):
         rng = random.Random(186)

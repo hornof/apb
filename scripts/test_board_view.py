@@ -2,7 +2,7 @@
 python3 -m unittest discover -s scripts -t scripts -p test_board_view.py
 
 Done when (issue #93):
-- a fresh `/apb:apb-setup` run ends with the board showing a "kanban" board view grouped by Status,
+- a fresh `/apb:setup` run ends with the board showing a "kanban" board view grouped by Status,
   with no manual step;
 - it works for user-owned boards with the human's `gh` login;
 - the hand-off names what (if anything) still needs a manual step.
@@ -17,7 +17,7 @@ GitHub makes today.
 
 Done when (issue #194): a new board gets the five columns, and an existing project's board, made with
 the four columns before #194, gets Backlog added on the left by running the script again, with every
-card left in its column (apb-update brings that step to the project through apb-setup step 3).
+card left in its column (the update skill brings that step to the project through setup step 3).
 """
 import copy
 import importlib.util
@@ -239,7 +239,7 @@ class FreshBoard(unittest.TestCase):
 
 class ExistingBoard(unittest.TestCase):
     """A project's board from before #194: the four columns and the kanban view. Running the script again
-    (apb-setup step 3, which apb-update brings to the project) adds Backlog on the left."""
+    (setup step 3, which the update skill brings to the project) adds Backlog on the left."""
 
     def setUp(self):
         self.fake = FakeGitHub(options=OLD_OPTIONS, views=OLD_VIEWS)
