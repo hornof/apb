@@ -302,7 +302,7 @@ Every project keeps a public record of how it was built:
 The apb plugin keeps a log of what every Claude session and agent does in the project: `.apb/events.jsonl`, one JSON line per event. Git ignores the folder.
 
 - **Where the hooks act.** Every hook acts in an apb project (its `CLAUDE.md` has the `# Repo rules (apb)` heading) and in the apb repo itself, and nowhere else, except the brief check, which refuses a brief that says how to post the work in every folder. `hooks/apb_folder.py` holds the rule, tested in `hooks/test_apb_folder.py`.
-- **What it holds:** a line for each prompt, agent start and stop, shell command (with its exit status, not its output), checklist item, turn end and notification, and for each watcher start and exit. A line never holds a prompt's text or a whole brief. `hooks/apb-events.py` writes most lines and `hooks/apb-stop.py` the turn ends, including why a turn was sent back; their docstrings name the fields, and `hooks/test_apb_events.py` and `hooks/test_apb_stop.py` test them.
+- **What it holds:** a line for each prompt, agent start and stop, shell command (with its exit status, not its output), checklist item, turn end and notification, and for each watcher start and exit. A line never holds a prompt's text or a whole brief. `hooks/apb-events.py` writes most lines and `hooks/apb-stop.py` the turn ends, including why a turn was sent back. The two files name each field, and `hooks/test_apb_events.py` and `hooks/test_apb_stop.py` test them.
 - **Who reads it:** the orchestrator, to see what agents are doing and time each step (the file's times beat agents' own estimates), and the watcher, the progress page and `scripts/card-times.py`.
 
 ## Prototype or commercial grade
