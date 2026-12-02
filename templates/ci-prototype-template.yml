@@ -1,0 +1,82 @@
+# CI for a prototype apb project (playbook, "Prototype or commercial grade"), written for Playwright browser
+# tests on Node. The setup card (cards step 1) copies it to .github/workflows/ci.yml when CLAUDE.md's level line
+# says prototype, and changes the commands and the project name to the TDD's own. A commercial-grade project,
+# or one with no level line, starts from ci-template.yml instead.
+#
+# What runs:
+# - The unit tests, every time.
+# - The whole browser suite in one browser at one width, on every push to a PR and every push to main.
+#   With one browser and one width, the quick set and the full set are the same, so the `full-tests`
+#   label starts nothing here.
+# - A change to docs only (LOG.md, README.md, CLAUDE.md, docs/) skips the browser tests.
+# - No mutation, speed, size, accessibility or smoke test job: those are commercial-grade add-ons, added
+#   only if the human asks.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The one Playwright project in playwright.config: one browser at one width.
+  ONE_PROJECT: --project=chromium-375
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: diff
+        name: Does this change more than docs?
+        env:
+          # A PR is checked out as a merge commit, whose first parent is the base branch.
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        run: |
+          if git diff --name-only "$BASE" HEAD | grep -qvE '^(LOG\.md|README\.md|CLAUDE\.md|docs/.*)$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  unit:
+    needs: [changes]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  browsers:
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Whole suite, one browser, one width
+        run: npx playwright test $ONE_PROJECT

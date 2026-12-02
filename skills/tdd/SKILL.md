@@ -2,14 +2,14 @@
 name: tdd
 description: Turn an approved PRD into a technical design doc (TDD) — architecture, test plan, PR-sized work pieces. Use only after PRD gate 1 is approved.
 ---
-Input: the approved PRD. Output: `docs/TDD.md` from `templates/TDD-template.md`.
+Input: the approved PRD. Output: `docs/TDD.md` from the template the project's level picks, below.
 
-The project's `level:` line in CLAUDE.md sets how much the TDD holds (playbook, "Prototype or commercial grade"). A prototype's TDD is one page, and its test plan is one browser at one width with plain unit tests. Commercial grade, and a project with no level line, gets the full-length TDD, and its test plan covers every check in the playbook's add-on list.
+The project's `level:` line in CLAUDE.md sets how much the TDD holds (playbook, "Prototype or commercial grade"). A prototype's TDD is one page, from `templates/TDD-prototype-template.md`, and its test plan is one browser at one width with plain unit tests. At prototype level, the test plan and the work pieces leave out the commercial-grade add-ons, such as the rollback trial, the live smoke test, the Lighthouse speed check, the size limit, accessibility and contrast checks, mutation testing and property-based tests, unless the human asks for one. Commercial grade, and a project with no level line, gets the full-length TDD, from `templates/TDD-template.md`, and its test plan covers every check in the playbook's add-on list.
 
 Before step 1: open an issue called "TDD" and add it to the project's board in In progress. Move the card to the top of In progress (see build step 1). The TDD's PR description says "Closes #N" for the TDD issue, so the merge at gate 2 moves it to Done.
 
 1. Design the system with `docs/system-design-guide.md`. Choose the simplest stack that meets the PRD. Name the real hosting, CI and the store for each kind of data. Don't default to local files or in-memory data: hosts often wipe both on every deploy.
-2. Test plan maps 1:1 to the PRD's acceptance criteria. Mark the tests that depend on screen width. Those run at every width; the rest run at one width. Every child process the code or tests start has a time limit (for example `timeout` on `spawnSync`, `execSync` or `subprocess.run`), so one stuck child can't stall a whole run.
+2. Test plan maps 1:1 to the PRD's acceptance criteria. Mark the tests that depend on screen width. Those run at every width; the rest run at one width. A prototype has one width, so it marks none. Every child process the code or tests start has a time limit (for example `timeout` on `spawnSync`, `execSync` or `subprocess.run`), so one stuck child can't stall a whole run.
 3. Break work into PR-sized pieces (each shippable alone, ordered by dependency). Leave out the CI and hosting setup: the cards skill adds it as the setup card, which every piece needs merged first.
    - For each piece, name the pieces that must be merged before it starts.
    - Say which pieces can be built at the same time. They must touch different code.

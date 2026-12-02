@@ -2,7 +2,9 @@
 name: prd
 description: Turn a stakeholder's PRD input into a PRD with checkable requirements, mockups and supporting docs. Use when starting a new project or feature set.
 ---
-Input: the PRD input issue. Output: one PR with `docs/PRD.md` (from `templates/PRD-template.md`), mockups, a findings file in `docs/spikes/` for each technical uncertainty, and any supporting docs in `docs/`.
+Input: the PRD input issue. Output: one PR with `docs/PRD.md` (from the template the project's level picks, below), mockups, a findings file in `docs/spikes/` for each technical uncertainty, and any supporting docs in `docs/`.
+
+Read the project's `level:` line in CLAUDE.md first (playbook, "Prototype or commercial grade"). At prototype level, start from `templates/PRD-prototype-template.md`, the one-page form, and write no requirement for a commercial-grade add-on, such as the rollback trial, a live smoke test, the Lighthouse speed check, a size limit, or accessibility and contrast checks, unless the human asks for one. Commercial grade, and a project with no level line, gets the full-length PRD, from `templates/PRD-template.md`, with every section in full.
 
 Before step 1: open an issue called "PRD" and add it to the project's board in In progress. Move the card to the top of In progress (see build step 1). Close the PRD input issue; the board moves it to Done. The PRD's PR description says "Closes #N" for the PRD issue, so the merge at gate 1 moves it to Done.
 
