@@ -173,7 +173,7 @@ From here on every card is tested three times before you merge it, by three diff
 | Who | When | What |
 |---|---|---|
 | The builder | while it builds the card | Writes the tests from the card first, then the code, and runs the tests for its own change. |
-| GitHub | on every push, and once per PR | Runs the quick set on every push and the full set once per PR. At prototype level both are one browser at one width. |
+| GitHub | on every push | Runs the tests on every push. A bigger project runs a quick set on every push and the full set once per PR; at prototype level the two are the same, one browser at one width, so every push runs them all. |
 | The reviewer | when the PR is ready | Checks GitHub's run, tries the points the builder couldn't test, and reads the code against the PRD and TDD. |
 | You | before you merge | The one check in the PR's "What to look at" section, a minute or two. |
 
@@ -181,7 +181,7 @@ From here on every card is tested three times before you merge it, by three diff
 
 Type `/apb:build`. Claude builds the cards in Todo one after another, top first, and stops at each merge for you; you don't type `/apb:build` again. The top card is the setup card. Claude moves it to In progress and starts a builder, which opens a draft PR titled with the card at the end, such as "Setup: CI, deploys and the setup check (Card #7)". On that PR:
 
-- **CI**: GitHub Actions runs the tests on every push. The PR adds `.github/workflows/ci.yml`, started from apb's prototype template. Claude also creates the `full-tests` label, which starts the full run once per PR; at prototype level the full run is the same as the quick one.
+- **CI**: GitHub Actions runs the tests on every push. The PR adds `.github/workflows/ci.yml`, started from apb's prototype template. Claude also creates the `full-tests` label. At prototype level it starts nothing, since every push already runs every test.
 - **Hosting**: Claude turns on GitHub Pages for the repo, so every merge to `main` goes live at `https://<your login>.github.io/random-quote/`. [unconfirmed] Claude does it from the command line. If GitHub asks for a click instead, Claude names it, likely Settings → Pages → Source: GitHub Actions.
 - **The README**: Claude puts the live address on its "Live site" line and fills in its "Using it" section.
 - **The setup check**: the card's own PR goes through every step once: the automatic tests, the reviewer, your merge, and Claude checking that it went live. Anything broken shows up now, on the setup card, not on card 1.
