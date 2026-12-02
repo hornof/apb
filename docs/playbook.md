@@ -366,7 +366,6 @@ Every project is built to one of two levels. Both are one process: every phase, 
   - accessibility and contrast checks
   - the live smoke test: an automated test, run by CI against the live site after each deploy to main (random-quote's `npm run smoke`). Claude's own check of the live product after every merge (step 6) stays at both levels.
   - the rollback trial, one rollback tried before launch
-  - the README setup check: following the README's setup steps from a clean checkout
   - a full-length PRD and TDD
 
 Setup asks the level once, at setup step 1, as a multiple-choice question; prototype is the default. It writes the answer into the project's `CLAUDE.md` as `- level: prototype` or `- level: commercial`. Every later step reads that line. A project with no level line is commercial grade, so existing projects, set up before levels, don't change. Only the human changes the level later, by asking; Claude then edits the line in a PR.

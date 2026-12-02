@@ -31,7 +31,6 @@ ADD_ONS = {
     "contrast checks": [r"contrast"],
     "the live smoke test": [r"live smoke test"],
     "the rollback trial": [r"rollback trial"],
-    "the README setup check": [r"README setup check"],
     "full-length PRD and TDD": [r"full-length PRD and TDD"],
 }
 # The card's prototype base.
