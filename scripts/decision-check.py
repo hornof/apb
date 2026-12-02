@@ -54,7 +54,7 @@ def plain(text):
 # ---------------------------------------------------------------- the shape
 
 OPTION = re.compile(r"^\s*(?:[-+]\s+)?\(?([A-Za-z])[).:]\s+\S")
-LABEL = re.compile(r"^\s*(?:\d+[.)]\s*)?(?:Decision\s*\d*\s*:\s*)?", re.I)
+LABEL = re.compile(r"^\s*(?:\d+[.)]\s*)?(?:Decision\s*\d*\s*[:.]\s*)?", re.I)  # "Decision 10:" or "Decision 10." (#188)
 SENTENCE_END = re.compile(r"[.!?](?=\s)")
 ABBREVIATIONS = re.compile(r"\b(?:e\.g|i\.e|etc|vs)\.", re.I)
 
@@ -66,7 +66,8 @@ def options(body):
 
 
 def has_question(body):
-    """True if a line ends with "?" and holds one sentence, after its item number and "Decision:"."""
+    """True if a line ends with "?" and holds one sentence, after its item number and its label
+    ("Decision N:" or "Decision N.")."""
     for line in plain(body).splitlines():
         line = line.strip()
         if line.endswith("?"):

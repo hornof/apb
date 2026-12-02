@@ -303,7 +303,7 @@ class Stop(Clean):
                 notes.append(sent_back(run(STOP, stop(answer, background_tasks=[]), d)))
             self.assertIsNone(notes[0], prompt)
             self.assertIsNotNone(notes[1], prompt)
-            self.assertTrue(notes[1].startswith("Your ask line isn't in one of the forms"), notes[1])
+            self.assertTrue(notes[1].startswith("Your ask line doesn't say who holds the ball"), notes[1])
 
     def test_while_something_runs_only_a_bare_ask_line_is_sent_back(self):
         # An agent still running means the work hasn't run out: a turn may end without an ask line.
@@ -326,7 +326,7 @@ class Stop(Clean):
                 r = run(STOP, payloads[1], d)
                 note = sent_back(r)
                 self.assertIsNotNone(note, (message, via_events))
-                self.assertTrue(note.startswith("Your ask line isn't in one of the forms"), note)
+                self.assertTrue(note.startswith("Your ask line doesn't say who holds the ball"), note)
                 self.assertTrue(events(d)[-1].get("malformed-ask"), (message, via_events))
 
     def test_lets_a_full_first_line_through(self):

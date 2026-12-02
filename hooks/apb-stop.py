@@ -35,13 +35,6 @@ file yet (a fresh clone of the apb repo) it reads no events and lets the stop th
   from its file (a Departure line, which hooks/apb-brief.py writes) and no DepartureResolved line came
   after it, the hook sends the message back, on a retry too, with a note that quotes the report and
   says how to resolve it. After MAX_DEPARTURE_SEND_BACKS in one turn it lets the stop through.
-- On any stop, if the message asks the human for a decision (a "1 thing" or "N things" line that names
-  one, "answer decision N", "N decisions for you", "which do you want", "your call", a question that
-  names one, or lettered options) and has no link to a GitHub PR or issue outside a quoted line, the
-  hook sends the message back once, with a note that starts "A decision was asked without a GitHub
-  link." A line that only mentions or quotes a decision asks nothing. Under an "N things" line,
-  each numbered item that names a decision needs the link on its own line. Every decision lives on
-  GitHub; the hand-off only points at it.
 - On any stop whose ask block hands something to the human, the hook looks up what the "1 thing" line,
   or each numbered item under "N things", asks the human to act on: each decision thread it links
   (…/pull/N#discussion_rM), and, when the line says "merge", each PR it links, or else each "PR #N" it
@@ -54,11 +47,12 @@ file yet (a fresh clone of the apb repo) it reads no events and lets the stop th
   written since the last stop that handed them something, and this message hands them the same thing
   (the same words, or the same PRs and cards; All clear again), it sends it back once, to end with one
   word instead ("repeated-ask").
-- An ask line not in its form (#159), on any stop but a retry, whether or not work is running: if the
-  message's last ask-shaped line (ASK_LINE) is followed only by what may belong to it, but the message
-  doesn't end with an ask block (a bare "Nothing for you to do.", "1 thing for you to do:" without
-  "right now", an "N things" line with the wrong count), it sends the message back once, quoting the
-  line and the four forms ("malformed-ask"). When the work ran out, the "Say who holds the ball" note
+- An ask line that doesn't say who holds the ball (#159), on any stop but a retry, whether or not work is
+  running: if the message's last ask-shaped line (ASK_LINE) is followed only by what may belong to it,
+  but the message doesn't end with an ask block (a bare "Nothing for you to do." with no Waiting on, "1
+  thing for you to do:" without "right now", an "N things" line with the wrong count), it sends the
+  message back once, quoting the line and the four forms ("malformed-ask"). The words after "Waiting on"
+  and "All clear:" are free: an ETA that isn't a clock time ("ETA unknown") or none at all is fine (#188). When the work ran out, the "Say who holds the ball" note
   says it instead, and prose after the line gets the one-ask note instead. With no events file yet, it
   lets the stop through, like the rest of the hook.
 - Nothing running (#121): if the message ends "Nothing for you to do right now. Waiting on …" while
@@ -66,11 +60,10 @@ file yet (a fresh clone of the apb repo) it reads no events and lets the stop th
   checks, CI, a build session, …), it sends it back once: the ball is the human's ("nothing-running").
 - The end-of-turn check (#121): when the turn hands something over (ends with an ask block) or started
   an agent, in the main checkout of a project on GitHub, it runs scripts/consistency-check.py within
-  CHECK_BUDGET seconds and sends the message back once with each problem ("consistency"). On a GitHub
-  error, it lets the stop through, logs "consistency-error" and tells the human (systemMessage) that the
-  check couldn't run. CASES lists this hook's own cases and their incidents. Besides what the hand-off
-  names, the check is told each PR the message says is merged ("PR #44 merged", noticed_merges), so a
-  merge the turn notices gets its loose follow-ups checked too (#173).
+  CHECK_BUDGET seconds and sends the message back once with each problem ("consistency"). It is told
+  which PRs the hand-off asks the human to merge. On a GitHub error, it lets the stop through, logs
+  "consistency-error" and tells the human (systemMessage) that the check couldn't run. CASES lists this
+  hook's own cases and their incidents.
 - The already-done check's gh lookups share one time budget (PR_BUDGET seconds, at most PR_TIME_LIMIT for
   one call) and look each PR up once. Whatever can't be looked up in time is let through.
 - It appends a Stop line to the events file, with who holds the ball when the message's ask block
@@ -78,8 +71,8 @@ file yet (a fresh clone of the apb repo) it reads no events and lets the stop th
   finds each PR a hand-off names. When Claude holds the ball, it logs the "Nothing for you to do right
   now. Waiting on …, ETA …" line ("waiting"), so the watcher wakes the orchestrator at the ETA if
   nothing else has (#211). When the message is sent back, it logs the
-  unchecked facts ("unchecked"), "decision-without-link" and what was already done ("already-done") when
-  those were why it sent the message back.
+  unchecked facts ("unchecked") and what was already done ("already-done") when those were why it sent
+  the message back.
 - If the human holds the ball, other than after "All clear", it starts a reminder in the background: if the human has done
   nothing after REMIND_AFTER seconds (no prompt of their own), one desktop alert. Only on a Mac. The
   human's own prompt or a new ask block ends the wait. A watcher's wake or an agent's message (logged
@@ -143,7 +136,7 @@ REFS = re.compile(r"(?<![\w/])#(\d+)\b|/(?:pull|issues)/(\d+)\b")
 
 # The four forms of the ask line, as the playbook gives them.
 FORMS = ("- Nothing for you to do right now. Waiting on <what>, ETA <time>. (A clock time, such as "
-         "7:10 PM; run date first.)\n"
+         "7:10 PM, when you have one; run date first.)\n"
          "- 1 thing for you to do right now: <the thing>.\n"
          "- N things for you to do right now: followed by a numbered list of exactly N things.\n"
          "- All clear: <boards> empty, no open PRs, as of <time>. (Once, when nothing is open on any "
@@ -152,8 +145,8 @@ REASON = ("Say who holds the ball. Your work just ran out, so end the message wi
           "lines, with nothing after it but its numbered list and any link or fenced block that belongs "
           "to it. What happened and the status lines go above it (playbook, \"Helping the human keep "
           "track\"):\n" + FORMS)
-MALFORMED = ("Your ask line isn't in one of the forms: \"%s\". Whether or not work is still running, end the "
-             "message with one of these lines, word for word up to its placeholders, with nothing after it but "
+MALFORMED = ("Your ask line doesn't say who holds the ball: \"%s\". Whether or not work is still running, "
+             "end the message with one of these lines, with nothing after it but "
              "its numbered list and any link or fenced block that belongs to it (playbook, \"Helping the "
              "human keep track\"):\n" + FORMS)
 
@@ -189,34 +182,11 @@ PLAN = re.compile(r"(?i:\b(?:after|once|when|if|until|before)\b[^,;]*)")
 MAX_FACTS = 5  # facts named in the note and the log
 # Quoted words: in quotation marks or backticks, or in single quotes that aren't an apostrophe.
 QUOTE = re.compile(r"\"[^\"\n]*\"|“[^”\n]*”|`[^`\n]*`|(?<!\w)'[^'\n]*'(?!\w)")
+QUOTED = re.compile(r"\s*>")  # a quoted line
 # A command that looks GitHub up: gh, git, or apb's map or progress-page script, which call gh
 # themselves. First in the command, or after a separator or a timeout.
 LOOKUP = re.compile(r"(?:^|[;&|(])\s*(?:timeout\s+\S+\s+)?"
                     r"(?:gh|git|(?:(?:\S*/)?python3?\s+)?(?:\S*/)?(?:map-artifact|progress-page)\.py)(?:\s|$)")
-
-NO_LINK = ("A decision was asked without a GitHub link. Put it on the PR or the card, then hand off "
-           "with the link.")
-# A line that names a decision. It asks one when it is the human's thing to do: the "1 thing" or
-# "N things" line, or an item under "N things".
-DECIDE = re.compile(r"(?i:\b(?:decide|decisions?|your call|choose|pick(?!\s+(?:\w+\s+)?up\b))\b)")
-# "No decisions", "0 decisions", "zero decisions": says there is nothing to decide.
-NO_DECISION = re.compile(r"(?i:\b(?:no|0|zero)\s+decisions?\b)")
-THINGS_LINE = re.compile(r"(?i:\b(?:1 thing|\d+ things) for you to do right now\b)")
-# Words that ask the human for a decision on any line.
-ASK = re.compile("|".join([
-    r"\banswer\s+\[?decisions?\s+\d+",  # answer decision 3, answer [decision 3 on PR #69](...)
-    r"\b(?:\d+|a|one|two|three|four|five)\s+decisions?\s+for\s+you\b",  # 2 decisions for you
-    r"\bwhich(?:\s+\w+)?\s+(?:do|would|will)\s+you\s+(?:want|prefer|like|pick|choose)\b",  # which do you want
-    r"\byour\s+call\b",
-]), re.I)
-# A question that names a decision: "decide …?", "should we pick the grid?"
-QUESTION = re.compile(r"[^.!?]*\?")
-ASK_WORD = re.compile(r"(?i:\b(?:decide|decisions?|choose|pick(?!\s+(?:\w+\s+)?up\b))\b)")
-# An option in a lettered list, for the human to pick from: "(a) …", "a) …", "- **(b)** …".
-OPTION = re.compile(r"[-*+\s]*\(?([a-z])\)\s*\S")
-# A link to a PR or an issue, on a line that isn't quoted.
-LINK = re.compile(r"github\.com/[\w.-]+/[\w.-]+/(?:pull|issues)/\d+")
-QUOTED = re.compile(r"\s*>")
 
 PR_TIME_LIMIT = 4  # seconds for one gh call
 PR_BUDGET = 6  # seconds for the already-done check's PR and thread lookups together; the Stop
@@ -235,12 +205,12 @@ THREADS_QUERY = ("query($owner: String!, $name: String!, $number: Int!) { reposi
                  "{ pullRequest(number: $number) { reviewThreads(first: 100) { nodes { isResolved "
                  "comments(first: 100) { nodes { databaseId } } } } } } }")
 
-# The ETA is a clock time: 7:10 PM, 7:10pm, 7:10 p.m. or 19:10.
-NOTHING = re.compile(r"Nothing for you to do right now\. Waiting on .+, ETA \d{1,2}:\d{2}"
-                     r"(?:\s*[AaPp]\.?[Mm]\.?)?\.?$")
+# Claude holds the ball, waiting on something it names. The ETA is a clock time when there is one (the
+# watcher wakes the orchestrator at it, #211), but "ETA unknown" or none at all says who holds the ball too.
+NOTHING = re.compile(r"Nothing for you to do right now\. Waiting on \S.*$")
 ONE = re.compile(r"1 thing for you to do right now: (.+?)\.?$")
 MANY = re.compile(r"(\d+) things for you to do right now:$")
-ALL_CLEAR = re.compile(r"All clear: .+ empty, no open PRs, as of .+")
+ALL_CLEAR = re.compile(r"All clear: .+")
 CLEAR = "all clear"  # the todo an All clear line logs; it starts no reminder
 ITEM = re.compile(r"(\d+)[.)]\s+\S")
 # What may follow the ask line and still belong to it: a line that is only links (a bare URL, <URL> or
@@ -326,69 +296,6 @@ def unquoted(message):
     if not isinstance(message, str):
         return []
     return [QUOTE.sub(" ", l) for l in message.splitlines() if not QUOTED.match(l)]
-
-
-def asks_decision(message):
-    """True if the message asks the human for a decision: a "1 thing" or "N things" line that names
-    one, words that ask for one ("answer decision 3", "2 decisions for you", "which do you want",
-    "your call"), a question that names one ("decide …?"), or a list of lettered options. A line that
-    only mentions a decision, quotes one or talks about the check asks nothing, and a message whose ask
-    is "Nothing for you to do right now" (the ask block it ends with, see ask_block) asks nothing."""
-    lines = [clean(l) for l in unquoted(message)]
-    lines = [NO_DECISION.sub(" ", l) for l in lines if l]
-    block = ask_block(message)
-    if not lines or (block and block["holder"] == "claude"):
-        return False
-    letters = set()
-    for line in lines:
-        if THINGS_LINE.search(line) and DECIDE.search(line):
-            return True
-        if ASK.search(line) or any(ASK_WORD.search(q) for q in QUESTION.findall(line)):
-            return True
-        option = OPTION.match(re.sub(r"[*_]", "", line))
-        if option:
-            letters.add(option.group(1))
-    return {"a", "b"} <= letters
-
-
-def decides(line):
-    """True if the line names a decision, outside quoted words. "No decisions" names none."""
-    return bool(DECIDE.search(NO_DECISION.sub(" ", QUOTE.sub(" ", line))))
-
-
-def has_link(message):
-    """True if the message links a GitHub PR or issue on a line that isn't quoted."""
-    if not isinstance(message, str):
-        return False
-    return any(LINK.search(l) for l in message.splitlines() if not QUOTED.match(l))
-
-
-def items(message):
-    """The numbered lines under the message's last "N things for you to do right now:" line, else [].
-    It reads them whatever follows the list, so a decision in an item needs its link even in a message
-    that the ask check sends back."""
-    if not isinstance(message, str):
-        return []
-    lines = [clean(l) for l in message.splitlines()]
-    heads = [k for k, l in enumerate(lines) if MANY.match(l)]
-    if not heads:
-        return []
-    found = []
-    for line in lines[heads[-1] + 1:]:
-        if not line and not found:
-            continue
-        if not ITEM.match(line):
-            break
-        found.append(line)
-    return found
-
-
-def decision_without_link(message):
-    """True if a decision is asked with no GitHub link: in the message, with no link anywhere
-    outside a quoted line, or in a numbered item under "N things", with no link on that item's line."""
-    if asks_decision(message) and not has_link(message):
-        return True
-    return any(decides(item) and not LINK.search(item) for item in items(message))
 
 
 def view_pr(repo, number, time_limit=PR_TIME_LIMIT, cwd=None):
@@ -718,58 +625,20 @@ def consistency():
     return module
 
 
-def hand_off_refs(message, repo):
-    """What the hand-off at the end of the message hands the human, in the project's repo:
-    {"prs": PRs it names, a Decision thread's PR included, "merge": PRs it asks to merge, "issues": other
-    numbers it names (cards)}."""
-    out = {"prs": [], "merge": [], "issues": []}
-
-    def add(key, n):
-        if n not in out[key]:
-            out[key].append(n)
+def merges(message, repo):
+    """The PRs in the project's repo that the hand-off at the end of the message asks the human to merge: on
+    a hand-off line that says "merge", each PR it links, or else each "PR #N" it names."""
+    out = []
     for line in hand_off_lines(message):
         text = QUOTE.sub(" ", line)
-        for m in THREAD_LINK.finditer(text):
-            if m.group(1).lower() == (repo or "").lower():
-                add("prs", int(m.group(2)))
-        rest = THREAD_LINK.sub(" ", text)
+        if not MERGE.search(text):
+            continue
+        rest = THREAD_LINK.sub(" ", text)  # a thread link names a decision, not a PR to merge
         links = list(PULL_LINK.finditer(rest))
         own = [int(m.group(2)) for m in links if m.group(1).lower() == (repo or "").lower()]
         bare = [] if links else [int(m.group(1)) for m in BARE_PR.finditer(rest)]
-        for n in own + bare:
-            add("prs", n)
-            if MERGE.search(text):
-                add("merge", n)
-        for m in re.finditer(r"(?<![\w/])#(\d+)\b|github\.com/([\w.-]+/[\w.-]+)/issues/(\d+)", rest):
-            n = int(m.group(1) or m.group(3))
-            if m.group(2) and m.group(2).lower() != (repo or "").lower():
-                continue
-            if n not in out["prs"]:
-                add("issues", n)
+        out += [n for n in own + bare if n not in out]
     return out
-
-
-# A PR the message says is merged (#173): "PR #44 merged", "PRs #44, #45 and #46 merged", a link to one.
-PR_LIST = re.compile(r"\bPRs?\s*#\d+(?:\s*(?:,\s*(?:and\s+)?|and\s+|&\s*)#\d+)*")
-MERGED = re.compile(r"(?i:\bmerged\b)")
-NOT_MERGED = re.compile(r"(?i:\b(?:not|isn't|aren't|wasn't|weren't|never|un)\s*(?:been\s+|yet\s+)?merged\b)")
-
-
-def noticed_merges(message, repo):
-    """The PRs in the project's repo that the message says are merged, outside quotes and plans, once
-    each, in order: a sentence with "merged" (not "not merged") and a "PR #N" or a link to the PR."""
-    found = []
-    for line in unquoted(message):
-        for sentence in SENTENCE_END.split(re.sub(r"[*_]", "", line)):
-            sentence = PLAN.sub(" ", QUOTE.sub(" ", sentence))
-            if not MERGED.search(sentence) or NOT_MERGED.search(sentence):
-                continue
-            numbers = [int(m.group(2)) for m in PULL_LINK.finditer(sentence)
-                       if m.group(1).lower() == (repo or "").lower()]
-            for m in PR_LIST.finditer(PULL_LINK.sub(" ", sentence)):
-                numbers += [int(x) for x in re.findall(r"#(\d+)", m.group(0))]
-            found += [n for n in numbers if n not in found]
-    return found
 
 
 def check_state(p, project, events, session, block, message, lookup=None):
@@ -789,9 +658,7 @@ def check_state(p, project, events, session, block, message, lookup=None):
             snapshot = cc.fetch(repo, project, login, budget=CHECK_BUDGET, time_limit=CHECK_BUDGET)
         else:
             snapshot = lookup(repo, project)
-        hand_off = hand_off_refs(message, repo) if block and block["holder"] == "human" else {}
-        # A merge the turn notices ("PR #44 merged") is checked for loose follow-ups too (#173).
-        hand_off = dict(hand_off, merged=noticed_merges(message, repo))
+        hand_off = {"merge": merges(message, repo) if block and block["holder"] == "human" else []}
         return cc.check(snapshot, hand_off), None
     except Exception as e:  # never block on GitHub, or on the check itself
         return None, (str(e) or type(e).__name__)[:MAX]
@@ -927,7 +794,6 @@ def handle(p, project, now, pr_lookup=None, thread_lookup=None, state_lookup=Non
     # A hand-off to the human waits while an agent's departure is unresolved, on a retry too.
     pending = departures(events) if said and said[0] == "human" else []
     departed = bool(pending) and departure_send_backs(events, session) < MAX_DEPARTURE_SEND_BACKS
-    unlinked = not retry and decision_without_link(message)
     hand_off = not retry and bool(said) and said[0] == "human"
     github = GitHub(project, pr_lookup, thread_lookup)
     # A hand-off never asks for something already done: a resolved thread, a merged PR.
@@ -948,7 +814,7 @@ def handle(p, project, now, pr_lookup=None, thread_lookup=None, state_lookup=Non
     idle = not retry and idle_nothing(events, session, now, p.get("background_tasks"), block)
     # The board and GitHub agree with what's happening (#121).
     problems, error = check_state(p, project, events, session, block, message, state_lookup)
-    send_back = (no_line or bool(unchecked) or departed or unlinked or bool(done)
+    send_back = (no_line or bool(unchecked) or departed or bool(done)
                  or one_ask or bool(malformed) or bool(repeat) or idle or bool(problems))
     line = {"time": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(now)) + ".%03dZ" % (now % 1 * 1000),
             "event": "Stop", "session": session[:MAX]}
@@ -958,8 +824,6 @@ def handle(p, project, now, pr_lookup=None, thread_lookup=None, state_lookup=Non
             line["unchecked"] = [f[:MAX] for f in unchecked]
         if departed:
             line["departure"] = True
-        if unlinked:
-            line["decision-without-link"] = True
         if done:
             line["already-done"] = [d[:MAX] for d in done]
         if one_ask:
@@ -994,8 +858,6 @@ def handle(p, project, now, pr_lookup=None, thread_lookup=None, state_lookup=Non
         if departed:
             quotes = "; ".join('%s: "%s"' % (e.get("agent_type", "agent"), e.get("quote", "")) for e in pending)
             notes.append(DEPARTED % quotes)
-        if unlinked:
-            notes.append(NO_LINK)
         if done:
             notes.append(DONE % "; ".join(done))
         if one_ask:

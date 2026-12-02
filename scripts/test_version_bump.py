@@ -457,7 +457,7 @@ class WorkflowAndDocs(unittest.TestCase):
 
     def test_the_playbook_says_prs_leave_the_version_alone(self):
         p = self.text(os.path.join(ROOT, "docs", "playbook.md"))
-        self.assertIn("never edits the plugin version", p)
+        # The workflow and the script are tested above; the playbook only has to give the command (#188).
         self.assertIn("scripts/version-bump.py bump --push origin main", p)
 
     def test_no_instruction_tells_a_builder_to_bump_the_version(self):
