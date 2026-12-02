@@ -64,7 +64,7 @@ Setup:
 - The project: random-quote, a one-page site that shows a random quote, with a button for another.
 - Public or private? Public, so GitHub Pages hosting is free.
 - Level: Prototype.
-- Will anyone else work on it? No, not anyone else.
+- Will anyone else work on it? No.
 - Add "defaultMode": "auto" to my ~/.claude/settings.json if it isn't there: yes.
 - Protect main: yes, require a pull request, with 0 required approvals.
 - Claude's own GitHub account: no. Don't recommend one and don't look for an earlier one; post under my login.
