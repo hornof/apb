@@ -75,7 +75,9 @@ file yet (a fresh clone of the apb repo) it reads no events and lets the stop th
   one call) and look each PR up once. Whatever can't be looked up in time is let through.
 - It appends a Stop line to the events file, with who holds the ball when the message's ask block
   says so, and the block's numbered items ("items") and link lines ("links"), so scripts/card-times.py
-  finds each PR a hand-off names. When the message is sent back, it logs the
+  finds each PR a hand-off names. When Claude holds the ball, it logs the "Nothing for you to do right
+  now. Waiting on …, ETA …" line ("waiting"), so the watcher wakes the orchestrator at the ETA if
+  nothing else has (#211). When the message is sent back, it logs the
   unchecked facts ("unchecked"), "decision-without-link" and what was already done ("already-done") when
   those were why it sent the message back.
 - If the human holds the ball, other than after "All clear", it starts a reminder in the background: if the human has done
@@ -974,6 +976,9 @@ def handle(p, project, now, pr_lookup=None, thread_lookup=None, state_lookup=Non
         line["holder"] = said[0]
         if said[1]:
             line["todo"] = said[1][:MAX]
+        if said[0] == "claude":  # "Waiting on …, ETA …": the watcher wakes the orchestrator at the ETA (#211)
+            # A long line keeps its end, where the ETA is.
+            line["waiting"] = block["line"] if len(block["line"]) <= MAX else "…" + block["line"][-MAX:]
         # What each "N things" item and each link under the ask names (a PR, a card), for
         # scripts/card-times.py, which finds a card's hand-offs by them.
         if block["items"]:

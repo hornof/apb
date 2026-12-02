@@ -351,6 +351,14 @@ class HandOffLog(unittest.TestCase):
         self.assertEqual(last["items"], ["1. merge [PR #58 (Card #54)](https://github.com/hornof/apb/pull/58)",
                                          "2. merge [PR #61 (Card #60)](https://github.com/hornof/apb/pull/61)"])
 
+    def test_a_waiting_line_is_logged_for_the_watchers_eta_wake_up(self):
+        # #211: the watcher reads it, and wakes the orchestrator at the ETA if nothing else has.
+        r, last = self.stop_line("PR #8: the new run started.\n\n" + NOTHING)
+        self.assertFalse(r["send_back"])
+        self.assertEqual((last["holder"], last["waiting"]), ("claude", NOTHING))
+        for message in (ONE, MANY, ALL_CLEAR):
+            self.assertNotIn("waiting", self.stop_line(message)[1], message)
+
     def test_link_lines_under_the_ask_are_logged(self):
         r, last = self.stop_line("1 thing for you to do right now: merge it.\nhttps://github.com/hornof/apb/pull/58")
         self.assertFalse(r["send_back"])

@@ -1,7 +1,8 @@
 """Wait in the background, and exit as soon as something needs the orchestrator.
 
 It exits, printing what it found, when:
-- GitHub: a PR is opened, merged or closed, a PR's checks finish, a PR gets new comments, review
+- GitHub: a PR is opened, merged or closed, a PR's checks finish (once for each head commit, so a second
+  run that ends the way the first did is news too), a PR gets new comments, review
   comments, replies on review comments or reviews, one of a PR's review threads (Decision threads) is
   resolved, all of them are, or a watched issue gets new comments (each issue on its own line; an issue
   not watched at the last read counts the comments posted since that read). A merged or closed PR stays watched
@@ -12,6 +13,9 @@ It exits, printing what it found, when:
 - A followed card (#165): --follow-file names the cards' issues it also watches, and their check-in,
   which comes only while an agent runs. It is read at every check, so the hook's one watcher picks up
   a card without a second watcher reading every PR again.
+- ETA (#211): the orchestrator's last turn ended "Nothing for you to do right now. Waiting on …, ETA
+  <time>." (the "waiting" line hooks/apb-stop.py logs), that time has come, and nothing has woken it
+  since. GitHub is read once more first; what that read finds comes instead.
 - No change: --limit minutes have passed, so it never runs forever.
 - Budget: the account's GraphQL budget is low or used up. Said once per budget hour, for all the
   watchers on this machine.
@@ -190,7 +194,9 @@ THREADS_CHECKED = 20  # review threads per PR in stage 1, for their resolved sta
 THREADS_READ = 50  # review threads per PR in stage 2
 ISSUE_TIMES = 20  # latest comments per watched issue whose times stage 1 reads
 BUDGET = "rateLimit { cost remaining limit resetAt }"
-ROLLUP = "commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }"
+# The head commit and its checks: a run is news once per head commit, even when it ends the way the
+# run before it did (#211).
+ROLLUP = "commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }"
 RESOLVED = "reviewThreads(first: %d) { nodes { isResolved } }" % THREADS_CHECKED
 # Each review thread with its state and its first comment, whose id names the thread in a link.
 THREADS = "reviewThreads(first: %d) { nodes { isResolved comments { totalCount } " \
@@ -256,7 +262,8 @@ def normalize(repo, issues):
                 snap["threads"][str(node["number"])] = threads
     for p in repo["open"]["nodes"]:
         commits = p["commits"]["nodes"]
-        rollup = commits[0]["commit"]["statusCheckRollup"] if commits else None
+        commit = commits[0]["commit"] if commits else {}
+        rollup = commit.get("statusCheckRollup")
         threads = p["reviewThreads"]["nodes"]
         snap["open"][str(p["number"])] = {
             "title": p["title"], "checks": (rollup or {}).get("state", "NONE"), "threads": len(threads),
@@ -265,6 +272,8 @@ def normalize(repo, issues):
             # comments in a thread after its first one: replies, for example on a Decision thread
             "replies": sum(t["comments"]["totalCount"] - 1 for t in threads),
             "reviews": p["reviews"]["totalCount"]}
+        if commit.get("oid"):  # the head commit the checks are for
+            snap["open"][str(p["number"])]["head"] = commit["oid"]
         numbers.append(p["number"])
     for kind in ("merged", "closed"):
         for p in repo[kind]["nodes"]:
@@ -414,7 +423,10 @@ def gh_changes(old, new, repo=None, fresh=None):
         if o is None:
             out.append("PR #%s opened: %s (checks %s)" % (n, p["title"], p["checks"]))
             continue
-        if p["checks"] != o["checks"] and p["checks"] in FINISHED:
+        # A finished run is news when the state changed, or when it is on a new head commit (#211). A
+        # state saved by an older version has no head: compare heads from now on.
+        new_head = p.get("head") != o.get("head", p.get("head"))
+        if p["checks"] in FINISHED and (p["checks"] != o["checks"] or new_head):
             out.append("PR #%s checks finished: %s" % (n, p["checks"]))
         if p["threads"] > o["threads"]:
             out.append("PR #%s: %s" % (n, count(p["threads"] - o["threads"], "new review comment")))
@@ -490,6 +502,69 @@ def quiet_agents(agents, now, quiet, reported):
             out.append("Quiet: %s (%s) has written no event for %d min. Last: %s at %s." % (
                 v["type"], a, (now - v["last"]) // 60, v["what"], clock(v["last"])))
     return out
+
+
+# ---------------------------------------------------------------- the fallback wake-up at the ETA (#211)
+# When the orchestrator's turn ends "Nothing for you to do right now. Waiting on …, ETA 7:10 PM.",
+# hooks/apb-stop.py logs that line on the Stop as "waiting". If nothing has woken the orchestrator by
+# then, the watcher does, so it checks for itself: a missed GitHub event then costs minutes, not the
+# human's "done?".
+
+ETA = re.compile(r"\bETA (\d{1,2}):(\d{2})(?:\s*([AaPp])\.?[Mm]\b\.?)?")
+EARLY = 3600  # an ETA up to this long before the stop is a stale one, not tomorrow's
+LATE = 300  # seconds after the stop to wake, when its ETA had already passed
+STALE = 6 * 3600  # an ETA passed this long ago is from a session long gone: no wake-up
+TURN = ("UserPromptSubmit", "PostToolUse", "PostToolUseFailure")  # the main session at work
+
+
+def eta_time(line, said_at):
+    """When to wake for the ETA in line, written at said_at (epoch seconds), on this machine's clock:
+    the first time that matches it after said_at - EARLY ("7:10" without AM or PM may be either), or
+    said_at + LATE if that time has already passed. None if line gives no clock time."""
+    m = ETA.search(line) if isinstance(line, str) else None
+    if not m:
+        return None
+    h, mi, half = int(m.group(1)), int(m.group(2)), (m.group(3) or "").lower()
+    if h > 23 or mi > 59 or (half and not 1 <= h <= 12):
+        return None
+    if half:
+        hours = [h % 12 + (12 if half == "p" else 0)]
+    else:
+        hours = [h % 12, h % 12 + 12] if 1 <= h <= 12 else [h]
+    day = time.localtime(said_at)
+    found = [time.mktime((day.tm_year, day.tm_mon, day.tm_mday + offset, hour, mi, 0, 0, 0, -1))
+             for offset in (-1, 0, 1, 2) for hour in hours]
+    eta = min(t for t in found if t > said_at - EARLY)
+    return eta if eta > said_at else said_at + LATE
+
+
+def event_time(e):
+    return e["t"] if "t" in e else parse_time(e["time"])
+
+
+def eta_due(events, now, reported=None):
+    """The ETA wake-up that is due now, or None: {"key": the Stop it comes from, "line": what to say}.
+    The ETA in force is the one on the last Stop that said who holds the ball, when Claude holds it.
+    None while a turn of the main session is running (a prompt or a tool call after the last stop), once
+    reported (key == reported), and STALE seconds after the ETA."""
+    last_stop, holder = None, None
+    for i, e in enumerate(events):
+        if e.get("agent_id"):
+            continue
+        if e.get("event") == "Stop":
+            last_stop = i
+            if e.get("holder") and not e.get("sent_back"):
+                holder = e
+    if holder is None or holder.get("holder") != "claude" or not holder.get("waiting"):
+        return None
+    if any(e.get("event") in TURN and not e.get("agent_id") for e in events[last_stop + 1:]):
+        return None
+    key = holder.get("time")
+    eta = eta_time(holder["waiting"], event_time(holder))
+    if eta is None or not eta <= now < eta + STALE or key == reported:
+        return None
+    return {"key": key, "line": "ETA passed, and nothing has woken you since your turn ended with \"%s\" "
+                                "Check for yourself." % holder["waiting"]}
 
 
 # ---------------------------------------------------------------- times
@@ -781,7 +856,10 @@ def watch(opts, snapshot, ps_text, now, sleep, me, registry=None):
             except Exception as e:
                 last_error = "ps: %s" % e
             followed = read_follow(opts.follow_file) if opts.follow_file else {"issues": [], "check_in": 0}
-            if now() >= next_read:
+            events = read_events(opts.events)
+            # At the ETA GitHub is read once more, so what it finds comes instead of the ETA line.
+            due = eta_due(events, now(), state.get("eta_reported"))
+            if now() >= next_read or due:
                 issues = sorted(set(opts.issue) | set(followed["issues"]))
                 record["issues"] = issues
                 lines, error = read_github(opts, state, snapshot, now(), registry, issues)
@@ -806,8 +884,12 @@ def watch(opts, snapshot, ps_text, now, sleep, me, registry=None):
                 found.append("Stuck: process %d has used no CPU for %s (running %s): %s. "
                              "If it should have finished, stop it: kill %d" % (
                                  r["pid"], minutes(r["idle"]), minutes(r["elapsed"]), r["command"][:200], r["pid"]))
-            agents = running_agents(read_events(opts.events), now())
+            agents = running_agents(events, now())
             found += quiet_agents(agents, now(), opts.quiet_minutes * 60, reported)
+            if due:  # any wake-up now counts for the ETA; with nothing else, the ETA is the news
+                state["eta_reported"] = due["key"]
+                if not found:
+                    found.append(due["line"])
             save_state(opts.state, state)
             if found:
                 return [head()] + found
