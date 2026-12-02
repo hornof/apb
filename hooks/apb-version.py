@@ -8,7 +8,8 @@ hooks. This hook says so.
   before its first message), in an apb project or the apb repo (hooks/apb_folder.py):
   - the plugin: compare the installed version (this plugin's own .claude-plugin/plugin.json) with
     main's, read from GitHub with `gh api` in the repo the installed manifest names. When main is
-    newer, the note gives both versions, the two update commands and "then open a new session".
+    newer, the note gives both versions, as information (#195): a round runs in one session on the
+    version it started with, and the plugin update waits for the round's end. It asks for no new session.
   It also acts in a checkout whose main is the apb repo (main holds hooks/apb-watch-start.py and a
   plugin.json naming "apb"), whatever branch is checked out: a branch from before hooks/ existed has
   no hooks/ folder, so the shared rule alone would miss the card's own case.
@@ -16,8 +17,8 @@ hooks. This hook says so.
     detached HEAD), the note names the branch and gives `git switch main` and `git pull`; it never
     switches. It runs `git fetch origin main` to know whether main is behind origin/main. When main is
     only behind (clean working tree, no local commits, the fetch worked), it pulls: a fast-forward of
-    main (#140), and the note gives the old and new commit, and says so if the pull brought a plugin
-    version newer than the session's. When the pull isn't a plain fast-forward (uncommitted changes,
+    main (#140), and the note gives the old and new commit, and says, as information, if the pull
+    brought a plugin version newer than the session's. When the pull isn't a plain fast-forward (uncommitted changes,
     local commits, no fetch, or the fast-forward failed), it doesn't pull: the note says by how many
     commits main is behind, why it didn't pull, and gives `git pull`. A linked worktree is left alone:
     Claude Code makes those on their own branches on purpose, and `git switch main` fails in one.
@@ -28,11 +29,16 @@ hooks. This hook says so.
   first message. On the current version and an up-to-date main it prints nothing.
 - At a watcher wake (hooks/apb-watch-start.py calls wake_note): when the report has a merge and main's
   plugin is newer, the wake carries a plugin note; without a merge it carries the note only for a main
-  version this session hasn't been told yet (the version bump lands just after a merge). Since #162
-  that note doesn't hand the human the commands: it tells the orchestrator to update the plugin itself
-  with scripts/plugin-update.py, which runs both commands, checks the installed version against
-  main's, and prints the hand-off (open a new session, or the commands if the update failed).
-  .apb/version-said.json keeps, per session, the last main version said.
+  version this session hasn't been told yet (the version bump lands just after a merge). Since #195 a
+  round runs in one session (docs/playbook.md, "Run the current apb plugin and checkout"), so the note
+  says: with a card left in Todo, start it in this session and don't update the plugin; with Todo
+  empty, update the plugin with scripts/plugin-update.py (#162), whose hand-off names the grooming
+  message. For the exception, it lists the files this session runs (hooks/, agents/, skills/,
+  scripts/, not tests) that merges since the session started changed (session_run_changes): if the
+  next card depends on one, the orchestrator hands off with --next and a one-line reason. After the
+  session's first compaction, a merge's wake says to hand off at this merge instead, on any version.
+  .apb/version-said.json keeps, per session, the last main version said; .apb/round.json keeps when
+  each session started and whether it has compacted (record_round, at SessionStart).
 
 - The project's own apb version (#186, project_note): a project's CLAUDE.md records the apb version it
   last took in an `apb version:` line (recorded_version, which scripts/apb-update.py reads too). The
@@ -60,8 +66,16 @@ DEFAULT_REPO = "hornof/apb"
 TIMEOUT = 10  # seconds for each gh or git call
 SAID = "version-said.json"
 KEEP = 50  # sessions kept in the said file
-UPDATE = ("`claude plugin marketplace update apb`", "`claude plugin update apb@apb`")
 MERGE = re.compile(r"\bPR #\d+ merged\b")
+RULE = 'playbook, "Run the current apb plugin and checkout"'  # where #195's rule is stated, once
+ROUND = "round.json"  # in .apb/: per session, when it started and whether it has compacted (#195)
+SESSION_RUN = ("hooks", "agents", "skills", "scripts")  # what a session runs from its plugin (#195)
+BASH_TIMEOUT = ("with the Bash tool's `timeout` set to 600000 (the update can take minutes; the default 2 "
+                "minutes would stop it before it prints anything)")
+HANDOFF = ("It runs both update commands and checks the installed version against main's. Its output is the "
+           "hand-off: say its first line, and end your message with its last line, the one thing for the "
+           "human to do. Don't hand the human the update commands yourself; the script does that only when "
+           "the update fails.")
 
 
 def parse_args(argv):
@@ -210,8 +224,10 @@ def plugin_check(root, gh, timeout):
     main = main_version(repo_of_manifest(m), gh, timeout)
     if not newer(main, installed):
         return installed, main, None
-    note = ("This session runs apb plugin %s; main is at %s. To update, run %s and %s, then open a new "
-            "session." % (installed, main, UPDATE[0], UPDATE[1]))
+    note = ("This session runs apb plugin %s; main is at %s. That is information, not a step: a round runs "
+            "in one session on the plugin version it started with, and the orchestrator updates the plugin "
+            "once, at the end of the round, with `python3 %s` (%s)."
+            % (installed, main, os.path.join(root, "scripts", "plugin-update.py"), RULE))
     return installed, main, note
 
 
@@ -286,10 +302,10 @@ def checkout_check(folder, timeout, installed=None, main=None):
 
     ask is the line that asks the human: the checkout is off main, or main is behind but the pull
     isn't a plain fast-forward (uncommitted changes, local commits, no fetch, or the pull failed). It
-    is also the line that says the pull brought a plugin version newer than installed, the version this
-    session runs: the running plugin is then older than the checkout. main is main's plugin version on
-    GitHub (plugin_check's): when it is newer than installed, plugin_check's note already says to update
-    the plugin, so this line doesn't say it again.
+    isn't a plain fast-forward. When the pull brought a plugin version newer than installed, the version
+    this session runs, done says so as information (#195), asking for nothing. main is main's plugin
+    version on GitHub (plugin_check's): when it is newer than installed, plugin_check's note already
+    says it, so done doesn't say it again.
 
     (None, None) when there is nothing to say: not the apb repo, a linked worktree (a build or review
     session's; only the checkout the hook reads is ever pulled), no origin, or main up to date."""
@@ -334,11 +350,10 @@ def checkout_check(folder, timeout, installed=None, main=None):
     done = ("was %s behind `origin/main`; the hook pulled it (fast-forward) from `%s` to `%s`"
             % (commits(behind), old, new))
     pulled = read_manifest(folder).get("version")
-    ask = None
     if newer(pulled, installed) and not newer(main, installed):
-        ask = ("The pull brings plugin %s to the checkout, newer than the %s this session runs: update the "
-               "plugin (%s, %s), then open a new session." % (pulled, installed, UPDATE[0], UPDATE[1]))
-    return ask, done
+        done += ("; it brings plugin %s, newer than the %s this session runs. That is information, not a "
+                 "step: the plugin update waits for the end of the round (%s)" % (pulled, installed, RULE))
+    return None, done
 
 
 def merge_ff(folder, timeout):
@@ -393,23 +408,132 @@ def record_said(project, session, main):
         pass
 
 
-def wake_note(project, session, report, gh="gh", root=ROOT, timeout=TIMEOUT):
-    """The plugin line to add to a watcher's wake, or "": when main's plugin is newer and the report has
-    a merge, or main is at a version this session hasn't been told."""
+# ---------------------------------------------------------------- the round (#195)
+
+def round_path(project):
+    return os.path.join(project, ".apb", ROUND)
+
+
+def read_round(project):
+    """{session: {"started": epoch seconds, "compacted": bool}} from .apb/round.json; {} if unreadable."""
     try:
+        with open(round_path(project), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError, TypeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def record_round(project, session, source, now=None):
+    """At SessionStart: remember when this session started (its first start only, so a resume or a
+    compaction keeps it) and, at a compaction, that it has compacted."""
+    if not isinstance(session, str) or not session:
+        return
+    try:
+        import time
+        folder = os.path.join(project, ".apb")
+        os.makedirs(folder, exist_ok=True)
+        ignore = os.path.join(folder, ".gitignore")
+        if not os.path.exists(ignore):
+            with open(ignore, "w") as f:
+                f.write("*\n")
+        data = read_round(project)
+        state = data.pop(session, None)
+        state = state if isinstance(state, dict) else {}
+        if not isinstance(state.get("started"), (int, float)):
+            state["started"] = time.time() if now is None else now
+        if source == "compact":
+            state["compacted"] = True
+        data[session] = state
+        data = dict(list(data.items())[-KEEP:])
+        tmp = "%s.%d" % (round_path(project), os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        os.replace(tmp, round_path(project))
+    except OSError:
+        pass
+
+
+def session_run_changes(folder, since, timeout):
+    """The files a session runs from its plugin (hooks/, agents/, skills/, scripts/, not their test_
+    files) that commits on origin/main's first-parent line dated at or after since changed: what merges
+    since the session started changed, which this session still runs at its starting version (#195,
+    change 2). Sorted. [] outside the apb repo: a project's merges don't change the plugin. None if
+    since is unknown or git can't say. It fetches origin's main first (only origin/main moves)."""
+    if isinstance(since, bool) or not isinstance(since, (int, float)) or not isinstance(folder, str) \
+            or not os.path.isdir(folder) or git(folder, timeout, "rev-parse", "--git-dir") is None:
+        return None
+    if not (is_apb_repo(folder) or apb_repo_on_main(folder, timeout)):
+        return []
+    git(folder, timeout, "fetch", "--quiet", "origin", "main")
+    out = git(folder, timeout, "log", "--first-parent", "--diff-merges=first-parent", "--name-only",
+              "--format=@%ct", "--max-count=500", "refs/remotes/origin/main", "--", *SESSION_RUN)
+    if out is None:
+        return None
+    found, when = set(), None
+    for line in out.splitlines():
+        line = line.strip()
+        if line.startswith("@") and line[1:].isdigit():
+            when = int(line[1:])
+        elif line and when is not None and when >= since and not os.path.basename(line).startswith("test_"):
+            found.add(line)
+    return sorted(found)
+
+
+def exception_text(script, installed, changes):
+    """The wake's words on change 2's exception: the next card needs what merged in this session."""
+    then = ("hand off instead: run `python3 %s --next <that card>`, %s, and put one line before its hand-off "
+            "saying why, for example \"#N tests the end-of-turn rule #M just changed, and this session still "
+            "runs the old one\"." % (script, BASH_TIMEOUT))
+    if changes is None:
+        return (" The exception: if a merge since this session started changed `hooks/`, `agents/`, `skills/` "
+                "or a script a hook calls, and that card depends on the change, " + then)
+    if not changes:
+        return (" No merge since this session started changed `hooks/`, `agents/`, `skills/` or `scripts/`, so "
+                "the exception (the next card needs what just merged) doesn't apply.")
+    return (" The exception: merges since this session started changed %s, which this session still runs at "
+            "%s. If that card depends on one of those changes, " % (", ".join("`%s`" % c for c in changes),
+                                                                    installed) + then)
+
+
+def wake_note(project, session, report, gh="gh", root=ROOT, timeout=TIMEOUT):
+    """The plugin line to add to a watcher's wake, or "".
+
+    After a merge, in a session that has compacted: hand off at this merge (#195, change 4), on any
+    version. Otherwise only when main's plugin is newer, and the report has a merge or main is at a
+    version this session hasn't been told: a round runs in one session (#195), so with a card in Todo
+    the next card starts here and the plugin waits; with Todo empty, the update now (#162)."""
+    try:
+        merged = bool(MERGE.search(report or ""))
         installed, main, note = plugin_check(root, gh, timeout)
+        state = read_round(project).get(session) if isinstance(session, str) else None
+        state = state if isinstance(state, dict) else {}
+        script = os.path.join(root, "scripts", "plugin-update.py")
+        if merged and state.get("compacted"):
+            versions = ""
+            if note:
+                record_said(project, session, main)
+                versions = "this session runs apb plugin %s; main is at %s. " % (installed, main)
+            return ("apb version check: %sThis session has compacted, so hand off at this merge, between cards, "
+                    "even mid-round (%s): don't start another card here. Update the plugin yourself, from the "
+                    "project's root: `python3 %s --next <the top card in Todo>` (if Todo is empty, leave out "
+                    "`--next`: the hand-off then names the grooming message), %s. %s"
+                    % (versions, RULE, script, BASH_TIMEOUT, HANDOFF))
         if not note:
             return ""
-        if not MERGE.search(report or "") and read_said(project).get(session) == main:
+        if not merged and read_said(project).get(session) == main:
             return ""
         record_said(project, session, main)
-        return ("apb version check: this session runs apb plugin %s; main is at %s. Update the plugin "
-                "yourself now (#162), from the project's root: `python3 %s --next <the card the new session "
-                "should build>`, with the Bash tool's `timeout` set to 600000 (the update can take minutes; the default 2 minutes would stop it before it prints anything). It runs both update commands and checks the installed version against "
-                "main's. Its output is the hand-off: say its first line, and end your message with its last "
-                "line, the one thing for the human to do. Don't hand the human the update commands yourself; "
-                "the script does that only when the update fails."
-                % (installed, main, os.path.join(root, "scripts", "plugin-update.py")))
+        changes = session_run_changes(project, state.get("started"), timeout)
+        return ("apb version check: this session runs apb plugin %s; main is at %s. A round runs in one "
+                "session, on the plugin version it started with (%s). After this merge:\n"
+                "- Todo has another card: start its builder now, in this session; don't update the plugin or "
+                "hand off for the newer version.%s\n"
+                "- Todo is empty, so this was the round's last merge: update the plugin yourself now (#162), "
+                "from the project's root: `python3 %s`, %s. Leave out `--next`: the hand-off then names the "
+                "grooming message to send. %s"
+                % (installed, main, RULE, exception_text(script, installed, changes), script, BASH_TIMEOUT,
+                   HANDOFF))
     except Exception:
         return ""
 
@@ -424,6 +548,7 @@ def main(argv):
     project = apb_folder_of(p, opts.timeout)
     if not project:
         return 0
+    record_round(project, p.get("session_id"), p.get("source"))
     installed, main, plugin = plugin_check(opts.plugin_root, opts.gh, opts.timeout)
     ask, done = checkout_check(project, opts.timeout, installed, main) if checks_checkout(p, project) else (None, None)
     notes = [n for n in (plugin, "This apb checkout's `main` %s." % done if done else None, ask) if n]
@@ -432,8 +557,8 @@ def main(argv):
     if plugin:
         record_said(project, p.get("session_id"), main)
     text = ("apb version check (the plugin's SessionStart hook). Say each line below, one line each, at the "
-            "top of your first message to the human. Don't run the commands yourself: the human updates "
-            "the plugin, and the checkout may hold uncommitted work.\n" + "\n".join("- " + n for n in notes))
+            "top of your first message to the human. Don't run git commands on the checkout yourself: it "
+            "may hold uncommitted work.\n" + "\n".join("- " + n for n in notes))
     sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
                                                         "additionalContext": text}}) + "\n")
     return 0

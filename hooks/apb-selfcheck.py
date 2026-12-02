@@ -32,7 +32,9 @@ The lines, in order (CHECKS):
    hooks.json registers the watcher on session start, prompts and tool calls, and the Stop hook; no
    settings file turns hooks off (disableAllHooks) or turns the apb plugin off (enabledPlugins).
 5. Version: hooks/apb-version.py's checks (#128): the plugin is as new as main's, and, in the apb repo,
-   the checkout is on main and not behind origin/main. When main is only behind (clean, no local
+   the checkout is on main and not behind origin/main. A plugin older than main is said as information,
+   never ❌, and asks for no new session (#195): a round runs in one session on the version it started
+   with (docs/playbook.md, "Run the current apb plugin and checkout"). Main's version unreadable is ❌. When main is only behind (clean, no local
    commits), the check pulls it, a fast-forward, and the line is ✅ with the old and new commit (#140);
    when the pull isn't a plain fast-forward, the line is ❌ and asks the human. At session start this
    check, not apb-version.py's own hook, looks at the checkout, so only one of them fetches and pulls.
@@ -435,13 +437,14 @@ def check_version(ctx):
     installed, main, note = version.plugin_check(ctx.plugin_root, ctx.gh, ctx.timeout)
     ask, done = version.checkout_check(ctx.project, ctx.timeout, installed, main)  # pulls a clean, behind main
     project = version.project_note(ctx.project, installed)  # said, never ❌: projects fall behind on every merge
-    problems = [n for n in (note, ask) if n]
+    # An older plugin than main is information, never ❌ (#195): a round runs on the version it started with.
+    problems = [ask] if ask else []
     if main is None:
         problems.insert(0, "couldn't read main's plugin version from GitHub (this session runs %s)" % installed)
     if problems:
-        return False, " ".join(problems + (["The checkout's `main` %s." % done] if done else [])
+        return False, " ".join(problems + ([note] if note else []) + (["The checkout's `main` %s." % done] if done else [])
                                + (["Also, %s." % project] if project else []))
-    text = "plugin %s, same as main" % installed
+    text = note.rstrip(".") if note else "plugin %s, same as main" % installed
     if done:
         text += "; checkout `main` %s" % done
     elif is_apb_repo(ctx.project):

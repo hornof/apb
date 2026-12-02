@@ -3,11 +3,16 @@ Run from the repo root: python3 -m unittest discover -s hooks -t hooks
 
 The card's "Done when":
 - a session started on an older plugin than main says so in its first message: the SessionStart hook
-  gives Claude a note with the two versions, the two update commands and "then open a new session";
+  gives Claude a note with the two versions. Since #195 the note is information: it asks for no new
+  session and hands over no commands; the plugin update waits for the round's end (PluginAtStart);
 - and again after the next merge to main: when a watcher wakes the orchestrator with a merge, the wake
-  carries a note with the two versions; since #162 it tells the orchestrator to update the plugin
-  itself with scripts/plugin-update.py and end its message with that script's hand-off, not to hand
-  the human the update commands (AtAWake, WatcherWake);
+  carries a note with the two versions; since #162 the orchestrator updates the plugin itself with
+  scripts/plugin-update.py, never handing the human the update commands (AtAWake, WatcherWake). Since
+  #195 the wake asks for that update only when Todo is empty or for an exception: otherwise the next
+  card starts in the same session. It lists the files this session runs (hooks/, agents/, skills/,
+  scripts/, not their tests) that merges since the session started changed, for the exception
+  "the next card needs what just merged", and after a compaction it says to hand off at this merge
+  (Round);
 - a session in an apb checkout that is off main or behind it says so in its first message, with the
   branch name and the commands to switch and pull; the hook never switches;
 - #140: a clean main that is only behind origin/main is pulled (a fast-forward); a dirty, ahead,
@@ -38,6 +43,7 @@ HOOKS_JSON = os.path.join(HERE, "hooks.json")
 UPDATE = "claude plugin marketplace update apb"
 UPDATE_PLUGIN = "claude plugin update apb@apb"
 UPDATE_SCRIPT = "scripts/plugin-update.py"
+PLAYBOOK_SECTION = '"Run the current apb plugin and checkout"'
 
 
 def load(name, path):
@@ -256,15 +262,17 @@ class Versions(Clean):
 # ---------------------------------------------------------------- the plugin at session start
 
 class PluginAtStart(Clean):
-    def test_an_older_plugin_says_so_with_both_commands(self):
+    def test_an_older_plugin_says_so_as_information(self):
+        # #195: a round runs on the version it started with, so the note says so and asks for nothing.
         project, gh = apb_project(), fake_gh("0.3.55")
         r = run(project, gh, installed="0.3.50")
         self.assertEqual(r.returncode, 0, r.stderr)
         note = note_of(r)
         self.assertIsNotNone(note)
-        for part in ["0.3.50", "0.3.55", UPDATE, UPDATE_PLUGIN, "then open a new session"]:
+        for part in ["0.3.50", "0.3.55", PLAYBOOK_SECTION, UPDATE_SCRIPT]:
             self.assertIn(part, note)
-        self.assertLess(note.index(UPDATE), note.index(UPDATE_PLUGIN))
+        for part in ["new session", UPDATE, UPDATE_PLUGIN]:
+            self.assertNotIn(part, note)
         # It asked GitHub for main's manifest, in the repo the installed manifest names.
         calls = gh_calls(gh)
         self.assertEqual(len(calls), 1)
@@ -425,7 +433,7 @@ class CheckoutAtStart(Clean):
         clone, _ = apb_checkout()
         git(clone, "checkout", "-q", "-b", "map-stays-current")
         note = note_of(run_compact(clone, fake_gh("0.3.55"), installed="0.3.50"))
-        for part in ["0.3.50", "0.3.55", UPDATE, "map-stays-current", "git switch main"]:
+        for part in ["0.3.50", "0.3.55", UPDATE_SCRIPT, "map-stays-current", "git switch main"]:
             self.assertIn(part, note)
 
     def test_a_linked_worktree_is_left_alone(self):
@@ -467,7 +475,7 @@ class OldBranchAtStart(Clean):
         self.assertFalse(os.path.exists(os.path.join(clone, "hooks")))
         note = note_of(run(clone, fake_gh("0.3.55"), installed="0.3.50"))
         self.assertIsNotNone(note)
-        for part in ["map-stays-current", "git switch main", "git pull", "0.3.50", "0.3.55", UPDATE]:
+        for part in ["map-stays-current", "git switch main", "git pull", "0.3.50", "0.3.55", UPDATE_SCRIPT]:
             self.assertIn(part, note)
         self.assertEqual(git(clone, "branch", "--show-current"), "map-stays-current")
 
@@ -685,16 +693,19 @@ class SelfPull(Clean):
         self.assertEqual(git(sc.clone, "rev-parse", "main"), sc.main_before)
         self.assertEqual(git(wt, "rev-parse", "HEAD"), wt_head)
 
-    def test_a_pull_that_brings_a_newer_plugin_says_so(self):
+    def test_a_pull_that_brings_a_newer_plugin_says_so_as_information(self):
+        # #195: the running plugin is older than the checkout; that is said, but nothing is asked.
         clone, origin = apb_checkout()
         before = git(clone, "rev-parse", "main")
         push_to_origin_bumping(origin, 1, "0.3.70")
         ask, done = version.checkout_check(clone, 10, "0.3.66")
         self.assertEqual(git(clone, "rev-parse", "main"), origin_main(origin))
         self.assertIn(before[:7], done)
-        self.assertIsNotNone(ask, "the running plugin is now older than the checkout")
-        for part in ["0.3.70", "0.3.66", "new session"]:
-            self.assertIn(part, ask)
+        self.assertIsNone(ask)
+        for part in ["0.3.70", "0.3.66", PLAYBOOK_SECTION]:
+            self.assertIn(part, done)
+        for part in ["new session", UPDATE]:
+            self.assertNotIn(part, done)
 
     def test_a_pull_that_brings_a_newer_plugin_leaves_the_update_to_the_plugin_note(self):
         # Review of #155: GitHub's main and the pulled checkout name the same version, so when the
@@ -705,14 +716,17 @@ class SelfPull(Clean):
         self.assertIsNone(ask)
         self.assertIsNotNone(done)
 
-    def test_after_a_compaction_the_note_names_the_update_commands_once(self):
+    def test_after_a_compaction_the_note_says_the_versions_once_as_information(self):
+        # #195: no new session and no update commands, even after a compaction; the hand-off a compaction
+        # brings comes at the next merge's wake (Round), never mid-card.
         clone, origin = apb_checkout()
         push_to_origin_bumping(origin, 2, "0.3.70")
         note = note_of(run_compact(clone, fake_gh("0.3.70"), installed="0.3.66"))
         self.assertEqual(git(clone, "rev-parse", "main"), origin_main(origin))
         self.assertIn("pulled", note)
-        self.assertEqual(note.count(UPDATE), 1, note)
-        self.assertEqual(note.count("open a new session"), 1, note)
+        self.assertEqual(note.count("0.3.66"), 1, note)
+        self.assertNotIn(UPDATE, note)
+        self.assertNotIn("new session", note)
 
     def test_a_pull_that_keeps_the_plugin_version_says_nothing_about_it(self):
         clone, origin = apb_checkout()
@@ -783,9 +797,29 @@ class AtAWake(Clean):
         project, gh = apb_project(), fake_gh("0.3.55")
         run(project, gh, installed="0.3.50")  # said at session start
         note = self.wake(project, gh, report(merge=True))
-        for part in ["0.3.50", "0.3.55", UPDATE_SCRIPT, "--next"]:
+        for part in ["0.3.50", "0.3.55", UPDATE_SCRIPT]:
             self.assertIn(part, note)
         self.assertIn(note, self.wake(project, gh, report(merge=True)))  # every merge, while it's older
+
+    def test_with_a_card_in_todo_the_next_card_starts_in_this_session(self):
+        # #195 (change 1, 3): the wake doesn't ask for the update while Todo has a card.
+        project, gh = apb_project(), fake_gh("0.3.55")
+        run(project, gh, installed="0.3.50")
+        note = self.wake(project, gh, report(merge=True))
+        todo_card = note[note.index("Todo has another card"):note.index("Todo is empty")]
+        self.assertIn("start its builder now, in this session", todo_card)
+        self.assertIn("don't update the plugin", todo_card)
+        self.assertNotIn("new session", note)
+        self.assertIn(PLAYBOOK_SECTION, note)
+
+    def test_with_todo_empty_the_update_runs_once_and_names_the_grooming_message(self):
+        # #195 (change 3, 5): after the round's last merge, the update, with no --next.
+        project, gh = apb_project(), fake_gh("0.3.55")
+        root = plugin_root("0.3.50")
+        note = version.wake_note(project, "s1", report(merge=True), gh=gh, root=root, timeout=10)
+        empty = note[note.index("Todo is empty"):]
+        self.assertIn("`python3 %s`" % os.path.join(root, "scripts", "plugin-update.py"), empty)
+        self.assertIn("grooming message", empty)
 
     def test_the_wake_has_the_orchestrator_update_the_plugin_itself(self):
         # #162: the orchestrator runs the update; the human only opens the new session.
@@ -828,6 +862,139 @@ class AtAWake(Clean):
     def test_github_unreadable_at_a_wake_says_nothing(self):
         project = apb_project()
         self.assertEqual(self.wake(project, fake_gh("fail"), report(merge=True)), "")
+
+
+def commit_at(cwd, name, when, text="x\n"):
+    """A commit of name on the checked-out branch, its committer date set to epoch seconds when."""
+    path = os.path.join(cwd, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(text)
+    git(cwd, "add", name)
+    env = dict(os.environ, GIT_COMMITTER_DATE="@%d +0000" % when, GIT_AUTHOR_DATE="@%d +0000" % when)
+    r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", name],
+                       cwd=cwd, capture_output=True, text=True, timeout=30, env=env)
+    if r.returncode:
+        raise AssertionError(r.stderr)
+
+
+class Round(Clean):
+    """#195: a round runs in one session. The wake after a merge names the files this session runs that
+    merges since it started changed (change 2's check), and after a compaction it hands off (change 4)."""
+
+    def setUp(self):
+        self.clone, self.origin = apb_checkout()
+        self.other = os.path.join(tmp(), "other")
+        git(tmp(), "clone", "-q", self.origin, self.other)
+        self.started = int(time.time()) + 1000  # after the seed commits apb_checkout made
+        version.record_round(self.clone, "s1", "startup", now=self.started)
+        self.gh, self.root = fake_gh("0.3.55"), plugin_root("0.3.50")
+
+    def wake(self, merge=True, session="s1"):
+        return version.wake_note(self.clone, session, report(merge=merge), gh=self.gh, root=self.root, timeout=10)
+
+    def push(self):
+        git(self.other, "push", "-q", "origin", "main")
+
+    def test_session_run_files_merged_since_the_start_are_listed(self):
+        commit_at(self.other, "hooks/apb-stop.py", self.started - 500)  # before the session: not listed
+        commit_at(self.other, "agents/reviewer.md", self.started + 10)
+        commit_at(self.other, "skills/apb-build/SKILL.md", self.started + 20)
+        commit_at(self.other, "scripts/apb-watch.py", self.started + 30)
+        commit_at(self.other, "hooks/test_apb_stop.py", self.started + 40)  # a test: not run by the session
+        commit_at(self.other, "docs/playbook.md", self.started + 50)  # read, not run
+        self.push()
+        self.assertEqual(version.session_run_changes(self.clone, self.started, 10),
+                         ["agents/reviewer.md", "scripts/apb-watch.py", "skills/apb-build/SKILL.md"])
+        note = self.wake()
+        for part in ["agents/reviewer.md", "scripts/apb-watch.py", "skills/apb-build/SKILL.md", "--next",
+                     "one line", "hand off"]:
+            self.assertIn(part, note)
+        for part in ["hooks/apb-stop.py", "test_apb_stop", "playbook.md"]:
+            self.assertNotIn(part, note)
+
+    def test_a_merged_branch_counts_by_its_merge_time(self):
+        # The branch's commit is older than the session; the merge into main is not (change 2: every merge
+        # since the session started).
+        git(self.other, "checkout", "-q", "-b", "issue-1-x")
+        commit_at(self.other, "hooks/apb-stop.py", self.started - 500)
+        git(self.other, "checkout", "-q", "main")
+        env = dict(os.environ, GIT_COMMITTER_DATE="@%d +0000" % (self.started + 60),
+                   GIT_AUTHOR_DATE="@%d +0000" % (self.started + 60))
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-ff", "-m", "Merge",
+                        "issue-1-x"], cwd=self.other, check=True, capture_output=True, timeout=30, env=env)
+        self.push()
+        self.assertEqual(version.session_run_changes(self.clone, self.started, 10), ["hooks/apb-stop.py"])
+
+    def test_no_session_run_change_says_the_exception_does_not_apply(self):
+        commit_at(self.other, "docs/playbook.md", self.started + 50)
+        self.push()
+        self.assertEqual(version.session_run_changes(self.clone, self.started, 10), [])
+        note = self.wake()
+        self.assertIn("No merge since this session started changed", note)
+        self.assertNotIn("--next <", note)  # no hand-off for the exception
+
+    def test_property_listed_exactly_when_run_by_the_session_and_merged_after_the_start(self):
+        # Random files and times against an oracle written apart: a path is listed when it is under
+        # hooks/, agents/, skills/ or scripts/, its name doesn't start with test_, and a commit on main
+        # dated after the session started changed it.
+        rng = random.Random(195)
+        folders = ["hooks", "agents", "skills/apb-build", "scripts", "docs", "templates", ""]
+        expected = set()
+        for i in range(14):
+            folder = rng.choice(folders)
+            name = rng.choice(["test_x%d.py" % i, "f%d.py" % i, "g%d.md" % i])
+            path = "/".join(p for p in (folder, name) if p)
+            after = rng.random() < 0.6
+            commit_at(self.other, path, self.started + (10 + i if after else -100 - i))
+            if after and folder.split("/")[0] in ("hooks", "agents", "skills", "scripts") \
+                    and not name.startswith("test_"):
+                expected.add(path)
+        self.push()
+        self.assertEqual(version.session_run_changes(self.clone, self.started, 10), sorted(expected))
+
+    def test_an_unknown_start_gives_none(self):
+        self.assertIsNone(version.session_run_changes(self.clone, None, 10))
+        self.assertIsNone(version.session_run_changes(tmp(), self.started, 10))  # not a git checkout
+
+    def test_the_start_is_recorded_once_and_a_compaction_is_remembered(self):
+        version.record_round(self.clone, "s1", "resume", now=self.started + 99)
+        self.assertEqual(version.read_round(self.clone)["s1"]["started"], self.started)
+        self.assertFalse(version.read_round(self.clone)["s1"].get("compacted"))
+        version.record_round(self.clone, "s1", "compact", now=self.started + 200)
+        state = version.read_round(self.clone)["s1"]
+        self.assertEqual(state["started"], self.started)
+        self.assertTrue(state["compacted"])
+
+    def test_the_session_start_hook_records_the_round(self):
+        project = apb_project()
+        run(project, fake_gh("0.3.50"), installed="0.3.50", p=payload(session_id="s9"))
+        self.assertIn("started", version.read_round(project)["s9"])
+        run(project, fake_gh("0.3.50"), installed="0.3.50", p=payload(session_id="s9", source="compact"))
+        self.assertTrue(version.read_round(project)["s9"]["compacted"])
+
+    def test_after_a_compaction_the_merge_wake_hands_off(self):
+        version.record_round(self.clone, "s1", "compact", now=self.started + 300)
+        note = self.wake()
+        for part in ["compacted", "hand off", "--next", "Todo is empty", PLAYBOOK_SECTION]:
+            self.assertIn(part, note)
+        self.assertNotIn("start its builder now", note)
+
+    def test_after_a_compaction_the_merge_wake_hands_off_on_the_current_plugin_too(self):
+        version.record_round(self.clone, "s1", "compact", now=self.started + 300)
+        set_gh(self.gh, "0.3.50")
+        note = self.wake()
+        self.assertIn("compacted", note)
+        self.assertIn(UPDATE_SCRIPT, note)
+
+    def test_after_a_compaction_a_wake_without_a_merge_says_nothing_new(self):
+        version.record_round(self.clone, "s1", "compact", now=self.started + 300)
+        set_gh(self.gh, "0.3.50")
+        self.assertEqual(self.wake(merge=False), "")
+
+    def test_a_session_that_has_not_compacted_never_hands_off_for_it(self):
+        set_gh(self.gh, "0.3.50")
+        self.assertEqual(self.wake(), "")  # the current plugin, no compaction: nothing to say
 
 
 class WatcherWake(Clean):
