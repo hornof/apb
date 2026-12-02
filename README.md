@@ -1,8 +1,57 @@
 # Agentic Programming Blueprint (apb)
 
-A **software factory, packaged as a Claude Code plugin**: the roles, gates, and process for building software with AI agents. Humans direct and approve; agents build and check; the agent that writes code never reviews or merges it.
+apb is a Claude Code plugin for building software with AI agents. You say what to build and approve each step. Claude writes the plans, the tests and the code; a separate Claude session reviews every change; only you merge.
 
-The workflow has been in use since July 2026 (it built [hornof.org](https://hornof.org) and eclipse-sim) and is the written, installable form of it; comparable to [gstack](https://github.com/garrytan/gstack) and [Superpowers](https://github.com/obra/superpowers) — see `docs/playbook.md` for how it differs.
+It has been in use since July 2026: it built [hornof.org](https://hornof.org) and eclipse-sim. The [playbook](docs/playbook.md) says how it differs from [gstack](https://github.com/garrytan/gstack) and [Superpowers](https://github.com/obra/superpowers).
+
+## What you need
+
+- Claude Code ([quickstart](https://code.claude.com/docs/en/quickstart)) on a Claude subscription: all of apb's agents run on it.
+- A GitHub account. Each project gets its own repo and a GitHub Projects board.
+- `git` and `gh`, GitHub's command line tool. `/apb:setup` checks both and walks you through logging `gh` in to GitHub.
+
+## Install
+
+In your terminal:
+
+```bash
+claude plugin marketplace add hornof/apb
+claude plugin install apb@apb
+```
+
+Or inside Claude Code (v2.1.275 or later): `/plugin install apb --marketplace hornof/apb`, then pick a scope. Older versions: `/plugin marketplace add hornof/apb` then `/plugin install apb@apb`.
+
+Joining a project someone else already set up? Follow the [collaborator guide](docs/collaborator-guide.md) instead of the steps below.
+
+## Your first project
+
+Make an empty folder, open Claude Code in it, and run these commands in order. At each step Claude does the work, then tells you what to read, answer or merge. You approve by merging a PR at three gates: the PRD, the TDD and each feature.
+
+1. `/apb:setup` creates the repo, its board and the permissions that keep Claude from asking about every command, and offers Claude a GitHub account of its own. It ends with a "Setup" PR for you to merge and a "PRD input" issue for you to answer: what to build, and for whom.
+2. `/apb:prd` turns your answers into `docs/PRD.md`, the product requirements, with mockups of the main screens. Merging its PR is gate 1.
+3. `/apb:tdd` turns the PRD into `docs/TDD.md`, the technical design: the parts, how each requirement is tested, and the work split into PR-sized pieces. Merging it is gate 2. Claude then sets up the hosting and the automatic tests the TDD chose.
+4. `/apb:cards` puts those pieces on the board, one card each.
+5. `/apb:build` builds the top card in one PR, tests first. A separate session reviews the PR with `/apb:review` before you see it. You check the preview and merge: gate 3. Run it again for the next card.
+
+Later on:
+
+- `/apb:autobuild` builds several cards in a row while you're away, for example overnight.
+- `/apb:review` reviews any PR, or the live product, on its own.
+- `/apb:update` brings the project up to date with a newer apb. Claude says when, at the start of a session.
+
+Optional: a second reviewer can follow the project on its coordination issue, the GitHub issue named on the `coordination:` line of the project's `CLAUDE.md`.
+
+## The start-to-finish example
+
+One small project, run from `/apb:setup` through the PRD, the TDD, the cards, one build, one review and one merge, with every step written down so you can run it yourself after installing.
+
+Placeholder for #198: the example is being written, and its link goes here ([#198](https://github.com/hornof/apb/issues/198)).
+
+## Core rules
+
+Tests before code · one feature per flat PR · only humans merge · the reviewer is a separate session, read-only on what it audits · verify the **deployed** artifact, not just CI · every incident becomes a written rule in CLAUDE.md the same day. Testing tools: see [How apb checks quality](#how-apb-checks-quality).
+
+The rest of this page is reference: the whole process, how apb checks quality, and the pieces in the plugin.
 
 ## The process
 
@@ -53,9 +102,9 @@ The orchestrator (the main Claude Code session, the one the human talks to) star
 | `scripts/claude-account.py` | Stores the token of Claude's own GitHub account in a project's git-ignored settings, after checking it with GitHub, and sets the git author, so GitHub shows Claude's work as the account's. It never shows the token |
 | `scripts/claude-account-sources.py` | Lists the earlier apb projects on this computer that already hold the token of Claude's GitHub account, oldest first, so setup can offer to reuse the account and copy the token from the oldest. It never shows the token |
 | `scripts/card-times.py` | When a card closes, posts one comment on its issue with the minutes spent in build, in review and with the human, how many times the PR was handed to the human, and how many of the human's messages were more than a routine reply. It reads the events file and GitHub; `--collect` lists every card's numbers for a retrospective |
-| `scripts/comment-author.py` | Tells Claude's GitHub comments from the human's, for `card-times.py`, `decision-check.py` and `consistency-check.py`: by the author login when Claude has its own account, and by the role signature, which still counts for older comments, the advisor and projects without the account |
+| `scripts/comment-author.py` | Tells Claude's GitHub comments from the human's, for `card-times.py`, `decision-check.py` and `consistency-check.py`: by the author login when Claude has its own account, and by the role signature, which still counts for older comments and projects without the account |
 | `scripts/consistency-check.py` | The end-of-turn check: compares the board with GitHub and with the builds on this computer (a card in Todo while it is built, a ready PR's card not In review, a card In review while its PR is a draft, Done against the issue's state, assignments, unconfirmed or interrupted Decisions, a merge asked while a request is unanswered) and names each problem with the incident that added its case. The Stop hook runs it. It reads GitHub |
-| `scripts/decision-check.py` | Checks a PR's Decision threads: that each has the fixed shape before the hand-off, and whether each is answered (only the human's own replies count, never the advisor's), so a builder implements a Decision only once the human has chosen. It reads GitHub |
+| `scripts/decision-check.py` | Checks a PR's Decision threads: that each has the fixed shape before the hand-off, and whether each is answered (only the human's own replies count), so a builder implements a Decision only once the human has chosen. It reads GitHub |
 | `scripts/human-turn.py` | Lists the cards and PRs assigned to the human (the "your turn" flag) and reports each stale one: nothing open on it any more, such as a merged PR or an answered question. It prints the command that clears it. It reads GitHub |
 | `scripts/map-artifact.py` | Builds the map artifact, a Claude artifact, from a project's `docs/MAP.md`, so the two never disagree. It shows how many build cards are done, counted from GitHub |
 | `scripts/progress-page.py` | Builds the progress page, a Claude artifact: who holds the ball, the stages, the board's cards by column, each running agent and its last step, each open PR and who it waits on, and how long recent agents took. It reads the events file and GitHub |
@@ -67,19 +116,3 @@ The orchestrator (the main Claude Code session, the one the human talks to) star
 | `docs/system-design-guide.md` | The design steps for the TDD, with common patterns and red flags |
 | `docs/product-guide.md` | Product management for the human: whether a new idea belongs in the current work, the Inbox of ideas that don't, grooming them into the board's ranked Backlog column, and choosing the next round |
 | `docs/playbook-archive.md` | The incidents behind the playbook's rules, kept out of the playbook so it holds only rules |
-
-## Install
-
-In your terminal:
-
-```bash
-claude plugin marketplace add hornof/apb
-claude plugin install apb@apb
-```
-
-Or inside Claude Code (v2.1.275 or later): `/plugin install apb --marketplace hornof/apb`, then pick a scope. Older versions: `/plugin marketplace add hornof/apb` then `/plugin install apb@apb`. Both builder and reviewer run on a Claude subscription — the optional @claude PR bot does too, via an OAuth token ([docs](https://code.claude.com/docs/en/github-actions)).
-
-## Core rules
-
-Tests before code · one feature per flat PR · only humans merge · the reviewer is a separate session, read-only on what it audits · verify the **deployed** artifact, not just CI · every incident becomes a written rule in CLAUDE.md the same day. Testing tools: see [How apb checks quality](#how-apb-checks-quality).
-
