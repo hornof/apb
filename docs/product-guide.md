@@ -57,7 +57,7 @@ Grooming means going over the Inbox and the Backlog and keeping them true. It ha
    - **Update** it when something has changed: a closed card now does part of it, the size looks different, or an open question has an answer. The issue body is edited, with a comment saying what changed.
    - **Close** an idea nobody needs any more as "not planned", with one line saying why. A closed issue keeps the record of what was decided, so the same idea isn't argued again.
    - Or leave it in the Inbox, unranked, for now.
-3. **Post a short "what changed" note on the coordination issue:** what would be ranked and where, merged, updated or closed, and the Backlog's new order. The human approves in one reply. Once the human approves, Claude makes the changes.
+3. **Post a short "what changed" note on the coordination issue** (in a repo with none, such as apb itself, in chat): what would be ranked and where, merged, updated or closed, and the Backlog's new order. The human approves in one reply. Once the human approves, Claude makes the changes.
 
 How Claude ranks a card in its place: `gh project item-add` puts the issue on the board, and `gh project item-edit` sets its column to Backlog in the same step, so no card is left in "No Status". `gh` has no command that sets a card's place in a column. Claude sets it with GitHub's GraphQL mutation `updateProjectV2ItemPosition`, giving `afterId` the card it goes under (with no `afterId` the card goes to the top, as `scripts/board-move.py` does), or the human drags the card on the board.
 4. **Count the issues opened and closed since the last grooming,** and put both numbers in the note. If more were opened than closed two groomings in a row, the filing bar is too low: say so in the note, and file fewer, larger ideas.
