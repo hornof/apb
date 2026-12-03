@@ -174,11 +174,60 @@ class Success(Clean):
         r = Rig().run("--next", "#163")
         self.assertEqual(lines(r.stdout)[-1], ASK + "open a new session and send `Start #163.`")
 
-    def test_already_at_main_is_still_success(self):
-        # The update says "already at the latest version": installed equals main, nothing to fall back to.
-        r = Rig(session="0.3.72", main="0.3.72").run("--next", "7")
+    def test_already_installed_at_main_is_still_success(self):
+        # Another session already installed main's version: the update says "already at the latest version",
+        # installed equals main, nothing to fall back to, and this session still needs a new one.
+        r = Rig(session="0.3.71", main="0.3.72", installs="0.3.72").run("--next", "7")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("0.3.72", lines(r.stdout)[0])
+
+
+class AlreadyLatest(Clean):
+    """#238 (finding 5 on #198): at the round's end the update ran from 0.3.99 to 0.3.99. When this session's
+    plugin is already main's version, the script runs no claude command and says so in one line, with no ask:
+    there is nothing to take, so the orchestrator hands off as if there were no update."""
+
+    def test_same_version_runs_nothing_and_says_so_in_one_line(self):
+        for extra in ([], ["--next", "12"]):
+            rig = Rig(session="0.3.99", main="0.3.99")
+            r = rig.run(*extra)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(rig.calls(), [], extra)
+            out = lines(r.stdout)
+            self.assertEqual(len(out), 1, r.stdout)
+            self.assertIn("already at main's version 0.3.99", out[0])
+            self.assertIn("nothing to update", out[0])
+            self.assertNotIn(ASK, r.stdout)
+            self.assertNotIn(GROOM, r.stdout)
+
+    def test_the_playbook_sends_the_grooming_message_here_when_nothing_ran(self):
+        # Review Fix 2 on #245: the playbook's "says what to send" rule agrees with the one-line skip.
+        with open(os.path.join(os.path.dirname(HERE), "docs", "playbook.md"), encoding="utf-8") as f:
+            rule = next(l for l in f.read().splitlines() if "The hand-off always says what to send" in l)
+        self.assertIn("ran nothing", rule)
+        self.assertIn("hasn't compacted", rule)
+        # Short words only: the playbook's rule (test_playbook_rules) is that tests pin no sentence of it.
+        self.assertIn("grooming message", rule)
+        self.assertIn("this session", rule)
+
+    def test_main_unreadable_is_no_reason_to_skip(self):
+        rig = Rig(session="0.3.99", main="fail", installs="0.3.99")
+        r = rig.run("--next", "12")
+        self.assertEqual(r.returncode, 1)
+        self.assertTrue(rig.calls())
+
+    def test_random_versions_skip_exactly_when_equal(self):
+        # Independent oracle: the update is skipped exactly when the session's version equals main's.
+        rng = random.Random(238)
+        pool = ["0.3.98", "0.3.99", "0.4.0"]
+        for _ in range(8):
+            session, main = rng.choice(pool), rng.choice(pool)
+            with self.subTest(session=session, main=main):
+                rig = Rig(session=session, main=main)
+                r = rig.run("--next", "3")
+                self.assertEqual(rig.calls() == [], session == main)
+                self.assertEqual(ASK in r.stdout, session != main)
+                self.assertEqual(r.returncode, 0)
 
 
 class Fallback(Clean):

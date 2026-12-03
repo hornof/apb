@@ -14,7 +14,7 @@ flowchart LR
 
 It runs at prototype level, apb's lighter one: one browser at one width, plain unit tests, and a one-page PRD and TDD. The site is hosted on GitHub Pages, in a new public repo of your own. GitHub Pages is free for a public repo, so the example costs nothing beyond your Claude subscription.
 
-It takes about an hour of your time, spread over about 2½ hours elapsed: most of the elapsed time is Claude writing, building and reviewing while you do something else. You paste one block at the start that answers every question setup and the PRD would ask, so after that Claude asks you only to approve and to merge.
+It takes about an hour of your time, spread over about 1 h 45 min elapsed: most of the elapsed time is Claude writing, building and reviewing while you do something else. You paste one block at the start that answers every question setup and the PRD would ask, so after that Claude asks you only to approve and to merge.
 
 The example skips one part of a real project: Claude's own GitHub account. Here Claude posts under your GitHub login, and every post ends with its role, such as `— Claude (orchestrator)`, so you can still tell its posts from yours. [What a real project adds](#what-a-real-project-adds) lists the account and the other parts the example leaves out.
 
@@ -32,15 +32,15 @@ Steps marked [unconfirmed] describe output this page inferred from apb's instruc
 | Step | Your time | Elapsed |
 |---|---|---|
 | 1. Setup | 10 min | 15 min |
-| 2. PRD | 5 min | 20 min |
-| 3. TDD | 5 min | 15 min |
+| 2. PRD | 5 min | 10 min |
+| 3. TDD | 5 min | 5 min |
 | 4. Cards | 1 min | 5 min |
-| 5. Tests and hosting | 5 min | 25 min |
-| 6. Card 1: the quote page, live | 10 min | 35 min |
-| 7. Card 2: the "Another quote" button | 10 min | 30 min |
-| **Total** | **about an hour** | **about 2½ hours** |
+| 5. Tests and hosting | 5 min | 10 min |
+| 6. Card 1: the quote page, live | 10 min | 20 min |
+| 7. Card 2: the "Another quote" button | 10 min | 15 min |
+| **Total** | **about an hour** | **about 1 h 45 min** |
 
-[unconfirmed] The times are estimates, from the first run of this example at a larger scope (four cards, every browser), scaled down to this one.
+"Elapsed" is Claude's working time on the step, from its start to its end, not your reading time: the time it takes to read this page as you go comes on top. The elapsed times are from a run of this example, rounded to 5 minutes. The steps add to 80 min; the other 25 min of the total fell between steps, such as Claude waiting on your merges. [unconfirmed] "Your time" is an estimate.
 
 ## Before you start
 
@@ -61,6 +61,7 @@ Answers up front, from apb's start-to-finish example. Don't ask these again.
 Setup:
 - The folder: this session's folder.
 - The project: random-quote, a one-page site that shows a random quote, with a button for another.
+- If <my login>/random-quote already exists, pick another name, such as random-quote-2, and use that name everywhere it appears in this block.
 - Public or private? Public, so GitHub Pages hosting is free.
 - Level: Prototype.
 - Will anyone else work on it? No.
@@ -79,6 +80,9 @@ PRD input, to post on the PRD input issue:
 - Anything you're not sure is technically possible, or that depends on another site or service cooperating? No.
 - Any deadline? No.
 - How to split the build: two cards after the Tests and hosting card. Card 1: the page with a random quote, live on GitHub Pages. Card 2: the "Another quote" button.
+
+How the example ends, to keep in the project's CLAUDE.md:
+- This project is apb's start-to-finish example. When card 2 merges and the live page works, say the example is done, link the live site, and say the rest is optional. Don't start grooming or a next round. If the plugin update runs at the end, give its first line, but still end with this ending, not the grooming message.
 ```
 
 What you may still be asked to do, since Claude can't do these for you:
@@ -98,7 +102,7 @@ What Claude does on its own:
 - Skips Claude's own GitHub account, as your block says, without asking.
 - Checks through GitHub's API that the board's "Item closed" workflow, which moves a closed issue's card to Done, is on; it usually is already on, and then Claude just says so. If it's off, Claude gives you the board's link and the clicks: Workflows → Item closed → Edit → set Status to Done → Save and turn on.
 - Opens the "Coordination" issue: the thread for anything that isn't about one card. It stays open and never goes on the board.
-- Pushes a `setup` branch and opens a PR called "Setup" with the rest: the permission rules (`.claude/settings.json`), and the coordination issue's line in `CLAUDE.md`. The Setup card moves to In review when the PR opens, and the PR closes it.
+- Pushes a `setup` branch and opens a PR called "Setup" with the rest: the permission rules (`.claude/settings.json`), and the coordination issue's line and the example's ending in `CLAUDE.md`. The Setup card moves to In review when the PR opens, and the PR closes it.
 
 Your turn: merge the "Setup" PR on GitHub, with the green merge button. Never merge with a git command; Claude never merges at all. The merge moves the Setup card to Done.
 
@@ -217,7 +221,9 @@ The same path again, shorter this time since you know it: Claude moves card 2 to
 
 Merge it. Claude checks the live page again. Then do the PR's check on the live page: [unconfirmed] press "Another quote" ten times, and check you never see the same quote twice in a row.
 
-That's the whole path, twice. [unconfirmed] With Todo empty and nothing open, Claude's last message starts "All clear".
+That's the whole path, twice. Card 2 was the round's last card, so its PR also wrote the Build entry in `docs/HISTORY.md`; nothing is left for later.
+
+What you should see: Claude's last message says the example is done, links the live site at `https://<your login>.github.io/random-quote/`, and says the rest is optional: [What a real project adds](#what-a-real-project-adds) and [When you're done](#when-youre-done). It doesn't start grooming or a next round, as your block's last line asked. If the apb plugin is already at the latest version, the round's plugin update runs nothing and says so in one line. If the plugin update ran, because apb put out a new version during your run, the message also says which version it installed, and still ends with the example's ending, not a message to send for grooming. [unconfirmed] With Todo empty and nothing open, the message ends with a line that starts "All clear".
 
 ## What a real project adds
 
