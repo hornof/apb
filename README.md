@@ -1,6 +1,6 @@
 # apb: Agentic Programming Blueprint
 
-**A Claude Code plugin that runs a software project like a small engineering team.** You bring the idea and approve each step. Claude writes the requirements, the design, the tests and the code. A second Claude reviews every change. Nothing merges without you.
+**A Claude Code plugin that builds software with a small team of AI agents.** You describe what you want to build, plus any technical requirements. The agents write the product spec, the design, the tests and the code, and a second agent reviews every change. You approve the plans and merge the code.
 
 <p align="center">
   <picture>
@@ -9,12 +9,6 @@
   </picture>
 </p>
 
-## Who it's for
-
-- You use Claude Code and want more than generated code: requirements, a design, tests, code review and automated checks.
-- You want to stay in charge without typing the code. You decide what gets built, and you merge.
-- Your project lives on GitHub. apb is built on GitHub's issues, boards, pull requests and Actions.
-
 apb has been in use since July 2026. It built [hornof.org](https://hornof.org), eclipse-sim and apb itself.
 
 ## How a project runs
@@ -22,7 +16,7 @@ apb has been in use since July 2026. It built [hornof.org](https://hornof.org), 
 | Phase | You type | Claude | You |
 |---|---|---|---|
 | **Setup** | `/apb:setup` | Creates the repo, the board and the permissions | Answer a few questions |
-| **PRD** | `/apb:prd` | Writes the product requirements, with clickable mock-ups | Approve by merging |
+| **PRD** | `/apb:prd` | Writes the product spec, with clickable mock-ups | Approve by merging |
 | **TDD** | `/apb:tdd` | Writes the technical design and test plan, then splits the work into cards | Approve by merging |
 | **Build** | `/apb:build` | A builder agent takes the top card: tests first, then code, in one pull request | Nothing |
 | **Review** | | A separate reviewer agent checks the pull request, and GitHub runs the tests | Answer its questions, then merge |
@@ -32,12 +26,12 @@ Build, Review and Deploy repeat for each card. `/apb:autobuild` runs them over s
 
 ## Key ideas
 
-- **Three roles, kept apart.** An orchestrator runs the project, a builder writes the code, a reviewer checks it. The builder never reviews its own work.
-- **You hold the gates.** You approve the PRD, the TDD and every merge. Claude never merges.
+- **Three roles, three agents.** An orchestrator runs the project, a builder writes the code, a reviewer checks it. The builder never reviews its own work.
+- **You hold the gates.** You approve the PRD, the TDD and every merge.
 - **GitHub is the memory.** Cards, pull requests and comments hold the state. Nothing important lives only in a chat.
-- **Tests come first, and machines run them.** The builder writes tests before code, and GitHub does the checking.
-- **Claude asks only when it matters.** It decides the small things and tells you what it decided. You can overturn any of them.
-- **Thin by design.** No new platform: Claude Code's skills, agents and hooks, plus GitHub's issues, boards and Actions.
+- **Tests come first.** The builder writes tests before code, and GitHub's CI runs them.
+- **Claude asks only when it's necessary.** It decides the small things and tells you what it decided (you can overturn any of them).
+- **Thin by design.** apb adds a small layer on top of Claude Code and GitHub. It uses their features, benefits from their improvements, and doesn't require learning a new tool.
 
 ## Where a project lives
 
