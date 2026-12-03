@@ -10,6 +10,7 @@ import importlib.util
 import itertools
 import json
 import os
+import random
 import subprocess
 import unittest
 
@@ -92,6 +93,27 @@ class ReadsTheFlag(unittest.TestCase):
             self.mod.item_closed({"errors": [{"message": "Could not resolve"}], "data": None})
 
 
+class RandomBoards(unittest.TestCase):
+    def test_random_workflow_lists_in_random_order(self):
+        # Oracle: the flag planted on "Item closed", or an error when it was left out.
+        mod = load()
+        rng = random.Random(237)
+        for _ in range(500):
+            planted = rng.choice([True, False, None])
+            others = rng.sample(OTHERS, rng.randint(0, len(OTHERS)))
+            nodes = [{"name": n, "enabled": rng.choice([True, False]), "number": rng.randint(1, 9)}
+                     for n in others]
+            if planted is not None:
+                nodes.append({"name": "Item closed", "enabled": planted, "number": 1})
+            rng.shuffle(nodes)
+            ans = {"data": {"repositoryOwner": {"projectV2": {"url": URL, "workflows": {"nodes": nodes}}}}}
+            if planted is None:
+                with self.assertRaises(mod.Failed):
+                    mod.item_closed(ans)
+            else:
+                self.assertIs(mod.item_closed(ans), planted, nodes)
+
+
 class Main(unittest.TestCase):
     def setUp(self):
         self.mod = load()
@@ -131,6 +153,15 @@ class Main(unittest.TestCase):
         code, text = self.run_main(Fake("", code=1, err="HTTP 401"))
         self.assertEqual(code, 2)
         self.assertIn("HTTP 401", text)
+
+    def test_no_permission_names_the_admin_grant(self):
+        # GitHub's words when the account isn't on the board (checked live by the reviewer, #243).
+        err = "gh: You do not have permission to access workflows"
+        code, text = self.run_main(Fake("", code=1, err=err))
+        self.assertEqual(code, 2)
+        self.assertIn("Admin on the board", text)
+        self.assertIn("step 5b", text)
+        self.assertNotIn("gh failed", text)
 
     def test_gh_timeout_exits_2(self):
         def stuck(args, **kw):

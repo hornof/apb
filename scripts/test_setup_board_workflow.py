@@ -1,7 +1,8 @@
 """Tests for the board's "Item closed" workflow in the setup skill. Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts -p test_setup_board_workflow.py
 
-Done when: a fresh setup ends with the workflow on and no manual step for it.
+Done when (#237): with "Item closed" already on, setup goes on without Chrome and without asking the
+human anything; with it off, setup asks for the four clicks once and confirms through the API.
 
 GitHub's API can't switch the workflow on; only the board's Workflows page in a browser can, and
 only for a board admin. It can read it, though: `ProjectV2.workflows` gives each workflow's `name`
@@ -81,7 +82,9 @@ class AccountIsBoardAdmin(unittest.TestCase):
 
     def test_says_why_admin(self):
         body = substep("5", "b")
-        self.assertRegex(body, r"[Ww]orkflows[^.]*admin")
+        self.assertRegex(body, r"read the board's workflows in step 5%s" % WORKFLOW_STEP)
+        self.assertRegex(body, r"GitHub refuses them to an account that isn't on the board")
+        self.assertNotIn("Workflows page", body)
 
 
 class SetupReadsTheWorkflowThroughTheApi(unittest.TestCase):
@@ -175,11 +178,18 @@ class HandOffNamesTheAccount(unittest.TestCase):
         self.assertLess(body.index("`git push origin main`"), body.index("hand-off"))
 
 
-class NoManualStepLeft(unittest.TestCase):
-    def test_no_sentence_asks_the_human_to_switch_it_on(self):
-        for sentence in re.split(r"(?<=[.!?])\s", flat(read(SETUP))):
-            if "Item closed" in sentence and re.search(r"(ask|tell) the human", sentence):
-                self.assertRegex(sentence, r"[Oo]nly if|fails", sentence)
+class ClicksOnlyWhenOff(unittest.TestCase):
+    def test_the_clicks_appear_only_in_5gs_off_part(self):
+        text = flat(read(SETUP))
+        self.assertEqual(text.count(CLICKS), 1)
+        g = substep("5", WORKFLOW_STEP)
+        off = g[g.index("If it's off"):]
+        self.assertIn(CLICKS, off)
+        self.assertNotIn(CLICKS, g[:g.index("If it's off")])
+
+    def test_exit_2_points_to_the_admin_grant(self):
+        g = substep("5", WORKFLOW_STEP)
+        self.assertRegex(g, r"Exit 2[^-]*Admin on the board[^-]*step 5b")
 
     def test_general_words_not_a_login(self):
         text = read(SETUP).lower()

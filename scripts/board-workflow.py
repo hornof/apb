@@ -12,6 +12,7 @@ It ends with one of:
 - '"Item closed" is on.'                                         exit 0
 - '"Item closed" is off. ...' with the board's link and clicks    exit 1
 - what went wrong (bad arguments, no such board, gh failed)       exit 2
+  (an account that isn't on the board is told it needs Admin on it, setup step 5b)
 """
 import json
 import subprocess
@@ -19,6 +20,7 @@ import sys
 
 TIMEOUT = 60
 WORKFLOW = "Item closed"
+NO_ACCESS = "permission to access workflows"
 CLICKS = "Workflows → Item closed → Edit → set Status to Done → Save and turn on"
 
 READ = """query($owner: String!, $number: Int!) {
@@ -59,6 +61,9 @@ def main(argv, run=subprocess.run, out=print):
     args = ["gh", "api", "graphql", "-f", "query=" + READ, "-f", "owner=" + owner, "-F", "number=" + number]
     try:
         done = run(args, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT)
+        if done.returncode != 0 and NO_ACCESS in (done.stderr + done.stdout).lower():
+            raise Failed("The account `gh` runs as can't read the board's workflows: it needs Admin on the "
+                         "board (setup step 5b).")
         if done.returncode != 0:
             raise Failed("gh failed: %s" % (done.stderr or done.stdout).strip()[:300])
         answer = json.loads(done.stdout)
