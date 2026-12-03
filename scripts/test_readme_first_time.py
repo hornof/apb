@@ -11,6 +11,7 @@ Since #254 the README is the short version Luke approved, and the reference is d
 fact the old README held is checked where it now lives (Decision 6 a on PR #255): the README where it has
 an equivalent, otherwise the doc that says it, with a check that the README doesn't contradict it.
 """
+import hashlib
 import json
 import os
 import re
@@ -263,6 +264,16 @@ class Picture(unittest.TestCase):
            "your idea and which you approve, and the TDD, which takes your requirements and which you "
            "approve. Then, for each card: Build, Review, which ends when you merge, and Deploy.")
     FILES = ["docs/img/how-apb-works-light.svg", "docs/img/how-apb-works-dark.svg"]
+    # SHA-256 of the files approved on Dec 2 (PR #257 review): any other bytes are not the approved picture.
+    APPROVED = {
+        "docs/img/how-apb-works-light.svg": "21f475f9e7a37f277e92cfa4d5ea2bbfa8a186d44ac15f66fb8faf899bf25b2c",
+        "docs/img/how-apb-works-dark.svg": "4b1fd0003fede5b7e02cbe64564c3fb6503b04620b959215eab9d848422e27f9",
+    }
+
+    def test_each_file_is_the_approved_one_byte_for_byte(self):
+        for rel, digest in self.APPROVED.items():
+            with open(os.path.join(ROOT, rel), "rb") as f:
+                self.assertEqual(hashlib.sha256(f.read()).hexdigest(), digest, rel)
 
     def test_the_alt_text_says_what_the_picture_shows(self):
         alts = re.findall(r'<img [^>]*alt="([^"]*)"', read("README.md"))
