@@ -1,10 +1,10 @@
-"""Tests for #235: screenshots the reviewer shows on a Claude page must show. Run from the repo root:
+"""Tests for #235: screenshots the reviewer shows on a Claude artifact must show. Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts -p test_reviewer_screenshot_docs.py
 
-In random-quote-2 (PR #11) the reviewer published its screenshots as a Claude page with the PNGs as
+In random-quote-2 (PR #11) the reviewer published its screenshots as a Claude artifact with the PNGs as
 separate files, linked by relative path. The human saw broken-image icons: the artifact publishing rules
 only promise images as `data:` and `blob:` URIs. Embedding each PNG as a `data:` URI fixed it. So the
-reviewer's file says two things: screenshots on a Claude page are embedded as `data:` URIs, not linked as
+reviewer's file says two things: screenshots on a Claude artifact are embedded as `data:` URIs, not linked as
 separate files; and the reviewer checks the published page shows every image before linking it.
 """
 import os
@@ -42,12 +42,12 @@ class ReviewerScreenshotRules(unittest.TestCase):
         self.text = read(REVIEWER)
 
     def test_screenshots_on_a_claude_page_are_data_uris(self):
-        s = sentence_with(self.text, "screenshot", "Claude page", "`data:`")
-        self.assertIsNotNone(s, f"{REVIEWER} must say screenshots on a Claude page are `data:` URIs")
+        s = sentence_with(self.text, "screenshot", "Claude artifact", "`data:`")
+        self.assertIsNotNone(s, f"{REVIEWER} must say screenshots on a Claude artifact are `data:` URIs")
         self.assertIn("embed", s.lower(), s)
 
     def test_not_linked_as_separate_files(self):
-        s = sentence_with(self.text, "screenshot", "Claude page", "`data:`")
+        s = sentence_with(self.text, "screenshot", "Claude artifact", "`data:`")
         self.assertIsNotNone(s)
         self.assertRegex(s.lower(), r"not\b.*separate file", s)
 
