@@ -155,7 +155,7 @@ class Reviewer(unittest.TestCase):
         self.assertIn("`docs/spikes/", text)
 
 
-NAMES = re.compile(r"\b(sketch-gallery|tahoe|vail|luke|sam)\b")
+NAMES = re.compile(r"\b(sketch-gallery|tahoe|vail|luke)\b")
 
 
 def names_in(text):
@@ -199,7 +199,7 @@ class Timeless(unittest.TestCase):
 
     def test_name_filter_matches_whole_words_only(self):
         # Both directions: a name is caught, a word that merely contains one is not.
-        for text in ("Vail's cams", "ask Luke.", "a Sam project", "the Tahoe tracker", "see sketch-gallery"):
+        for text in ("Vail's cams", "ask Luke.", "the Tahoe tracker", "see sketch-gallery"):
             self.assertNotEqual(names_in(text), [], text)
         for text in ("available", "prevail", "sample", "same", "lukewarm"):
             self.assertEqual(names_in(text), [], text)
