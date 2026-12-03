@@ -25,3 +25,4 @@ No non-trivial work happens without a card: anything important, or that takes mo
 4. The board is the single source of truth for progress — no separate ROADMAP file.
    - A card moves to Done only when GitHub closes its issue. "Closes #N" in a merged PR closes it, and the "Item closed" automation moves the card. Nobody moves a card to Done by hand.
    - A PR closes exactly the cards it finishes. If a PR will do only part of a card, split that part into its own card before the PR opens.
+5. Hand off with the next step, the number of cards made and the board's link: "1 thing for you to do right now: type `/apb:build`." The build skill then builds the cards in Todo one after another, starting with the setup card, and the human merges each.

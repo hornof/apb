@@ -36,3 +36,4 @@ Before step 1: open an issue called "PRD" and add it to the project's board in I
    - Change the status line at the top to APPROVED, with the name and date.
    - Add a line to `docs/HISTORY.md`.
    - Ask the human to merge. Merging is gate 1. No TDD work before that.
+10. **After the merge, name the next step,** so the human never has to ask whether the PRD stage is done: "1 thing for you to do right now: type `/apb:tdd`."
