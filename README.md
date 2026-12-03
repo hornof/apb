@@ -5,7 +5,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/how-apb-works-dark.svg">
-    <img src="docs/img/how-apb-works-light.svg" width="720" alt="How an apb project runs. Your idea goes to Setup, then the PRD and the TDD, each of which you approve: once per project. Then, for each card: Build, Review, which ends when you merge, and Deploy.">
+    <img src="docs/img/how-apb-works-light.svg" width="720" alt="How an apb project runs. Claude runs six steps. Once per project: Setup, the PRD, which takes your idea and which you approve, and the TDD, which takes your requirements and which you approve. Then, for each card: Build, Review, which ends when you merge, and Deploy.">
   </picture>
 </p>
 

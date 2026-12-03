@@ -256,5 +256,29 @@ class Links(unittest.TestCase):
             self.assertIn(anchor, slugs, anchor)
 
 
+class Picture(unittest.TestCase):
+    # #256: the newer picture (approved Dec 2) shows that Claude runs all six steps and which input the
+    # PRD and TDD take. Its alt text says the same in words, for a reader who can't see it.
+    ALT = ("How an apb project runs. Claude runs six steps. Once per project: Setup, the PRD, which takes "
+           "your idea and which you approve, and the TDD, which takes your requirements and which you "
+           "approve. Then, for each card: Build, Review, which ends when you merge, and Deploy.")
+    FILES = ["docs/img/how-apb-works-light.svg", "docs/img/how-apb-works-dark.svg"]
+
+    def test_the_alt_text_says_what_the_picture_shows(self):
+        alts = re.findall(r'<img [^>]*alt="([^"]*)"', read("README.md"))
+        self.assertEqual(alts, [self.ALT])
+
+    def test_the_readme_uses_both_files(self):
+        readme = read("README.md")
+        self.assertIn('srcset="docs/img/how-apb-works-dark.svg"', readme)
+        self.assertIn('src="docs/img/how-apb-works-light.svg"', readme)
+
+    def test_each_file_has_a_title_and_a_description(self):
+        for rel in self.FILES:
+            svg = read(rel)
+            self.assertRegex(svg, r"<title[^>]*>[^<]+</title>", rel)
+            self.assertRegex(svg, r"<desc[^>]*>[^<]+</desc>", rel)
+
+
 if __name__ == "__main__":
     unittest.main()
