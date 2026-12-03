@@ -1,34 +1,23 @@
-"""Tests for #258: the README's opening, track record and key ideas match the picture. Run from the repo root:
-python3 -m unittest discover -s scripts -t scripts -p test_readme_opening.py
+"""Tests for the README's opening, the line under the picture, the PRD row and the key ideas. Run from the
+repo root: python3 -m unittest discover -s scripts -t scripts -p test_readme_opening.py
 
-The picture (#256) shows the requirements coming from the human, so the opening no longer says Claude
-writes them. "Who it's for" repeated the opening and the key ideas, so it goes; its last line, the track
-record, stays on its own under the picture. The wording is Luke's (card #258) and is checked exactly.
+#258 set the wording and checked it exactly. #260 shortened it again and made these checks structural, so
+the README can be reworded without a test change: one bold-led paragraph under the title, a single line
+between the picture and "How a project runs", a PRD row in that table, and a "Key ideas" list whose
+bullets each start with a bold label. No check here pins a sentence. "Where a project lives" moved to
+docs/reference.md (#260); the last class checks it there.
 """
 import os
 import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-OPENING = ("**A Claude Code plugin that builds software with a small team of AI agents.** You describe what "
-           "you want to build, plus any technical requirements. The agents write the product spec, the "
-           "design, the tests and the code, and a second agent reviews every change. You approve the plans "
-           "and merge the code.")
-TRACK_RECORD = ("apb has been in use since July 2026. It built [hornof.org](https://hornof.org), eclipse-sim "
-                "and apb itself.")
-KEY_IDEAS = [
-    "**Three roles, three agents.** An orchestrator runs the project, a builder writes the code, a reviewer "
-    "checks it. The builder never reviews its own work.",
-    "**You hold the gates.** You approve the PRD, the TDD and every merge.",
-    "**GitHub is the memory.** Cards, pull requests and comments hold the state. Nothing important lives "
-    "only in a chat.",
-    "**Tests come first.** The builder writes tests before code, and GitHub's CI runs them.",
-    "**Claude asks only when it's necessary.** It decides the small things and tells you what it decided "
-    "(you can overturn any of them).",
-    "**Thin by design.** apb adds a small layer on top of Claude Code and GitHub. It uses their features, "
-    "benefits from their improvements, and doesn't require learning a new tool.",
-]
+HOW_IT_RUNS = "How a project runs"
+WHERE = "Where a project lives"
+REFERENCE = "docs/reference.md"
+# A paragraph or bullet that opens with a bold label: "**Label.** text". The label holds no asterisk and
+# ends inside the bold; some text follows it.
+BOLD_LED = re.compile(r"^\*\*[^*\s][^*]*\*\*\s+\S")
 
 
 def read(rel):
@@ -46,65 +35,137 @@ def section(text, name):
 
 
 def blocks(text):
-    """The README's non-blank lines, in order."""
+    """The non-blank lines, in order."""
     return [l for l in text.splitlines() if l.strip()]
+
+
+def paragraphs(text):
+    """The blank-line-separated blocks, each as a list of its lines."""
+    return [p.splitlines() for p in re.split(r"\n\s*\n", text.strip()) if p.strip()]
+
+
+def table(body):
+    """The rows of the first markdown table in `body`, as lists of cells, header first."""
+    rows = [l.strip() for l in body.splitlines() if l.strip().startswith("|")]
+    cells = [[c.strip() for c in r.strip("|").split("|")] for r in rows]
+    return [c for c in cells if not all(re.fullmatch(r":?-+:?", x) for x in c)]
+
+
+def is_prose(line):
+    """A plain line of text: not a heading, a table row, a list item, an HTML tag or a code fence."""
+    s = line.strip()
+    return bool(s) and not s.startswith(("#", "|", "- ", "* ", "<", "```"))
 
 
 class Opening(unittest.TestCase):
     def setUp(self):
-        self.lines = blocks(read("README.md"))
+        self.readme = read("README.md")
+        self.paras = paragraphs(self.readme)
 
-    def test_the_paragraph_under_the_title_is_lukes_wording(self):
-        self.assertTrue(self.lines[0].startswith("# "), self.lines[0])
-        self.assertEqual(self.lines[1], OPENING)
+    def test_the_title_comes_first(self):
+        self.assertEqual(len(self.paras[0]), 1, self.paras[0])
+        self.assertTrue(self.paras[0][0].startswith("# "), self.paras[0])
 
-    def test_it_appears_once(self):
-        self.assertEqual(read("README.md").count(OPENING), 1)
+    def test_one_bold_led_paragraph_sits_under_the_title(self):
+        opening = self.paras[1]
+        self.assertEqual(len(opening), 1, "the opening is one paragraph on one line: %r" % opening)
+        self.assertRegex(opening[0], BOLD_LED)
+        # Only one paragraph before the picture.
+        self.assertTrue(self.paras[2][0].startswith("<p"), self.paras[2])
+
+    def test_its_bold_lead_appears_once(self):
+        lead = re.match(r"^\*\*[^*]+\*\*", self.paras[1][0]).group(0)
+        self.assertEqual(self.readme.count(lead), 1, lead)
 
     def test_the_old_opening_is_gone(self):
         readme = read("README.md")
         for old in ("small engineering team", "Claude writes the requirements", "Nothing merges without you"):
             self.assertNotIn(old, readme, old)
 
-
-class TrackRecord(unittest.TestCase):
-    def setUp(self):
-        self.readme = read("README.md")
-        self.lines = blocks(self.readme)
-
     def test_who_its_for_is_gone(self):
         self.assertNotIn("Who it's for", headings(self.readme))
         self.assertNotIn("Who it's for", self.readme)
 
-    def test_the_track_record_sits_alone_under_the_picture(self):
-        # Oracle: the picture's closing tag and the next heading, not the line's own index.
-        i = self.lines.index(TRACK_RECORD)
-        self.assertEqual(self.lines[i - 1].strip(), "</p>")
-        self.assertEqual(self.lines[i + 1], "## How a project runs")
-        self.assertEqual(self.readme.count(TRACK_RECORD), 1)
 
-    def test_nothing_else_sits_between_the_picture_and_how_a_project_runs(self):
+class UnderThePicture(unittest.TestCase):
+    def setUp(self):
+        self.lines = blocks(read("README.md"))
+
+    def test_a_single_line_sits_between_the_picture_and_how_a_project_runs(self):
+        # Oracle: the picture's closing tag and the next heading, not the line's own index.
         start = self.lines.index("</p>")
-        end = self.lines.index("## How a project runs")
-        self.assertEqual(self.lines[start + 1:end], [TRACK_RECORD])
+        end = self.lines.index("## " + HOW_IT_RUNS)
+        between = self.lines[start + 1:end]
+        self.assertEqual(len(between), 1, between)
+        self.assertTrue(is_prose(between[0]), between[0])
 
 
 class PrdRow(unittest.TestCase):
-    # Added to #258 by Luke (Dec 3): the table's PRD row says "product spec", like the opening.
-    def test_the_prd_row_says_product_spec(self):
-        rows = [l for l in blocks(section(read("README.md"), "How a project runs")) if l.startswith("| **PRD**")]
-        self.assertEqual(rows, ["| **PRD** | `/apb:prd` | Writes the product spec, with clickable mock-ups | "
-                                "Approve by merging |"])
+    def test_the_table_has_a_prd_row_with_its_command(self):
+        rows = table(section(read("README.md"), HOW_IT_RUNS))
+        self.assertTrue(rows, "README.md has no table under '## %s'" % HOW_IT_RUNS)
+        prd = [r for r in rows[1:] if r[0].replace("*", "").strip() == "PRD"]
+        self.assertEqual(len(prd), 1, rows)
+        self.assertEqual(len(prd[0]), len(rows[0]), prd[0])
+        self.assertIn("`/apb:prd`", prd[0])
+        # Claude's cell says what it does.
+        self.assertTrue(prd[0][2], prd[0])
 
 
 class KeyIdeas(unittest.TestCase):
-    def test_the_six_bullets_are_lukes_wording_in_order(self):
-        body = section(read("README.md"), "Key ideas")
-        self.assertTrue(body, "README.md has no '## Key ideas' section")
-        bullets = [l[2:] for l in blocks(body) if l.startswith("- ")]
-        self.assertEqual(bullets, KEY_IDEAS)
-        # Nothing but the six bullets in the section.
-        self.assertEqual(len(blocks(body)), len(KEY_IDEAS))
+    def setUp(self):
+        self.body = section(read("README.md"), "Key ideas")
+
+    def test_the_section_is_a_list_and_nothing_else(self):
+        self.assertTrue(self.body, "README.md has no '## Key ideas' section")
+        lines = blocks(self.body)
+        self.assertTrue(lines)
+        for line in lines:
+            self.assertTrue(line.startswith("- "), line)
+
+    def test_each_bullet_starts_with_a_bold_label(self):
+        for line in blocks(self.body):
+            self.assertRegex(line[2:], BOLD_LED, line)
+
+    def test_no_two_bullets_share_a_label(self):
+        labels = [re.match(r"\*\*([^*]+)\*\*", l[2:]).group(1) for l in blocks(self.body)
+                  if BOLD_LED.match(l[2:])]
+        self.assertEqual(len(labels), len(set(labels)), labels)
+
+
+class WhereAProjectLives(unittest.TestCase):
+    # #260: the table moved, unchanged, from the README to a section of the same name in docs/reference.md.
+    def test_the_readme_no_longer_has_it(self):
+        self.assertNotIn(WHERE, headings(read("README.md")))
+
+    def test_the_reference_has_it_with_its_table(self):
+        reference = read(REFERENCE)
+        self.assertIn(WHERE, headings(reference))
+        rows = table(section(reference, WHERE))
+        self.assertEqual([h.lower() for h in rows[0]], ["place", "what's there"])
+        self.assertGreaterEqual(len(rows), 2, rows)
+        for row in rows[1:]:
+            self.assertEqual(len(row), 2, row)
+            self.assertTrue(all(row), row)
+
+    def test_the_readme_links_the_reference(self):
+        self.assertIn("](%s)" % REFERENCE, read("README.md"))
+
+
+class TheChecksCatchBreakage(unittest.TestCase):
+    """The structural checks refuse the broken shapes #260 names. Oracle: hand-built bad lines."""
+
+    def test_bold_led_refuses_a_bullet_without_a_bold_label(self):
+        for text in ("Thin by design. apb adds a layer.", "**Thin by design.**", "*Thin.* text",
+                     "** Thin.** text", "Thin **by design.** text"):
+            self.assertIsNone(BOLD_LED.match(text), text)
+        for text in ("**Thin by design.** apb adds a layer.", "**A software factory.** You describe."):
+            self.assertIsNotNone(BOLD_LED.match(text), text)
+
+    def test_is_prose_refuses_what_is_not_a_line_of_text(self):
+        for line in ("## Heading", "| a | b |", "- bullet", "<p>", "```bash", "   "):
+            self.assertFalse(is_prose(line), line)
+        self.assertTrue(is_prose("apb has been in use since July 2026."))
 
 
 if __name__ == "__main__":

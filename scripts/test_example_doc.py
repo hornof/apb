@@ -306,7 +306,8 @@ class Readme(unittest.TestCase):
         total = elapsed_total(read(PAGE))
         self.assertIsNotNone(total)
         line = next(l for l in read("README.md").splitlines() if "](docs/example.md)" in l)
-        self.assertIn("over about %s" % total, line)
+        # #260: the README's line names the page's total, in whatever words around it.
+        self.assertIn(total, line)
         others = set(re.findall(r"about ([\d½]+ hours?|\d+ h \d+ min)", line)) - {total}
         self.assertEqual(others, set(), line)
 
