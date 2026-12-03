@@ -81,7 +81,8 @@ class PlaybookSection(unittest.TestCase):
 
 class OtherDocsPointToIt(unittest.TestCase):
     def test_readme_has_it_before_the_list_of_pieces(self):
-        readme = read("README.md")
+        # The section and the list of pieces moved from the README to docs/reference.md (#254).
+        readme = read("docs/reference.md")
         names = headings(readme)
         self.assertIn(SECTION, names)
         self.assertLess(names.index(SECTION), names.index("What's in the box"))
@@ -95,7 +96,7 @@ class OtherDocsPointToIt(unittest.TestCase):
     def test_the_machine_is_called_the_laptop(self):
         # One name per thing: where the orchestrator and the agents run is "the laptop", never "computer".
         texts = {"playbook section": section(read("docs/playbook.md"), SECTION),
-                 "README section": section(read("README.md"), SECTION),
+                 "reference section": section(read("docs/reference.md"), SECTION),
                  "template line": next(l for l in read("templates/CLAUDE-template.md").splitlines()
                                        if l.startswith("- **Orchestrator**"))}
         for name, text in texts.items():
@@ -111,7 +112,7 @@ class OtherDocsPointToIt(unittest.TestCase):
 
     def test_every_quoted_mention_uses_the_exact_name(self):
         # One name per thing: any quoted "How the orchestrator ... talk" is the section's own name.
-        for rel in ("README.md", "docs/playbook.md", "templates/CLAUDE-template.md", "agents/builder.md",
+        for rel in ("README.md", "docs/reference.md", "docs/playbook.md", "templates/CLAUDE-template.md", "agents/builder.md",
                     "agents/reviewer.md", "skills/build/SKILL.md"):
             for quoted in re.findall(r'"(How the orchestrator[^"]*)"', read(rel)):
                 self.assertEqual(quoted, SECTION, rel)

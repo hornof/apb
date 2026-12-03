@@ -6,6 +6,10 @@ example. So the README opens with that path (what you need, install, the command
 example) and keeps its reference sections below it. The commands are the names settled in #98. The
 advisor stays out, apart from one line saying an optional second reviewer can read the coordination
 issue (Luke on #25, Dec 1). The example is card #198: until it is built, one marked line holds its place.
+
+Since #254 the README is the short version Luke approved, and the reference is docs/reference.md. Each
+fact the old README held is checked where it now lives (Decision 6 a on PR #255): the README where it has
+an equivalent, otherwise the doc that says it, with a check that the README doesn't contradict it.
 """
 import json
 import os
@@ -20,6 +24,14 @@ INSTALL = "Install"
 FIRST_PROJECT = "Your first project"
 EXAMPLE = "The start-to-finish example"
 REFERENCE = "The process"
+# Since #254 the install commands and the example link sit together under one heading.
+TRY_IT = "Try it"
+HOW_IT_RUNS = "How a project runs"
+LEARN_MORE = "Learn more"
+REFERENCE_DOC = "docs/reference.md"
+PROCESS = "The process"
+PLAYBOOK_PROCESS = "The steps"
+EXAMPLE_DOC = "docs/example.md"
 # The reference sections other tests read; each stays, below the first-time path.
 REFERENCE_SECTIONS = ["The process", "How apb checks quality", "How the orchestrator and the agents talk",
                       "What's in the box"]
@@ -55,32 +67,55 @@ def skills():
                   if os.path.isfile(os.path.join(ROOT, "skills", n, "SKILL.md")))
 
 
+def table(body):
+    """The rows of the first markdown table in `body`, as lists of cells, header first."""
+    rows = [l.strip() for l in body.splitlines() if l.strip().startswith("|")]
+    cells = [[c.strip() for c in r.strip("|").split("|")] for r in rows]
+    return [c for c in cells if not all(re.fullmatch(r":?-+:?", x) for x in c)]
+
+
 class Order(unittest.TestCase):
+    # Since #254 (Decision 6 a on PR #255) the README is the short first-time path: what apb is, how a
+    # project runs, then "Try it" (needs, install, the example), and last "Learn more", which links the
+    # reference. The old headings are gone; the same facts are checked where they now live.
     def setUp(self):
         self.names = headings(read("README.md"))
 
     def test_the_first_time_path_comes_first_in_order(self):
-        path = [WHAT_YOU_NEED, INSTALL, FIRST_PROJECT, EXAMPLE]
+        path = [HOW_IT_RUNS, TRY_IT, LEARN_MORE]
         for name in path:
             self.assertIn(name, self.names)
-        self.assertEqual(self.names[:len(path)], path)
+        # The path in order, and nothing after it: the pointer to the reference is the last section.
+        self.assertEqual([n for n in self.names if n in path], path)
+        self.assertEqual(self.names[-2:], [TRY_IT, LEARN_MORE])
 
     def test_the_reference_sections_stay_below_it(self):
+        # The three moved sections live in docs/reference.md, and the whole process in the playbook's
+        # "The steps"; the README keeps none of them above the first-time path and links both below it.
+        reference = headings(read(REFERENCE_DOC))
         for name in REFERENCE_SECTIONS:
-            self.assertIn(name, self.names)
-            self.assertGreater(self.names.index(name), self.names.index(EXAMPLE), name)
+            if name == PROCESS:
+                self.assertIn(PLAYBOOK_PROCESS, headings(read("docs/playbook.md")))
+            else:
+                self.assertIn(name, reference, name)
+            self.assertNotIn(name, self.names, name)
+        readme = read("README.md")
+        for target in ("(%s)" % REFERENCE_DOC, "(docs/playbook.md)"):
+            self.assertIn(target, section(readme, LEARN_MORE), target)
+            self.assertNotIn(target, readme[:readme.index("## %s\n" % TRY_IT)], target)
 
 
 class WhatYouNeed(unittest.TestCase):
     def test_names_claude_code_github_and_gh(self):
-        body = section(read("README.md"), WHAT_YOU_NEED)
+        # "What you need" is now the first paragraph of "Try it".
+        body = section(read("README.md"), TRY_IT)
         for word in ("Claude Code", "GitHub", "`gh`"):
             self.assertIn(word, body, word)
 
 
 class Install(unittest.TestCase):
     def setUp(self):
-        self.body = section(read("README.md"), INSTALL)
+        self.body = section(read("README.md"), TRY_IT)
         market = json.loads(read(".claude-plugin/marketplace.json"))
         self.market = market["name"]
         self.plugin = market["plugins"][0]["name"]
@@ -103,19 +138,31 @@ class FirstProject(unittest.TestCase):
         self.body = section(self.readme, FIRST_PROJECT)
 
     def test_names_every_skill_as_a_command(self):
-        # Oracle: the skills folder.
-        top = first_time(self.readme)
+        # Oracle: the skills folder. Since #254 the README names only the commands the human types;
+        # the start-to-finish example, which the README sends every newcomer to, names every one.
+        example = read(EXAMPLE_DOC)
         for name in skills():
-            self.assertIn("`/apb:%s`" % name, top, name)
+            self.assertIn("`/apb:%s`" % name, example, name)
+        # The README doesn't contradict it: test_names_no_command_without_a_skill below.
 
     def test_names_no_command_without_a_skill(self):
         for name in re.findall(r"/apb:([a-z]+)", self.readme):
             self.assertIn(name, skills(), name)
 
     def test_the_steps_follow_the_process(self):
-        where = [self.body.find("`/apb:%s`" % name) for name in ORDER]
+        # The example's step headings give every step in process order, `/apb:cards` included.
+        steps = [h for h in headings(read(EXAMPLE_DOC)) if h.startswith("Step ")]
+        text = "\n".join(steps)
+        where = [text.find("`/apb:%s`" % name) for name in ORDER]
         self.assertNotIn(-1, where, ORDER)
         self.assertEqual(where, sorted(where))
+        # The README's "How a project runs" table gives the commands the human types in the same order;
+        # cards is not typed (Claude runs it on its own), so the table leaves it out.
+        rows = table(section(self.readme, HOW_IT_RUNS))
+        self.assertEqual([h.lower() for h in rows[0][:2]], ["phase", "you type"])
+        typed = [re.findall(r"`/apb:([a-z]+)`", r[1]) for r in rows[1:]]
+        typed = [t[0] for t in typed if t]
+        self.assertEqual(typed, [n for n in ORDER if n != "cards"])
 
     def test_a_teammate_is_sent_to_the_collaborator_guide(self):
         self.assertIn("(docs/collaborator-guide.md)", first_time(self.readme))
@@ -144,7 +191,7 @@ def example_problems(body):
 
 class Example(unittest.TestCase):
     def setUp(self):
-        self.body = section(read("README.md"), EXAMPLE)
+        self.body = section(read("README.md"), TRY_IT)
 
     def test_links_the_example_or_holds_its_place(self):
         self.assertEqual(example_problems(self.body), [])
@@ -178,11 +225,19 @@ class Advisor(unittest.TestCase):
         self.assertNotIn("cowork", self.readme.lower())
 
     def test_one_line_names_the_optional_second_reviewer(self):
-        lines = [l for l in self.readme.splitlines() if "second reviewer" in l.lower()]
+        # Since #254 the README leaves the optional second reader out. The coordination issue's own
+        # first comment, which setup step 5h writes into every project, names it in one sentence.
+        m = re.search(r"\"(This is the project's coordination issue[^\"]*)\"", read("skills/setup/SKILL.md"))
+        self.assertIsNotNone(m)
+        body = m.group(1)
+        lines = [s for s in re.split(r"(?<=[.!?])\s+", body) if "second" in s.lower()]
         self.assertEqual(len(lines), 1, lines)
         self.assertIn("optional", lines[0].lower())
-        self.assertIn("coordination issue", lines[0])
-        self.assertIn(lines[0], first_time(self.readme))
+        self.assertIn("coordination issue", body)
+        # The README doesn't contradict it: any line on a second reviewer or advisor says optional.
+        for line in self.readme.splitlines():
+            if "second reviewer" in line.lower() or "advisor" in line.lower():
+                self.assertIn("optional", line.lower(), line)
 
 
 class Links(unittest.TestCase):

@@ -11,6 +11,8 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTION = "How apb checks quality"
+# The section moved from the README to docs/reference.md (#254).
+REFERENCE = "docs/reference.md"
 HERE = os.path.basename(__file__)
 
 # Well-known testing, CI and preview tools. The section may name any of them only if the rest of
@@ -60,12 +62,15 @@ def table(body):
 
 
 def rest_of_apb():
-    """Every file in apb except the README and the test files, as one text."""
+    """Every file in apb except the README, docs/reference.md (which now holds the section) and the test
+    files, as one text."""
     texts = []
     for top in ("agents", "docs", "hooks", "scripts", "skills", "templates"):
         for folder, _, files in os.walk(os.path.join(ROOT, top)):
             for name in files:
                 if name.startswith("test_") or name == HERE or name.endswith(".pyc"):
+                    continue
+                if os.path.join(folder, name) == os.path.join(ROOT, REFERENCE):
                     continue
                 with open(os.path.join(folder, name), encoding="utf-8") as f:
                     texts.append(f.read())
@@ -76,15 +81,21 @@ class Section(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.readme = read("README.md")
-        cls.body = section(cls.readme, SECTION)
+        cls.reference = read(REFERENCE)
+        cls.body = section(cls.reference, SECTION)
         cls.text = flat(cls.body)
         cls.rows = table(cls.body)
 
     def test_is_near_the_top(self):
-        order = headings(self.readme)
+        # Since #254 the section opens docs/reference.md: "The process", which stood just above it in the
+        # old README, moved nowhere (the README's "How a project runs" replaces it), so the section comes
+        # first (Decision 6 a on PR #255). The README links the reference and keeps no copy.
+        order = headings(self.reference)
         self.assertIn(SECTION, order)
-        self.assertEqual(order[order.index(SECTION) - 1], "The process")
+        self.assertEqual(order.index(SECTION), 0)
         self.assertLess(order.index(SECTION), order.index("What's in the box"))
+        self.assertIn("](%s)" % REFERENCE, self.readme)
+        self.assertNotIn(SECTION, headings(self.readme))
 
     def test_table_gives_tool_catch_and_when_for_each_check(self):
         self.assertEqual([h.lower() for h in self.rows[0]], ["check", "tool", "what it catches", "when it runs"])
@@ -132,7 +143,7 @@ class ApbsOwnCode(unittest.TestCase):
     """The section says apb's own code is checked the same way. These keep that true."""
 
     def test_the_section_says_so(self):
-        self.assertIn("apb's own code is checked the same way", flat(section(read("README.md"), SECTION)))
+        self.assertIn("apb's own code is checked the same way", flat(section(read(REFERENCE), SECTION)))
 
     def test_every_script_and_hook_has_a_test_file(self):
         for top in ("scripts", "hooks"):

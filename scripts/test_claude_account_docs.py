@@ -172,7 +172,7 @@ class OtherDocs(unittest.TestCase):
             self.assertIn("Claude's own GitHub account (setup step 5), signed or not", text, rel)
 
     def test_readme_lists_the_script(self):
-        self.assertIn("`scripts/claude-account.py`", read("README.md"))
+        self.assertIn("`scripts/claude-account.py`", read("docs/reference.md"))
 
 
 class NoTokenInTheRepo(unittest.TestCase):

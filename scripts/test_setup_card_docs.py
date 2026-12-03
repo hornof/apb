@@ -202,10 +202,19 @@ class ClaudeRunsTheCardsStep(unittest.TestCase):
     merges; the human doesn't type it."""
 
     def test_the_readme_says_claude_runs_it(self):
-        item = [l for l in read("README.md").splitlines() if l.startswith("4. `/apb:cards`")]
-        self.assertEqual(len(item), 1)
-        self.assertIn("You don't type it", item[0])
-        self.assertIn("on its own right after the TDD merges", item[0])
+        # Since #254 the README has no step list (Decision 6 a on PR #255). The example's step 4, where the
+        # README sends newcomers, says it, and so does the cards skill itself.
+        m = re.search(r"^## Step 4: Cards, `/apb:cards`\n(.*?)(?=^## |\Z)", read("docs/example.md"), re.S | re.M)
+        self.assertIsNotNone(m)
+        item = [l for l in m.group(1).splitlines() if "`/apb:cards`" in l]
+        self.assertEqual(len(item), 1, item)
+        self.assertIn("You don't type", item[0])
+        self.assertIn("right after the TDD merges, Claude runs `/apb:cards` on its own", item[0])
+        skill = flat(read(CARDS))
+        self.assertIn("Claude runs this skill on its own right after the TDD merges", skill)
+        self.assertIn("the human doesn't type `/apb:cards`", skill)
+        # The README doesn't contradict it: it never tells the human to type `/apb:cards`.
+        self.assertNotIn("/apb:cards", read("README.md"))
 
     def test_the_example_says_claude_runs_it(self):
         text = read("docs/example.md")
@@ -284,10 +293,12 @@ class UpdateReadsTheCardsSkill(unittest.TestCase):
         self.assertFalse(self.update.PROJECT_FILE.fullmatch(TDD))
 
     def test_the_docs_name_the_cards_skill(self):
-        for rel in ("scripts/apb-update.py", "skills/update/SKILL.md", "README.md"):
+        # The pieces table moved from the README to docs/reference.md (#254); the README still names no TDD.
+        for rel in ("scripts/apb-update.py", "skills/update/SKILL.md", "docs/reference.md"):
             text = read(rel)
             self.assertIn(CARDS, text, rel)
             self.assertNotIn(TDD, text, rel)
+        self.assertNotIn(TDD, read("README.md"), "README.md")
 
 
 class Example(unittest.TestCase):

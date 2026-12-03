@@ -309,7 +309,7 @@ class SkillsReadTheLevel(unittest.TestCase):
 
 class ReadmeListsTheForms(unittest.TestCase):
     def test_templates_row_names_the_prototype_forms(self):
-        row = next(l for l in read("README.md").splitlines() if l.startswith("| `templates/`"))
+        row = next(l for l in read("docs/reference.md").splitlines() if l.startswith("| `templates/`"))
         self.assertRegex(row, r"[Pp]rototype")
 
 

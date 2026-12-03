@@ -184,7 +184,7 @@ class TheCoordinationLine(unittest.TestCase):
 class TheAdvisorIsOptional(unittest.TestCase):
     """The card's list of places that speak of the advisor. Where they define it or the coordination
     issue, they call it optional; none says the coordination issue is the advisor's channel."""
-    PLACES = ["templates/CLAUDE-template.md", "README.md", "docs/playbook.md", SETUP,
+    PLACES = ["templates/CLAUDE-template.md", "README.md", "docs/reference.md", "docs/playbook.md", SETUP,
               "skills/review/SKILL.md", "scripts/card-times.py", "scripts/comment-author.py",
               "scripts/consistency-check.py", "scripts/decision-check.py"]
     OPTIONAL = re.compile(r"optional|if the project has one|if there is one", re.I)
@@ -237,19 +237,30 @@ class TheReadme(unittest.TestCase):
     def setUp(self):
         self.readme = read("README.md")
 
-    def step_1(self):
-        return [l for l in self.readme.splitlines() if l.startswith("1. `/apb:setup`")][0]
+    # Since #254 the README has no step list and no second-reviewer line (Decision 6 a on PR #255): what
+    # setup ends with is in the start-to-finish example and setup's own hand-off step, and the optional
+    # second reader is on the project CLAUDE.md template's line about the coordination issue.
 
     def test_step_1_lists_the_coordination_issue(self):
-        line = self.step_1()
-        self.assertIn("It ends with", line)
-        self.assertIn("coordination issue", line[line.index("It ends with"):])
+        line = [l for l in read("docs/example.md").splitlines() if l.startswith("- Setup's last message")]
+        self.assertEqual(len(line), 1, line)
+        self.assertIn("coordination issue", line[0])
+        self.assertIn("links the coordination issue", steps()["7"])
+        # The README doesn't contradict it: its Setup row says what setup does, nothing it ends with.
+        row = [l for l in self.readme.splitlines() if l.startswith("| **Setup** |")]
+        self.assertEqual(len(row), 1, row)
+        self.assertNotIn("ends with", row[0])
 
     def test_the_second_reviewer_line_reads_true(self):
         # It sends people to the issue on the `coordination:` line; setup now writes that line.
-        line = [l for l in self.readme.splitlines() if "second reviewer" in l.lower()][0]
-        self.assertIn("`coordination:`", line)
+        lines = read(TEMPLATE).splitlines()
+        line = [i for i, l in enumerate(lines) if "optional advisor" in l.lower()]
+        self.assertEqual(len(line), 1, line)
+        self.assertIn("coordination issue named here", lines[line[0]])
+        self.assertRegex(lines[line[0] + 1], r"^- coordination:")
         self.assertIn("`- coordination: #<N>`", substeps("5")[0][STEP])
+        # The README doesn't contradict it: it names no second reviewer.
+        self.assertNotIn("second reviewer", self.readme.lower())
 
 
 if __name__ == "__main__":

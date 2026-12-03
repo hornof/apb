@@ -44,10 +44,10 @@ Steps marked [unconfirmed] describe output this page inferred from apb's instruc
 
 ## Before you start
 
-- apb installed, as in the [README](../README.md#install).
+- apb installed, as in the [README](../README.md#try-it).
 - Claude Code on a Claude subscription. Either the desktop app or the terminal works; where they differ, this page says so.
 - A GitHub account, with `git` and `gh` installed. Setup checks both and walks you through logging `gh` in.
-- Node.js. [unconfirmed] The TDD for a web page picks tests that run on Node (the README's defaults are Vitest and Playwright), and Claude installs those itself, but not Node. Install the LTS version from nodejs.org before you start.
+- Node.js. [unconfirmed] The TDD for a web page picks tests that run on Node (the [reference](reference.md#how-apb-checks-quality)'s defaults are Vitest and Playwright), and Claude installs those itself, but not Node. Install the LTS version from nodejs.org before you start.
 
 ## Step 1: Setup, `/apb:setup`
 
