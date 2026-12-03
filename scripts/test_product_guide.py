@@ -231,7 +231,7 @@ class TheGuide(unittest.TestCase):
         self.assertIn("An issue in the Inbox or the Backlog never carries `build`", text)
 
     def test_one_name_for_the_label(self):
-        for rel in (GUIDE, "docs/playbook.md", "README.md", "skills/cards/SKILL.md"):
+        for rel in (GUIDE, "docs/playbook.md", "README.md", "docs/reference.md", "skills/cards/SKILL.md"):
             self.assertNotIn("future work", read(rel).lower(), rel)
 
     def test_collect_is_a_real_option_of_card_times(self):
@@ -268,7 +268,7 @@ class TheGuide(unittest.TestCase):
 
 class OtherDocsPointToIt(unittest.TestCase):
     def test_readme_lists_it(self):
-        rows = section(read("README.md"), "What's in the box")
+        rows = section(read("docs/reference.md"), "What's in the box")
         self.assertIn("| `%s` |" % GUIDE, rows)
 
     def test_playbook_points_to_it(self):

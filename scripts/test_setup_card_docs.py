@@ -284,10 +284,12 @@ class UpdateReadsTheCardsSkill(unittest.TestCase):
         self.assertFalse(self.update.PROJECT_FILE.fullmatch(TDD))
 
     def test_the_docs_name_the_cards_skill(self):
-        for rel in ("scripts/apb-update.py", "skills/update/SKILL.md", "README.md"):
+        # The pieces table moved from the README to docs/reference.md (#254); the README still names no TDD.
+        for rel in ("scripts/apb-update.py", "skills/update/SKILL.md", "docs/reference.md"):
             text = read(rel)
             self.assertIn(CARDS, text, rel)
             self.assertNotIn(TDD, text, rel)
+        self.assertNotIn(TDD, read("README.md"), "README.md")
 
 
 class Example(unittest.TestCase):

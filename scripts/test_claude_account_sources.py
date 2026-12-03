@@ -239,7 +239,7 @@ class RealGit(unittest.TestCase):
 
 class Docs(unittest.TestCase):
     def test_readme_lists_the_script(self):
-        with open(os.path.join(HERE, "..", "README.md"), encoding="utf-8") as f:
+        with open(os.path.join(HERE, "..", "docs", "reference.md"), encoding="utf-8") as f:
             self.assertIn("`scripts/claude-account-sources.py`", f.read())
 
 

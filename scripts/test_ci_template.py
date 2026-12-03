@@ -205,7 +205,7 @@ class DocsAgree(unittest.TestCase):
         self.assertIn("--add-label full-tests", read("skills/review/SKILL.md"))
 
     def test_readme_lists_the_template(self):
-        self.assertRegex(read("README.md"), r"`templates/`[^\n]*CI workflow")
+        self.assertRegex(read("docs/reference.md"), r"`templates/`[^\n]*CI workflow")
 
 
 if __name__ == "__main__":

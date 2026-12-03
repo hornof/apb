@@ -220,7 +220,8 @@ class Readme(unittest.TestCase):
         self.assertEqual(step1.count("offers"), 1, step1)
 
     def test_setup_row_calls_it_optional(self):
-        row = next(l for l in self.text.splitlines() if l.startswith("| `skills/setup` |"))
+        # The pieces table moved to docs/reference.md (#254).
+        row = next(l for l in read("docs/reference.md").splitlines() if l.startswith("| `skills/setup` |"))
         self.assertIn("At commercial grade it also offers Claude its own GitHub account, an add-on that is off by "
                       "default; at prototype level it isn't offered.", row)
         self.assertEqual(row.count("offers"), 1, row)

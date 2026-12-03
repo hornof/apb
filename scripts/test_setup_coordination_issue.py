@@ -184,7 +184,7 @@ class TheCoordinationLine(unittest.TestCase):
 class TheAdvisorIsOptional(unittest.TestCase):
     """The card's list of places that speak of the advisor. Where they define it or the coordination
     issue, they call it optional; none says the coordination issue is the advisor's channel."""
-    PLACES = ["templates/CLAUDE-template.md", "README.md", "docs/playbook.md", SETUP,
+    PLACES = ["templates/CLAUDE-template.md", "README.md", "docs/reference.md", "docs/playbook.md", SETUP,
               "skills/review/SKILL.md", "scripts/card-times.py", "scripts/comment-author.py",
               "scripts/consistency-check.py", "scripts/decision-check.py"]
     OPTIONAL = re.compile(r"optional|if the project has one|if there is one", re.I)

@@ -74,14 +74,14 @@ class TheOtherPlacesPointToIt(unittest.TestCase):
         self.assertNotRegex(step, r"update the plugin yourself: `python3")
 
     def test_the_readme_row_says_once_per_round(self):
-        row = [l for l in read("README.md").splitlines() if l.startswith("| `scripts/plugin-update.py`")]
+        row = [l for l in read("docs/reference.md").splitlines() if l.startswith("| `scripts/plugin-update.py`")]
         self.assertEqual(len(row), 1)
         self.assertIn("end of a round", row[0])
         self.assertIn(SECTION, row[0])
 
     def test_nothing_else_says_a_version_raising_merge_means_a_new_session(self):
         # Every doc the orchestrator reads, outside the playbook's section.
-        files = [os.path.join("docs", "playbook.md"), "README.md"]
+        files = [os.path.join("docs", "playbook.md"), "README.md", os.path.join("docs", "reference.md")]
         for folder in ("skills", "agents"):
             for here, _, names in os.walk(os.path.join(ROOT, folder)):
                 files += [os.path.relpath(os.path.join(here, n), ROOT) for n in names if n.endswith(".md")]

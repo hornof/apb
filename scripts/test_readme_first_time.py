@@ -20,6 +20,8 @@ INSTALL = "Install"
 FIRST_PROJECT = "Your first project"
 EXAMPLE = "The start-to-finish example"
 REFERENCE = "The process"
+# Since #254 the install commands and the example link sit together under one heading.
+TRY_IT = "Try it"
 # The reference sections other tests read; each stays, below the first-time path.
 REFERENCE_SECTIONS = ["The process", "How apb checks quality", "How the orchestrator and the agents talk",
                       "What's in the box"]
@@ -80,7 +82,7 @@ class WhatYouNeed(unittest.TestCase):
 
 class Install(unittest.TestCase):
     def setUp(self):
-        self.body = section(read("README.md"), INSTALL)
+        self.body = section(read("README.md"), TRY_IT)
         market = json.loads(read(".claude-plugin/marketplace.json"))
         self.market = market["name"]
         self.plugin = market["plugins"][0]["name"]
@@ -144,7 +146,7 @@ def example_problems(body):
 
 class Example(unittest.TestCase):
     def setUp(self):
-        self.body = section(read("README.md"), EXAMPLE)
+        self.body = section(read("README.md"), TRY_IT)
 
     def test_links_the_example_or_holds_its_place(self):
         self.assertEqual(example_problems(self.body), [])

@@ -23,8 +23,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP_WORDS = re.compile(r"MAP\.md|MAP-template|map[- ]artifact|project map|\bthe map\b|\bmap's\b", re.I)
 
 # Every file that holds a rule or a hook, or tells a person how a project is laid out.
-RULE_FILES = ("README.md", "docs/playbook.md", "docs/example.md", "docs/collaborator-guide.md",
-              "docs/product-guide.md")
+RULE_FILES = ("README.md", "docs/reference.md", "docs/playbook.md", "docs/example.md",
+              "docs/collaborator-guide.md", "docs/product-guide.md")
 RULE_FOLDERS = ("templates", "skills", "agents", "hooks", "scripts")
 
 # The update skill names docs/MAP.md on purpose: it moves an existing project off it.

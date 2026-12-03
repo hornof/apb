@@ -10,7 +10,8 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOCS = ("skills/build/SKILL.md", "docs/playbook.md", "skills/autobuild/SKILL.md", "README.md")
+DOCS = ("skills/build/SKILL.md", "docs/playbook.md", "skills/autobuild/SKILL.md", "README.md",
+        "docs/reference.md")
 
 
 def read(rel):
