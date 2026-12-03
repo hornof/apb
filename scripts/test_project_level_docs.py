@@ -1,10 +1,13 @@
-"""Tests for #213: a project is prototype or commercial grade, chosen once at setup. Run from the repo root:
+"""Tests for #213 and #262: a project is prototype or production, chosen once at setup. Run from the repo root:
 python3 -m unittest discover -s scripts -t scripts -p test_project_level_docs.py
 
 Done when:
 - The playbook names both levels and lists every add-on.
-- Setup asks the level once and writes the CLAUDE.md line (`- level: prototype` or `- level: commercial`).
-- A project with no level line is treated as commercial grade, so existing projects don't change.
+- Setup asks the level once and writes the CLAUDE.md line (`- level: prototype` or `- level: production`).
+- A project with no level line is treated as production, so existing projects don't change.
+- #262 renamed commercial grade to production. A project set up before then has `- level: commercial`
+  (or `commercial grade`) on its line: every skill, template and doc that reads the line reads it as
+  production, and no other mention of the old name is left.
 
 The oracle for "every add-on" is the card's own list (hornof/apb#213, "Change"), copied here as
 ADD_ONS, not read from the playbook. No apb script or hook reads the `level:` line, so the tests
@@ -18,9 +21,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLAYBOOK = "docs/playbook.md"
 SETUP = "skills/setup/SKILL.md"
 TEMPLATE = "templates/CLAUDE-template.md"
-SECTION = "Prototype or commercial grade"
+SECTION = "Prototype or production"
 
-# The card's list of what commercial grade adds, each as the words that must name it.
+# The card's list of what production adds, each as the words that must name it.
 ADD_ONS = {
     "three browsers at two widths": [r"three browsers", r"two (screen )?widths"],
     "mutation testing": [r"mutation testing"],
@@ -59,7 +62,7 @@ def steps():
     return {parts[i]: flat(parts[i + 1]) for i in range(1, len(parts), 2)}
 
 
-LEVEL_LINE = re.compile(r"^- level: (prototype|commercial)\s*$", re.M)
+LEVEL_LINE = re.compile(r"^- level: (prototype|production|commercial)\s*$", re.M)
 
 
 def section():
@@ -74,7 +77,8 @@ class PlaybookNamesBothLevels(unittest.TestCase):
     def test_both_levels_are_named_in_bold(self):
         text = sections(read(PLAYBOOK))[SECTION]
         self.assertIn("**Prototype**", text)
-        self.assertIn("**Commercial grade**", text)
+        self.assertIn("**Production**", text)
+        self.assertNotIn("**Commercial grade**", text)
 
     def test_one_process_nothing_dropped(self):
         s = section()
@@ -112,8 +116,8 @@ class PlaybookNamesBothLevels(unittest.TestCase):
     def test_both_lines_and_the_default_are_given(self):
         s = section()
         self.assertIn("`- level: prototype`", s)
-        self.assertIn("`- level: commercial`", s)
-        self.assertRegex(s, r"no (`level:` |level )line[^.]*commercial grade")
+        self.assertIn("`- level: production`", s)
+        self.assertRegex(s, r"no (`level:` |level )line is production")
         self.assertRegex(s, r"existing projects|set up before")
 
     def test_chosen_once_at_setup(self):
@@ -137,9 +141,9 @@ class PlaybookNamesBothLevels(unittest.TestCase):
         steps_text = flat(sections(read(PLAYBOOK))["The steps"])
         self.assertIn('"%s"' % SECTION, steps_text)
 
-    def test_testing_section_marks_the_commercial_tests(self):
+    def test_testing_section_marks_the_production_tests(self):
         testing = flat(sections(read(PLAYBOOK))["Testing and models"])
-        self.assertRegex(testing, r"[Cc]ommercial grade")
+        self.assertRegex(testing, r"\(production; a prototype keeps")
 
 
 class SetupAsksOnce(unittest.TestCase):
@@ -153,7 +157,8 @@ class SetupAsksOnce(unittest.TestCase):
         m = re.search(r"which level(.*?)Write the answer", self.step)
         self.assertIsNotNone(m, self.step[:300])
         ask = m.group(1)
-        self.assertLess(ask.index("Prototype"), ask.index("Commercial grade"))
+        self.assertLess(ask.index("Prototype"), ask.index("Production:"))
+        self.assertNotIn("Commercial", ask)
         self.assertRegex(ask, r"Prototype \(recommended\)")
         self.assertRegex(ask, r"[Pp]rototype is the default")
 
@@ -172,7 +177,8 @@ class SetupAsksOnce(unittest.TestCase):
 
     def test_writes_the_line(self):
         self.assertIn("`- level: prototype`", self.step)
-        self.assertIn("`- level: commercial`", self.step)
+        self.assertIn("`- level: production`", self.step)
+        self.assertNotIn("`- level: commercial`", self.step)
 
     def test_asked_before_the_initial_commit(self):
         self.assertLess(self.step.index("which level"), self.step.index("Push an initial commit"))
@@ -184,8 +190,8 @@ class TemplateLine(unittest.TestCase):
         lines = [l for l in read(TEMPLATE).splitlines() if l.startswith("- level:")]
         self.assertEqual(len(lines), 1)
         self.assertRegex(lines[0], r"^- level: <[^>]+>$")
-        self.assertIn("prototype", lines[0])
-        self.assertIn("commercial", lines[0])
+        self.assertIn("prototype or production", lines[0])
+        self.assertIn("old name `commercial`", lines[0])
 
     def test_unfilled_template_line_is_not_a_level(self):
         # The placeholder isn't a level; setup must replace it (setup step 1 fills every placeholder).
@@ -197,12 +203,14 @@ class TemplateLine(unittest.TestCase):
         self.assertTrue(lines[v + 1].startswith("- level:"), lines[v + 1])
 
 
-class NoLineMeansCommercial(unittest.TestCase):
+class NoLineMeansProduction(unittest.TestCase):
     def test_update_skill_adds_no_level_line(self):
         body = flat(read("skills/update/SKILL.md"))
         self.assertRegex(body, r"`level:` line")
         self.assertRegex(body, r"[Nn]ever add[^.]*`level:` line|[Dd]on't add[^.]*`level:` line")
-        self.assertRegex(body, r"commercial grade")
+        self.assertRegex(body, r"no level line, or with the old name `commercial` on it, is production")
+        # Both directions: the update skill leaves an old value alone rather than rewriting it.
+        self.assertRegex(body, r"leave an old `commercial` on the line as it is")
 
 
 class StagesFollowTheLevel(unittest.TestCase):
@@ -211,7 +219,7 @@ class StagesFollowTheLevel(unittest.TestCase):
             body = flat(read(rel))
             self.assertIn("`level:` line", body, rel)
             self.assertRegex(body, r"one page", rel)
-            self.assertRegex(body, r"[Cc]ommercial grade", rel)
+            self.assertRegex(body, r"[Pp]roduction, and a project with no level line", rel)
 
     def test_tdd_test_plan_follows_the_level(self):
         body = flat(read("skills/tdd/SKILL.md"))
@@ -221,6 +229,70 @@ class StagesFollowTheLevel(unittest.TestCase):
     def test_cards_ci_follows_the_level(self):
         body = flat(read("skills/cards/SKILL.md"))
         self.assertRegex(body, r"[Pp]rototype[^.]*one browser[^.]*one width")
+
+
+
+# Every file that reads the level line, and the words in it that read the old name as production (#262).
+# The oracle is this list, written from the card, not read from the files.
+OLD_NAME_READERS = {
+    PLAYBOOK: r"may have `- level: commercial` \(or `commercial grade`\) on its line, and every step reads that as production",
+    TEMPLATE: r"no level line, or with the old name `commercial` on it, is production",
+    SETUP: r"At production level \(also a project with no level line, or with the old name `commercial` on it\)",
+    "skills/prd/SKILL.md": r"[Pp]roduction, and a project with no level line or with the old name `commercial` on it, gets the full-length PRD",
+    "skills/tdd/SKILL.md": r"Production, and a project with no level line or with the old name `commercial` on it, gets the full-length TDD",
+    "skills/cards/SKILL.md": r"`templates/ci-template.yml` at production level, and for a project with no level line or with the old name `commercial` on it",
+    "skills/update/SKILL.md": r"no level line, or with the old name `commercial` on it, is production",
+    "templates/ci-prototype-template.yml": r"A production project,\s*# or one with no level line or the old name commercial on it, starts from ci-template.yml",
+}
+# Readers that branch only on prototype: anything else, old name included, gets the production path.
+PROTOTYPE_ONLY_READERS = ["skills/review/SKILL.md"]
+
+
+class OldNameMeansProduction(unittest.TestCase):
+    def test_each_reader_reads_the_old_name_as_production(self):
+        for rel, pat in OLD_NAME_READERS.items():
+            text = read(rel) if rel.endswith(".yml") else flat(read(rel))
+            self.assertRegex(text, pat, rel)
+
+    def test_a_reader_that_branches_only_on_prototype_names_no_other_level(self):
+        for rel in PROTOTYPE_ONLY_READERS:
+            body = flat(read(rel))
+            self.assertIn("At prototype level", body, rel)
+            self.assertNotRegex(body, r"[Aa]t production level|[Cc]ommercial", rel)
+
+    def test_every_file_that_names_the_level_line_is_a_listed_reader(self):
+        # Both directions: a new reader of the line must be added to one of the lists above.
+        listed = set(OLD_NAME_READERS) | set(PROTOTYPE_ONLY_READERS)
+        for top in ("skills", "templates", "agents"):
+            for d, _, names in os.walk(os.path.join(ROOT, top)):
+                for n in names:
+                    rel = os.path.relpath(os.path.join(d, n), ROOT)
+                    body = read(rel)
+                    if re.search(r"`level:` line|level line|At prototype level|at prototype level", body):
+                        self.assertIn(rel, listed | {"templates/TDD-prototype-template.md",
+                                                     "templates/PRD-prototype-template.md"}, rel)
+
+    def test_the_old_name_appears_only_where_it_is_read_as_production(self):
+        # Outside the tests and HISTORY, "commercial" is said only to read the old value as production.
+        for top in ("docs", "skills", "agents", "templates", "hooks", "scripts"):
+            for d, _, names in os.walk(os.path.join(ROOT, top)):
+                for n in names:
+                    rel = os.path.relpath(os.path.join(d, n), ROOT)
+                    if n.startswith("test_") or rel == "docs/HISTORY.md" or not n.endswith((".md", ".py", ".yml")):
+                        continue
+                    for i, line in enumerate(read(rel).splitlines(), 1):
+                        if re.search(r"[Cc]ommercial", line):
+                            self.assertIn(rel, OLD_NAME_READERS, "%s:%d" % (rel, i))
+                            self.assertRegex(line, r"old name|commercial grade`\)|was called commercial grade|`- level: commercial`",
+                                             "%s:%d" % (rel, i))
+        for rel in ("README.md",):
+            self.assertNotRegex(read(rel), r"[Cc]ommercial", rel)
+
+    def test_a_level_line_with_either_name_parses(self):
+        for line, level in (("- level: prototype", "prototype"), ("- level: production", "production"),
+                            ("- level: commercial", "commercial")):
+            self.assertEqual(LEVEL_LINE.search(line).group(1), level)
+        self.assertIsNone(LEVEL_LINE.search("- level: staging"))
 
 
 if __name__ == "__main__":

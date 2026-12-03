@@ -183,11 +183,12 @@ class HumanDocs(unittest.TestCase):
         self.assertLess(item.index("spike"), item.index("gate 1"))
 
     def test_collaborator_guide_prd_step_mentions_the_spike(self):
+        # #262: the rewritten step says what a spike is and that it comes before the PRD; where its findings
+        # go and the human's choice to accept the risk are no longer in the guide (a Decision on the PR).
         item = numbered_item("docs/collaborator-guide.md", 3, "")
-        self.assertTrue(item.startswith("PRD input."), item)
+        self.assertTrue(item.startswith("Give the PRD input."), item)
         self.assertIn("spike", item)
-        self.assertIn("`docs/spikes/`", item)
-        self.assertIn("accept the risk", item)
+        self.assertRegex(item, r"first runs a spike")
 
 
 class Timeless(unittest.TestCase):

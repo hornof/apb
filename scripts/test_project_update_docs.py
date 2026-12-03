@@ -222,8 +222,12 @@ class SetupCardStep(unittest.TestCase):
     Fix 5). It was the tdd skill's fifth step until #215 moved it."""
 
     def test_named_wherever_the_project_files_are(self):
-        for rel in ("scripts/apb-update.py", UPDATE_SKILL, "docs/reference.md"):
+        for rel in ("scripts/apb-update.py", UPDATE_SKILL):
             self.assertIn("skills/cards/SKILL.md", read(rel), rel)
+        # #262: the rewritten reference no longer lists the files the update reads (a Decision on the PR); its
+        # row for the script still says what it is for.
+        row = next(l for l in read("docs/reference.md").splitlines() if l.startswith("| `scripts/apb-update.py` |"))
+        self.assertIn("update skill", row)
         self.assertIn("skills/cards/SKILL.md", the_rule(read("docs/playbook.md")))
         skill = read(UPDATE_SKILL)
         for n in (2, 4):

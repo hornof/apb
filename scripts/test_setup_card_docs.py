@@ -183,18 +183,21 @@ class CollaboratorGuide(unittest.TestCase):
         text = read("docs/collaborator-guide.md")
         return flat(re.search(r"^%d\. (.*?)(?=^\d+\. |\Z)" % n, text, re.S | re.M).group(1))
 
+    # #262: the rewritten guide is checked by its shape: step 5 is the TDD and ends at the second approval,
+    # step 6 is the build and its first card is the tests and hosting.
     def test_the_tdd_step_sets_up_nothing(self):
         step = self.item(5)
-        self.assertIn("**TDD.**", step)
-        self.assertTrue(step.rstrip().endswith("Saying yes and then merging is gate 2."), step)
-        for gone in ("sets up", "proves the setup", "small PR"):
+        self.assertRegex(step, r"^\*\*[^*]*TDD\.\*\*")
+        self.assertRegex(step.rstrip(), r"second approval\.$")
+        for gone in ("sets up", "proves the setup", "small PR", "hosting"):
             self.assertNotIn(gone, step, gone)
 
     def test_the_build_step_starts_with_the_setup_card(self):
         step = self.item(6)
         self.assertIn("**Build.**", step)
-        self.assertIn("The first item is the Tests and hosting card", step)
-        self.assertIn("its own PR proves they work", step)
+        first = next(s for s in step.split(". ") if "first card" in s.lower())
+        for words in ("hosting", "tests"):
+            self.assertIn(words, first, first)
 
 
 class ClaudeRunsTheCardsStep(unittest.TestCase):
@@ -204,12 +207,13 @@ class ClaudeRunsTheCardsStep(unittest.TestCase):
     def test_the_readme_says_claude_runs_it(self):
         # Since #254 the README has no step list (Decision 6 a on PR #255). The example's step 4, where the
         # README sends newcomers, says it, and so does the cards skill itself.
+        # #262: the rewritten step says it by its first line, "You type nothing", under a heading that names
+        # the command.
         m = re.search(r"^## Step 4: Cards, `/apb:cards`\n(.*?)(?=^## |\Z)", read("docs/example.md"), re.S | re.M)
         self.assertIsNotNone(m)
-        item = [l for l in m.group(1).splitlines() if "`/apb:cards`" in l]
-        self.assertEqual(len(item), 1, item)
-        self.assertIn("You don't type", item[0])
-        self.assertIn("right after the TDD merges, Claude runs `/apb:cards` on its own", item[0])
+        first = m.group(1).strip().split("\n\n")[0]
+        self.assertTrue(first.startswith("You type nothing."), first)
+        self.assertIn("Right after the TDD merges", first)
         skill = flat(read(CARDS))
         self.assertIn("Claude runs this skill on its own right after the TDD merges", skill)
         self.assertIn("the human doesn't type `/apb:cards`", skill)
@@ -221,11 +225,12 @@ class ClaudeRunsTheCardsStep(unittest.TestCase):
         step = re.search(r"^## [^\n]*`/apb:cards`.*?(?=^## )", text, re.S | re.M).group(0)
         self.assertNotIn("type `/apb:cards`", step)
         self.assertNotIn("skip typing", step)
-        self.assertIn("Claude runs `/apb:cards` on its own", step)
+        # #262: the step table at the top says the reader types nothing at the cards step.
+        row = next(l for l in text.splitlines() if l.startswith("| 4. Cards |"))
+        self.assertEqual(row.split("|")[2].strip(), "nothing", row)
         first = step.split("\n\n")[1]
         self.assertNotIn("[unconfirmed]", first)
-        intro = text.split("\n\n")[1]
-        self.assertIn("Claude runs the fifth, `/apb:cards`, on its own", intro)
+        self.assertTrue(first.startswith("You type nothing."), first)
 
     def test_the_skills_and_guide_agree(self):
         # The skills are what Claude runs, so they're checked; the playbook's sentence is prose (#188).
@@ -233,8 +238,10 @@ class ClaudeRunsTheCardsStep(unittest.TestCase):
         self.assertIn("on your own", tdd[max(tdd)])
         self.assertIn("don't wait for the human to type it", tdd[max(tdd)])
         self.assertIn("Claude runs this skill on its own", flat(read(CARDS)))
+        # #262: the guide's build step says Claude puts the cards on the board right after the TDD merges.
         guide = flat(read("docs/collaborator-guide.md"))
-        self.assertIn("Claude puts the work on the repo's project board on its own", guide)
+        self.assertRegex(guide, r"Right after the TDD merges, Claude puts the work on the project's [^.]*board")
+        self.assertNotIn("type `/apb:cards`", guide)
 
 
 class ReviewNotes3And6(unittest.TestCase):
@@ -294,10 +301,15 @@ class UpdateReadsTheCardsSkill(unittest.TestCase):
 
     def test_the_docs_name_the_cards_skill(self):
         # The pieces table moved from the README to docs/reference.md (#254); the README still names no TDD.
-        for rel in ("scripts/apb-update.py", "skills/update/SKILL.md", "docs/reference.md"):
+        for rel in ("scripts/apb-update.py", "skills/update/SKILL.md"):
             text = read(rel)
             self.assertIn(CARDS, text, rel)
             self.assertNotIn(TDD, text, rel)
+        # #262: the rewritten reference names the skill by its folder and no longer lists the files the update
+        # reads (a Decision on the PR).
+        reference = read("docs/reference.md")
+        self.assertIn("`%s`" % os.path.dirname(CARDS), reference)
+        self.assertNotIn(TDD, reference)
         self.assertNotIn(TDD, read("README.md"), "README.md")
 
 
@@ -311,15 +323,20 @@ class Example(unittest.TestCase):
         return m.group(0)
 
     def test_the_cards_step_puts_the_setup_card_on_top(self):
+        # #262: the step lists the cards in build order, the Tests and hosting card first.
         cards = self.section("`/apb:cards`")
         self.assertIn(TITLE, cards)
-        self.assertIn("on top", cards)
+        self.assertIn("in build order", cards)
+        items = [l for l in cards.splitlines() if re.match(r"\d\. ", l)]
+        self.assertTrue(items[0].startswith("1. \"%s\"" % TITLE), items)
 
     def test_ci_and_hosting_are_built_as_the_setup_card(self):
         setup = self.section("Tests and hosting[^\n]*`/apb:build`")
         # #198 round 2: one /apb:build builds the cards one after another, so the reader no longer
         # tells it to stop after the top card.
-        for word in (TITLE, "CI", "GitHub Pages", "full-tests", "one after another"):
+        # #262: the step names the CI by its tool, GitHub Actions; at prototype level the `full-tests` label
+        # starts nothing, so the rewritten page doesn't name it.
+        for word in (TITLE, "GitHub Actions", "GitHub Pages", "one after another"):
             self.assertIn(word, setup, word)
 
     def test_the_tdd_step_sets_up_nothing(self):

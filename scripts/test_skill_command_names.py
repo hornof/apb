@@ -21,9 +21,10 @@ OLD = ["apb-setup", "apb-prd", "apb-tdd", "apb-board", "apb-build", "apb-loop", 
 # A slash command for an apb skill, in any form: "/apb:x", "/apb:apb-x" or "/apb-x", not after a path character.
 COMMAND = re.compile(r"(?<![\w./>-])/(apb:|apb-)([a-z]+(?:-[a-z]+)*)")
 # Old names that may stay, each for a reason: a script's file name, a real repo name a test keeps out of
-# the docs, and a fixture of real review comments from Nov 22 quoted word for word.
+# the docs, and a fixture of real review comments from Nov 22 quoted word for word. The playbook archive
+# was deleted in #262 (nothing read it), so it is no longer listed here.
 KEEP = {"apb-update.py", "apb-setup-test"}
-ARCHIVES = {"docs/playbook-archive.md", "scripts/test_consistency_check_2026_11_22.json"}
+ARCHIVES = {"scripts/test_consistency_check_2026_11_22.json"}
 
 
 def files():
