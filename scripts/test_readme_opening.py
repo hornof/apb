@@ -77,8 +77,14 @@ class Opening(unittest.TestCase):
         lead = re.match(r"^\*\*[^*]+\*\*", self.paras[1][0]).group(0)
         self.assertEqual(self.readme.count(lead), 1, lead)
 
+    def test_the_old_opening_is_gone(self):
+        readme = read("README.md")
+        for old in ("small engineering team", "Claude writes the requirements", "Nothing merges without you"):
+            self.assertNotIn(old, readme, old)
+
     def test_who_its_for_is_gone(self):
         self.assertNotIn("Who it's for", headings(self.readme))
+        self.assertNotIn("Who it's for", self.readme)
 
 
 class UnderThePicture(unittest.TestCase):

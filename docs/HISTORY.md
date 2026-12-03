@@ -4,7 +4,7 @@ The history of apb, one entry per stage, oldest first. The PRs hold the details;
 
 ## 2026-12-03: Build (the README round)
 
-Four cards: #254 (PR #255), #256 (PR #257), #258 (PR #259) and #260.
+Four cards: #254 (PR #255), #256 (PR #257), #258 (PR #259) and #260 (PR #261).
 
 - **A short README for first-time readers.** Luke rewrote the README for someone who has never seen apb: what it is, a picture of how a project runs, the phases in one table, and how to try it. The reference sections ("How apb checks quality", "How the orchestrator and the agents talk", "What's in the box") moved, text unchanged, to `docs/reference.md` (#254).
 - **Every fact checked where it now lives.** Many tests read facts from the old README's step list. Rather than delete them, each now checks the doc that says the fact, plus a check that the README doesn't contradict it (Decision 6 a on PR #255).
