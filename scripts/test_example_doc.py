@@ -396,6 +396,21 @@ class Ending(unittest.TestCase):
         for words in ("the example is done", "optional", "CLAUDE.md", "grooming"):
             self.assertIn(words, self.block, words)
 
+    def test_the_ending_wins_over_the_plugin_updates_grooming_ask(self):
+        # Review Fix 1 on #245: if main moved during the run, the round-end update's hand-off names the grooming
+        # message. The block says Claude gives the update's first line but still ends with the example's ending.
+        for words in ("If the plugin update runs", "its first line", "still end with this ending",
+                      "not the grooming message"):
+            self.assertIn(words, self.block, words)
+        self.assertIn("If the plugin update ran", self.last)
+        self.assertIn("still ends with the example's ending", self.last)
+
+    def test_the_setup_pr_carries_the_ending_into_claude_md(self):
+        # Review item 3 on #245: the reader can check the ending landed in CLAUDE.md through the Setup PR.
+        step1 = section(self.text, r"Step 1")
+        line = next(l for l in step1.splitlines() if "opens a PR called \"Setup\"" in l)
+        self.assertIn("and the example's ending", line)
+
     def test_the_round_leaves_no_history_for_later(self):
         self.assertIn("Build entry", self.last)
         self.assertIn("docs/HISTORY.md", self.last)

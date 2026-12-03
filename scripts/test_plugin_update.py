@@ -200,6 +200,16 @@ class AlreadyLatest(Clean):
             self.assertNotIn(ASK, r.stdout)
             self.assertNotIn(GROOM, r.stdout)
 
+    def test_the_playbook_sends_the_grooming_message_here_when_nothing_ran(self):
+        # Review Fix 2 on #245: the playbook's "says what to send" rule agrees with the one-line skip.
+        with open(os.path.join(os.path.dirname(HERE), "docs", "playbook.md"), encoding="utf-8") as f:
+            rule = next(l for l in f.read().splitlines() if "The hand-off always says what to send" in l)
+        self.assertIn("ran nothing", rule)
+        self.assertIn("hasn't compacted", rule)
+        # Short words only: the playbook's rule (test_playbook_rules) is that tests pin no sentence of it.
+        self.assertIn("grooming message", rule)
+        self.assertIn("this session", rule)
+
     def test_main_unreadable_is_no_reason_to_skip(self):
         rig = Rig(session="0.3.99", main="fail", installs="0.3.99")
         r = rig.run("--next", "12")

@@ -83,7 +83,7 @@ PRD input, to post on the PRD input issue:
 - How to split the build: two cards after the Tests and hosting card. Card 1: the page with a random quote, live on GitHub Pages. Card 2: the "Another quote" button.
 
 How the example ends, to keep in the project's CLAUDE.md:
-- This project is apb's start-to-finish example. When card 2 merges and the live page works, say the example is done, link the live site, and say the rest is optional. Don't start grooming or a next round.
+- This project is apb's start-to-finish example. When card 2 merges and the live page works, say the example is done, link the live site, and say the rest is optional. Don't start grooming or a next round. If the plugin update runs at the end, give its first line, but still end with this ending, not the grooming message.
 ```
 
 What you may still be asked to do, since Claude can't do these for you:
@@ -103,7 +103,7 @@ What Claude does on its own:
 - Skips Claude's own GitHub account, as your block says, without asking.
 - Switches on the board's "Item closed" workflow, which moves a closed issue's card to Done. It does this in Chrome signed in as you. Without Claude in Chrome, it gives you the board's link and the clicks: Workflows → Item closed → Edit → set Status to Done → Save and turn on.
 - Opens the "Coordination" issue: the thread for anything that isn't about one card. It stays open and never goes on the board.
-- Pushes a `setup` branch and opens a PR called "Setup" with the rest: the permission rules (`.claude/settings.json`), and the coordination issue's line in `CLAUDE.md`. The Setup card moves to In review when the PR opens, and the PR closes it.
+- Pushes a `setup` branch and opens a PR called "Setup" with the rest: the permission rules (`.claude/settings.json`), and the coordination issue's line and the example's ending in `CLAUDE.md`. The Setup card moves to In review when the PR opens, and the PR closes it.
 
 Your turn: merge the "Setup" PR on GitHub, with the green merge button. Never merge with a git command; Claude never merges at all. The merge moves the Setup card to Done.
 
@@ -224,7 +224,7 @@ Merge it. Claude checks the live page again. Then do the PR's check on the live 
 
 That's the whole path, twice. Card 2 was the round's last card, so its PR also wrote the Build entry in `docs/HISTORY.md`; nothing is left for later.
 
-What you should see: Claude's last message says the example is done, links the live site at `https://<your login>.github.io/random-quote/`, and says the rest is optional: [What a real project adds](#what-a-real-project-adds) and [When you're done](#when-youre-done). It doesn't start grooming or a next round, as your block's last line asked. If the apb plugin is already at the latest version, the round's plugin update runs nothing and says so in one line. [unconfirmed] With Todo empty and nothing open, the message ends with a line that starts "All clear".
+What you should see: Claude's last message says the example is done, links the live site at `https://<your login>.github.io/random-quote/`, and says the rest is optional: [What a real project adds](#what-a-real-project-adds) and [When you're done](#when-youre-done). It doesn't start grooming or a next round, as your block's last line asked. If the apb plugin is already at the latest version, the round's plugin update runs nothing and says so in one line. If the plugin update ran, because apb put out a new version during your run, the message also says which version it installed, and still ends with the example's ending, not a message to send for grooming. [unconfirmed] With Todo empty and nothing open, the message ends with a line that starts "All clear".
 
 ## What a real project adds
 
