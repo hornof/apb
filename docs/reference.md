@@ -22,6 +22,16 @@ apb's own code is checked the same way. Every script and hook has its own test f
 
 The orchestrator (the main Claude Code session, the one the human talks to) starts each builder and reviewer with a written brief. It can message one while it runs, gets each one's final report, and can read each one's full log. All of them run in Claude Code on the same laptop, so the orchestrator sees everything they do; an orchestrator in the cloud couldn't, and the human would have to copy chats across by hand. Where the logs are, and how to drill down when a step looks wrong: the playbook's "How the orchestrator and the agents talk".
 
+## Where a project lives
+
+| Place | What's there |
+|---|---|
+| GitHub repo | Code, PRD, TDD, pull requests and reviews |
+| GitHub Projects board | Every card and where it stands |
+| Your computer | The project folder Claude Code works in |
+| Claude artifacts | Clickable mock-ups |
+| Live site | What the last merge published |
+
 ## What's in the box
 
 | Piece | What it does |

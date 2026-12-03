@@ -1,6 +1,6 @@
 # apb: Agentic Programming Blueprint
 
-**A Claude Code plugin that builds software with a small team of AI agents.** You describe what you want to build, plus any technical requirements. The agents write the product spec, the design, the tests and the code, and a second agent reviews every change. You approve the plans and merge the code.
+**A software factory packaged as a Claude Code plugin.** You describe what you want to build, plus any technical requirements. A small team of AI agents writes the product spec, the design, the tests and the code, and an independent agent reviews every change. You approve the plans and merge the code.
 
 <p align="center">
   <picture>
@@ -26,22 +26,9 @@ Build, Review and Deploy repeat for each card. `/apb:autobuild` runs them over s
 
 ## Key ideas
 
-- **Three roles, three agents.** An orchestrator runs the project, a builder writes the code, a reviewer checks it. The builder never reviews its own work.
-- **You hold the gates.** You approve the PRD, the TDD and every merge.
+- **Thin by design.** apb adds a small layer on top of Claude Code and GitHub. It uses their existing features, will benefit from their future improvements, and doesn't require learning new tools.
+- **Three roles, three agents.** An orchestrator runs the project, a builder writes the code, an independent reviewer checks it.
 - **GitHub is the memory.** Cards, pull requests and comments hold the state. Nothing important lives only in a chat.
-- **Tests come first.** The builder writes tests before code, and GitHub's CI runs them.
-- **Claude asks only when it's necessary.** It decides the small things and tells you what it decided (you can overturn any of them).
-- **Thin by design.** apb adds a small layer on top of Claude Code and GitHub. It uses their features, benefits from their improvements, and doesn't require learning a new tool.
-
-## Where a project lives
-
-| Place | What's there |
-|---|---|
-| GitHub repo | Code, PRD, TDD, pull requests and reviews |
-| GitHub Projects board | Every card and where it stands |
-| Your computer | The project folder Claude Code works in |
-| Claude artifacts | Clickable mock-ups |
-| Live site | What the last merge published |
 
 ## Two levels
 
