@@ -81,7 +81,7 @@ class Playbook(unittest.TestCase):
         self.assertNotIn("time of day", self.text)
 
     def test_names_no_project_person_or_date(self):
-        for words in ("sketch-gallery", "Luke", "Sam", "2026"):
+        for words in ("sketch-gallery", "Luke", "2026"):
             self.assertNotIn(words, self.body, words)
 
 

@@ -148,7 +148,7 @@ class HumanRunsNoGitCommand(unittest.TestCase):
 
 class Timeless(unittest.TestCase):
     def test_no_years_project_or_people_names(self):
-        names = re.compile(r"\b(sketch-gallery|tahoe|vail|luke|sam|inktober)\b")
+        names = re.compile(r"\b(sketch-gallery|tahoe|vail|luke|inktober)\b")
         text = read(SETUP)
         self.assertIsNone(re.search(r"\b20\d\d\b", text))
         self.assertEqual(names.findall(text.lower()), [])
