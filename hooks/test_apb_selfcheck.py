@@ -1052,6 +1052,84 @@ class ProjectVersion(unittest.TestCase):
         self.assertIsNone(version.project_note(repo, "0.3.60"))
 
 
+class AccountByLevel(unittest.TestCase):
+    """#233: Claude's own GitHub account is a commercial-grade add-on, off by default, and setup doesn't offer
+    it at prototype level. So on a project whose CLAUDE.md says `- level: prototype`, gh posting as the human
+    is ✅, not ❌. Commercial grade, and a project with no level line (commercial, playbook "Prototype or
+    commercial grade"), keep the rule from before: posting as the human is ❌."""
+
+    def world(self, level_line):
+        w = World()
+        with open(os.path.join(w.project, "CLAUDE.md"), "w") as f:
+            f.write("# Repo rules (apb)\n\ncoordination: #25\n%s" % (level_line + "\n" if level_line else ""))
+        return w
+
+    def test_prototype_posting_as_the_human_passes(self):
+        w = self.world("- level: prototype")
+        w.break_login()
+        ok, rest = lines_of(w.context())["GitHub account"]
+        self.assertTrue(ok, rest)
+        self.assertIn("hornof", rest)
+        self.assertIn("prototype", rest)
+
+    def test_prototype_with_claudes_account_still_passes(self):
+        ok, rest = lines_of(self.world("- level: prototype").context())["GitHub account"]
+        self.assertTrue(ok, rest)
+        self.assertIn("hornof-claude", rest)
+
+    def test_commercial_posting_as_the_human_still_fails(self):
+        w = self.world("- level: commercial")
+        w.break_login()
+        ok, rest = lines_of(w.context())["GitHub account"]
+        self.assertFalse(ok, rest)
+        self.assertIn("the human's own account", rest)
+
+    def test_commercial_with_claudes_account_passes(self):
+        self.assertTrue(lines_of(self.world("- level: commercial").context())["GitHub account"][0])
+
+    def test_the_whole_block_is_green_on_a_prototype_posting_as_the_human(self):
+        w = self.world("- level: prototype")
+        w.break_login()
+        r = subprocess.run([sys.executable, SCRIPT, "--print", "--project", w.project] + w.args(),
+                           capture_output=True, text=True, timeout=60, env=w.env(), stdin=subprocess.DEVNULL)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertTrue(all(ok for ok, _ in lines_of(r.stdout).values()), r.stdout)
+
+    def test_any_level_line_against_any_login(self):
+        """Random level lines and logins, checked against an oracle written here: the line is ✅ when gh's
+        login can be read and is not the human's, or when the project is a prototype. Only an exact
+        `- level: prototype` line makes a prototype; anything else (no line, commercial, the template's
+        unfilled placeholder, another word, the words inside another line) is commercial grade."""
+        m = load()
+        variants = [(None, False), ("- level: prototype", True), ("- level: prototype  ", True),
+                    ("- level: commercial", False), ("- level: Prototype", False), ("level: prototype", False),
+                    ("- level: <prototype or commercial; setup asks once>", False),
+                    ("- level: prototype-ish", False), ("Not a prototype: - level: prototype", False)]
+        logins = ["hornof", "hornof-claude", "HORNOF", None]
+        rng = random.Random(233)
+        w = World()
+        saved = os.environ.get("GH_TOKEN")
+        os.environ["GH_TOKEN"] = "t"
+        try:
+            for _ in range(40):
+                line, proto = rng.choice(variants)
+                login = rng.choice(logins)
+                with open(os.path.join(w.project, "CLAUDE.md"), "w") as f:
+                    f.write("# Repo rules (apb)\n\n%s\n" % (line or ""))
+                w.cfg["token_login"] = login
+                w.write_gh()
+                ctx = m.Context(project=w.project, plugin_root=w.plugin, gh=w.gh, timeout=5, wait=0.5,
+                                roots=[], home=w.home, hook=False)
+                ok, rest = m.check_account(ctx)
+                expected = login is not None and (proto or login.lower() != "hornof")
+                self.assertEqual(ok, expected, (line, login, rest))
+        finally:
+            if saved is None:
+                os.environ.pop("GH_TOKEN")
+            else:
+                os.environ["GH_TOKEN"] = saved
+
+
 class HooksFile(unittest.TestCase):
     def test_it_runs_at_session_start_before_the_first_message(self):
         with open(HOOKS_JSON) as f:

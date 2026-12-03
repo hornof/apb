@@ -135,7 +135,8 @@ class SetupReadsTheWorkflowThroughTheApi(unittest.TestCase):
 
     def test_no_account_path_still_reads_it(self):
         body = steps()["5"]
-        self.assertRegex(body, r"says no[^.]*step 5%s" % WORKFLOW_STEP)
+        # #233: the account is an off-by-default add-on, so the path is "the account off", not "says no".
+        self.assertRegex(body, r"account off[^.]*step 5%s" % WORKFLOW_STEP)
 
 
 class CardsStepThreeReadsItToo(unittest.TestCase):

@@ -119,7 +119,7 @@ class SetupCommitsAreByTheAccount(unittest.TestCase):
     def test_step_1_holds_setup_changes_until_step_5e(self):
         body = steps()["1"]
         self.assertIn("made but not committed until step 5e shows the account", body)
-        self.assertIn("said no to it", body)
+        self.assertIn("the account stays off", body)  # #233: off by default, not a "no"
         self.assertRegex(body, r"commit them all at once")
 
     def test_step_4c_does_not_commit_before_5e(self):
@@ -145,7 +145,8 @@ class SetupCommitsAreByTheAccount(unittest.TestCase):
 
     def test_no_account_commits_right_away(self):
         body = steps()["5"]
-        self.assertRegex(body, r"says no[^.]*commits the `setup` branch changes")
+        # #233: the account is an off-by-default add-on, so the path is "the account off", not "says no".
+        self.assertRegex(body, r"account off[^.]*commits the `setup` branch changes")
 
 
 class Step7IsOneCommandHere(unittest.TestCase):

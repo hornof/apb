@@ -126,8 +126,9 @@ class ReuseAnEarlierAccount(unittest.TestCase):
         self.assertIn("oldest", self.text)
         self.assertRegex(self.text, r"name a different one|names? another")
 
-    def test_no_earlier_project_recommends_a_new_account(self):
-        self.assertIn("If it finds none, recommend a new account and go on with step a.", self.text)
+    def test_no_earlier_project_goes_on_with_a_new_account(self):
+        # #233: the account is an off-by-default add-on, so setup no longer recommends one; a yes goes on.
+        self.assertIn("If it finds none, a yes to the add-on goes on with step a, a new account.", self.text)
         # No pointer to the skill as it was before this change.
         self.assertNotIn("as before", self.text)
         self.assertNotIn("ask as below", self.text)

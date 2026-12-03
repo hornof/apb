@@ -43,7 +43,7 @@ The builder and reviewer each start fresh, with their own instructions, and can'
 
 On a shared project, the project owner approves the gates and merges. To bring in another person, assign them an issue or ask them to review a PR.
 
-On GitHub, the orchestrator, the builders and the reviewers all act as Claude's own GitHub account, a second account the human makes once (setup step 5). GitHub then shows which PRs, comments, commits and board moves are Claude's and which are the human's. The role signature at the end of each post, such as `— Claude (reviewer)`, tells the Claude roles apart. The advisor posts through its own connection as the human, with its signature. Without the account, Claude uses the human's login and only the signatures tell them apart.
+On GitHub, Claude posts under the human's login by default, and the role signature at the end of each post, such as `— Claude (reviewer)`, tells Claude's posts from the human's and the Claude roles apart. Claude's own GitHub account is a commercial-grade add-on, off by default (see "Prototype or commercial grade"): a second account the human makes once (setup step 5). With it on, the orchestrator, the builders and the reviewers all act as that account, and GitHub shows which PRs, comments, commits and board moves are Claude's and which are the human's; the signatures still tell the roles apart. The advisor posts through its own connection as the human, with its signature.
 
 The human never types git commands; the orchestrator does. The advisor never gives the human something to paste into Claude Code; it posts on the GitHub issue, and the orchestrator reads it there. Someone working alone can skip the advisor and do everything in Claude Code.
 
@@ -80,7 +80,7 @@ The orchestrator never tells the human "I can't see what the agent did". It can 
   - **At session start the version is said as information.** When main's version is newer, the first message says so in one line, and the self-check's Version line stays ✅. In the apb repo the check also fast-forwards a clean `main` that is only behind `origin/main` (#140); when it can't, the line is ❌ and says why.
 - **Startup self-check.** At session start in the orchestrator's checkout, `hooks/apb-selfcheck.py` gives the orchestrator one block, and its first message starts with it, unasked, whatever the human's first message says. One line per check, ✅ or ❌, and each ❌ comes up before any other work. The script's docstring says what each line checks, and `hooks/test_apb_selfcheck.py` tests them:
   1. **Watcher:** this session, or another open one, holds the running watcher (#146).
-  2. **GitHub account:** `gh` posts as Claude's account, not the human's.
+  2. **GitHub account:** `gh` posts as Claude's account, not the human's. At prototype level, where the account is off by default and setup doesn't offer it, `gh` posting as the human is ✅ too (#233).
   3. **Board:** the top of Todo can be built, each card In progress has a branch or a PR, and each card's column matches its PR (#156); the Inbox is within its cap of 30 (#194).
   4. **Hooks:** apb's hooks act in this folder and nothing turns them off.
   5. **Version:** the plugin and, in the apb repo, the checkout are current with `main` (see above). In a project, it also says when the `apb version:` line is behind the plugin or missing; said, never ❌.
@@ -319,6 +319,9 @@ Every project is built to one of two levels. Both are one process: every phase, 
   - the live smoke test: an automated test, run by CI against the live site after each deploy to main (random-quote's `npm run smoke`). Claude's own check of the live product after every merge (step 6) stays at both levels.
   - the rollback trial, one rollback tried before launch
   - a full-length PRD and TDD
+  - Claude's own GitHub account (setup step 5), off by default: setup offers it as an add-on the human can turn on, and it stays off unless they do. With it, GitHub shows which work is Claude's, and the human can approve Claude's PRs.
+
+At prototype level, setup doesn't offer Claude's own GitHub account: Claude posts under the human's login, and setup says in one line what the account adds and how to turn it on later.
 
 Setup asks the level once, at setup step 1, as a multiple-choice question; prototype is the default. It writes the answer into the project's `CLAUDE.md` as `- level: prototype` or `- level: commercial`. Every later step reads that line. A project with no level line is commercial grade, so existing projects, set up before levels, don't change. Only the human changes the level later, by asking; Claude then edits the line in a PR.
 

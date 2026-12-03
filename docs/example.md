@@ -113,7 +113,7 @@ What you should see when setup is done:
 - Setup's last message links the coordination issue, says whether "Item closed" was already on or you switched it on, lists any manual step left on the board or says there was none, and ends "1 thing for you to do right now: type `/apb:prd`."
 - On GitHub: the repo with the Setup PR merged, two open issues ("PRD input", with your answers on it, and "Coordination"), and the board with the Setup card in Done, every step checked off, and the PRD input card In progress.
 
-[unconfirmed] When you open a new Claude Code session in this folder from now on, its first message starts with a startup check, one line per check. The "GitHub account" line shows ❌, saying `gh` posts as your own account. That's expected in this example, since you said no to Claude's account: tell Claude to carry on.
+[unconfirmed] When you open a new Claude Code session in this folder from now on, its first message starts with a startup check, one line per check. The "GitHub account" line shows ✅ and says `gh` posts as your own account, as it should at prototype level, where Claude's own GitHub account isn't offered.
 
 ## Step 2: PRD, `/apb:prd`
 
@@ -227,7 +227,7 @@ What you should see: Claude's last message says the example is done, links the l
 
 ## What a real project adds
 
-- **Claude's own GitHub account** (setup step 5). GitHub then shows which PRs, comments, commits and board moves are Claude's and which are yours, and you can approve Claude's PRs with **Submit review → Approve**. It costs a second GitHub account with two-factor login, and a token for Claude with four scopes; setup recommends it and walks you through it. The startup check's "GitHub account" line turns green.
+- **Claude's own GitHub account** (setup step 5). GitHub then shows which PRs, comments, commits and board moves are Claude's and which are yours, and you can approve Claude's PRs with **Submit review → Approve**. It costs a second GitHub account with two-factor login, and a token for Claude with four scopes. It's an add-on, off by default: at commercial grade setup offers it, and walks you through it if you turn it on; at prototype level you can ask Claude to turn it on later.
 - **Commercial grade**, the other level setup offers: every browser at two widths, mutation testing, the speed and accessibility checks, a full-length PRD and TDD, and the other add-ons the [playbook](playbook.md) lists.
 - **A preview of each PR.** apb's default host for web projects is Cloudflare Pages, which builds every PR at its own address, so you and the reviewer try the change before it merges. GitHub Pages has no previews; the example uses it because it needs no account beyond GitHub.
 - **A private repo**, when the code isn't for everyone. GitHub Pages on a private repo needs a paid GitHub plan; Cloudflare Pages doesn't.

@@ -111,7 +111,8 @@ class SetupOpensTheIssue(unittest.TestCase):
             self.assertIsNotNone(mod.coordination(template.replace(old, line))[1], line)
 
     def test_the_no_account_path_still_opens_it(self):
-        self.assertRegex(steps()["5"], r"says no[^.]*step 5%s" % STEP)
+        # #233: the account is an off-by-default add-on, so the path is "the account off", not "says no".
+        self.assertRegex(steps()["5"], r"account off[^.]*step 5%s" % STEP)
 
     def test_the_setup_pr_and_hand_off_name_it(self):
         last = steps()["7"]
