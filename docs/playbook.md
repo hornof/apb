@@ -27,7 +27,7 @@ Idea → PRD → TDD → Split the TDD into cards → Build → Review → Merge
 6. **Check the live product** after every merge: for example, the site's content, layout and links, or that the package installs and runs. Passing tests don't prove the product works.
 7. **Turn mistakes into rules.** When something goes wrong, add one line to the project's `CLAUDE.md` the same day, so every later session follows it.
 
-Each step does more or less checking depending on the project's level, prototype or commercial grade, chosen once at setup (see "Prototype or commercial grade" below).
+Each step does more or less checking depending on the project's level, prototype or production, chosen once at setup (see "Prototype or production" below).
 
 A gate passes only when the human explicitly approves that document. After approval, its wording changes only if the human decides to change it.
 
@@ -45,7 +45,7 @@ The builder and reviewer each start fresh, with their own instructions, and can'
 
 On a shared project, the project owner approves the gates and merges. To bring in another person, assign them an issue or ask them to review a PR.
 
-On GitHub, Claude posts under the human's login by default, and the role signature at the end of each post, such as `— Claude (reviewer)`, tells Claude's posts from the human's and the Claude roles apart. Claude's own GitHub account is a commercial-grade add-on, off by default (see "Prototype or commercial grade"): a second account the human makes once (setup step 5). With it on, the orchestrator, the builders and the reviewers all act as that account, and GitHub shows which PRs, comments, commits and board moves are Claude's and which are the human's; the signatures still tell the roles apart. The advisor posts through its own connection as the human, with its signature.
+On GitHub, Claude posts under the human's login by default, and the role signature at the end of each post, such as `— Claude (reviewer)`, tells Claude's posts from the human's and the Claude roles apart. Claude's own GitHub account is a production add-on, off by default (see "Prototype or production"): a second account the human makes once (setup step 5). With it on, the orchestrator, the builders and the reviewers all act as that account, and GitHub shows which PRs, comments, commits and board moves are Claude's and which are the human's; the signatures still tell the roles apart. The advisor posts through its own connection as the human, with its signature.
 
 The human never types git commands; the orchestrator does. The advisor never gives the human something to paste into Claude Code; it posts on the GitHub issue, and the orchestrator reads it there. Someone working alone can skip the advisor and do everything in Claude Code.
 
@@ -307,12 +307,12 @@ The apb plugin keeps a log of what every Claude session and agent does in the pr
 - **What it holds:** a line for each prompt, agent start and stop, shell command (with its exit status, not its output), checklist item, turn end and notification, and for each watcher start and exit. A line never holds a prompt's text or a whole brief. `hooks/apb-events.py` writes most lines and `hooks/apb-stop.py` the turn ends, including why a turn was sent back. The two files name each field, and `hooks/test_apb_events.py` and `hooks/test_apb_stop.py` test them.
 - **Who reads it:** the orchestrator, to see what agents are doing and time each step (the file's times beat agents' own estimates), and the watcher, the progress page and `scripts/card-times.py`.
 
-## Prototype or commercial grade
+## Prototype or production
 
 Every project is built to one of two levels. Both are one process: every phase, agent, skill and gate stays, and no phase, agent or skill is dropped. Only how much checking each step does changes.
 
 - **Prototype** is the base: one browser at one width, plain unit tests, and one page each for the PRD and TDD. It suits a first project, an example, or a trial of an idea.
-- **Commercial grade** is the base plus these add-ons:
+- **Production** is the base plus these add-ons:
   - three browsers at two widths
   - mutation testing
   - property-based tests
@@ -325,13 +325,13 @@ Every project is built to one of two levels. Both are one process: every phase, 
 
 At prototype level, setup doesn't offer Claude's own GitHub account: Claude posts under the human's login, and setup says in one line what the account adds and how to turn it on later.
 
-Setup asks the level once, at setup step 1, as a multiple-choice question; prototype is the default. It writes the answer into the project's `CLAUDE.md` as `- level: prototype` or `- level: commercial`. Every later step reads that line. A project with no level line is commercial grade, so existing projects, set up before levels, don't change. Only the human changes the level later, by asking; Claude then edits the line in a PR.
+Setup asks the level once, at setup step 1, as a multiple-choice question; prototype is the default. It writes the answer into the project's `CLAUDE.md` as `- level: prototype` or `- level: production`. Every later step reads that line. A project with no level line is production, so existing projects, set up before levels, don't change. Production was called commercial grade until Dec 3, 2026: a project set up before then may have `- level: commercial` (or `commercial grade`) on its line, and every step reads that as production too. Only the human changes the level later, by asking; Claude then edits the line in a PR.
 
 In a prototype, "every browser" and "every width" in this playbook mean its one browser and one width, so the quick set and the full set of tests are the same. Everything else in the playbook applies at both levels, including the Tests and hosting card, the reviewer and the check of the live product after every merge.
 
 ## Testing and models
 
-- **For logic-heavy code, go beyond example tests** (commercial grade; a prototype keeps plain unit tests and the deliberate-bug check):
+- **For logic-heavy code, go beyond example tests** (production; a prototype keeps plain unit tests and the deliberate-bug check):
   - property-based tests checked against an independent second implementation
   - mutation testing to measure how good the tests are. It runs automatically, as the TDD sets it up.
   - a deliberate-bug check: by hand, separate from mutation testing, put one real bug back in, to prove the tests catch it. Do it once per project, on the first build PR with real logic. It shows early whether the tests catch real bugs, while there is still time to fix them.

@@ -1,5 +1,5 @@
 # PRD — `<project>`   (status: DRAFT, revision `<n>` | APPROVED by `<name>`, `<date>`, revision `<n>`)
-<!-- The one-page prototype form (playbook, "Prototype or commercial grade"): the full PRD's 13 sections, a line or two each. A section that doesn't apply gets one line saying so. Name no third party in a public repo. -->
+<!-- The one-page prototype form (playbook, "Prototype or production"): the full PRD's 13 sections, a line or two each. A section that doesn't apply gets one line saying so. Name no third party in a public repo. -->
 
 Source: `<PRD input issue and review PRs, with dates>`. Mockups: `<link to the canvas>`; screenshots in [`mockups/`](mockups/README.md).
 
