@@ -477,6 +477,21 @@ class Healthy(unittest.TestCase):
         self.assertFalse(lines_of(w.context())["GitHub account"][0])
 
 
+class NoCoordination(unittest.TestCase):
+    """#251: a CLAUDE.md with no coordination line, as the apb repo's own is now. The hook runs the
+    project watcher without an issue, and the Watcher and Board lines pass."""
+
+    def test_the_watcher_line_passes_and_names_no_issue(self):
+        w = World()
+        with open(os.path.join(w.project, "CLAUDE.md"), "w") as f:
+            f.write("# Repo rules (apb)\n")
+        text = w.context()
+        found = lines_of(text)
+        self.assertTrue(all(ok for ok, _ in found.values()), text)
+        self.assertIn("o/r (pid", found["Watcher"][1])
+        self.assertNotIn("#", found["Watcher"][1])
+
+
 class Inbox(unittest.TestCase):
     """#194: the Inbox is the open issues that aren't on the board. The Board line counts it against its cap,
     "Inbox 12/30"; past 30, the line is ❌: groom before the next card. The coordination issue is never a
@@ -519,6 +534,12 @@ class Inbox(unittest.TestCase):
 
     def test_a_coordination_issue_in_another_repo_doesnt_hide_this_repos_issue(self):
         ok, rest = self.board_line(issue_pages(off=[25, 40], on=[7]), claude_md="# Repo rules (apb)\n\ncoordination: x/hub#25\n")
+        self.assertIn("Inbox 2/30", rest)
+
+    def test_with_no_coordination_line_every_issue_off_the_board_counts(self):
+        """#251: the apb repo has no coordination line; no issue is left out of the Inbox."""
+        ok, rest = self.board_line(issue_pages(off=[25, 40], on=[7]), claude_md="# Repo rules (apb)\n")
+        self.assertTrue(ok, rest)
         self.assertIn("Inbox 2/30", rest)
 
     def test_every_page_is_counted(self):
