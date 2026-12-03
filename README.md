@@ -69,7 +69,7 @@ claude plugin marketplace add hornof/apb
 claude plugin install apb@apb
 ```
 
-Then follow [the start-to-finish example](docs/example.md). It builds a one-page site that shows a random quote, from an empty folder to a live page on GitHub Pages. It takes about an hour of your time and costs nothing beyond your Claude subscription.
+Then follow [the start-to-finish example](docs/example.md). It builds a one-page site that shows a random quote, from an empty folder to a live page on GitHub Pages. It takes about an hour of your time, over about 1 h 45 min, and costs nothing beyond your Claude subscription.
 
 ## Learn more
 

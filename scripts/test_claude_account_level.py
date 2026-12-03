@@ -214,10 +214,26 @@ class Readme(unittest.TestCase):
             "default; at prototype level it isn't offered.")
 
     def test_step_1_doesnt_offer_it_at_prototype(self):
-        step1 = next(l for l in self.text.splitlines() if l.startswith("1. `/apb:setup`"))
-        self.assertNotIn("offers Claude a GitHub account of its own", step1)
-        self.assertIn("Claude posts under your GitHub login. " + self.SAYS, step1)
-        self.assertEqual(step1.count("offers"), 1, step1)
+        # Since #254 the README has no step list (Decision 6 a on PR #255). Its "Two levels" table says
+        # it: Claude posts under your login at prototype level; the own account is optional, and only at
+        # commercial grade.
+        self.assertNotIn("offers Claude a GitHub account of its own", self.text)
+        row = [l for l in self.text.splitlines() if l.startswith("| Claude's GitHub account |")]
+        self.assertEqual(len(row), 1, row)
+        cells = [c.strip() for c in row[0].strip().strip("|").split("|")]
+        self.assertEqual(len(cells), 3, cells)
+        self.assertEqual(cells[1], "Claude posts under your login")
+        self.assertNotIn("own account", cells[1])
+        self.assertTrue(cells[2].startswith("Optional"), cells[2])
+        self.assertIn("own account", cells[2])
+        header = [l for l in self.text.splitlines() if l.startswith("| | Prototype")]
+        self.assertEqual(len(header), 1, header)
+        self.assertIn("Commercial grade", header[0])
+        # The longer wording, off by default and not offered at prototype level, is in the example.
+        line = next(l for l in read("docs/example.md").splitlines() if "an add-on that is off by default" in l)
+        self.assertIn("setup doesn't offer at prototype level", line)
+        self.assertIn("Claude posts under your GitHub login", line)
+        self.assertEqual(line.count("offer"), 1, line)
 
     def test_setup_row_calls_it_optional(self):
         # The pieces table moved to docs/reference.md (#254).

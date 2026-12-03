@@ -87,10 +87,15 @@ class Section(unittest.TestCase):
         cls.rows = table(cls.body)
 
     def test_is_near_the_top(self):
+        # Since #254 the section opens docs/reference.md: "The process", which stood just above it in the
+        # old README, moved nowhere (the README's "How a project runs" replaces it), so the section comes
+        # first (Decision 6 a on PR #255). The README links the reference and keeps no copy.
         order = headings(self.reference)
         self.assertIn(SECTION, order)
-        self.assertEqual(order[order.index(SECTION) - 1], "The process")
+        self.assertEqual(order.index(SECTION), 0)
         self.assertLess(order.index(SECTION), order.index("What's in the box"))
+        self.assertIn("](%s)" % REFERENCE, self.readme)
+        self.assertNotIn(SECTION, headings(self.readme))
 
     def test_table_gives_tool_catch_and_when_for_each_check(self):
         self.assertEqual([h.lower() for h in self.rows[0]], ["check", "tool", "what it catches", "when it runs"])
