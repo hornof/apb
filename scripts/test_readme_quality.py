@@ -150,6 +150,21 @@ class Section(unittest.TestCase):
             self.assertRegex(self.text, re.compile(pattern, re.I), words)
             self.assertRegex(template, re.compile(pattern, re.I), words)
 
+    def test_the_browser_row_runs_the_full_set_on_later_pushes(self):
+        # #264 (Decision 4 on #263): once the `full-tests` label is on, the template runs the full set on
+        # every later push to that PR, and the browser row's "When it runs" says so.
+        browser = next(r for r in self.rows[1:] if r[0] == "Browser tests")
+        self.assertRegex(browser[3], r"`full-tests` label")
+        self.assertRegex(browser[3], r"every later push")
+        self.assertIn("every later push to that PR", flat(read("templates/ci-template.yml").replace("#", " ")))
+
+    def test_a_prototype_skips_the_browser_tests_on_a_docs_only_push(self):
+        # Note 2 on #265's review: the prototype cell says what ci-prototype-template.yml does.
+        browser = next(r for r in self.rows[1:] if r[0] == "Browser tests")
+        self.assertRegex(browser[4], r"changes only docs")
+        self.assertIn("A change to docs only (LOG.md, README.md, CLAUDE.md, docs/) skips the browser tests",
+                      flat(read("templates/ci-prototype-template.yml").replace("#", " ")))
+
     def test_the_unit_tests_run_on_every_push(self):
         # #262: the unit row says when in its own words; the template says "every time".
         unit = next(r for r in self.rows[1:] if r[0] == "Unit tests")

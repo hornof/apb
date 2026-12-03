@@ -15,7 +15,8 @@ Build a one-page website with apb, from an empty folder to a live page. The page
 | 5. Tests and hosting | `/apb:build` | 5 min | 10 min |
 | 6. Card 1: the quote page, live | nothing | 10 min | 20 min |
 | 7. Card 2: the "Another quote" button | nothing | 10 min | 15 min |
-| **Total** | | **about an hour** | **about 1 h 45 min** |
+| Between steps | | | 25 min |
+| **Total** | | **about 46 min** | **about 1 h 45 min** |
 
 Times are from a real run.
 
@@ -49,7 +50,7 @@ The project's README links the board and the live page, under "Where things live
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="img/example-board-dark.svg">
-    <img src="img/example-board-light.svg" width="720" alt="The project board during step 6. Todo holds the Another quote button card, In progress holds the page with a random quote card, and Done holds five cards: Tests and hosting, TDD, PRD, PRD input and Setup.">
+    <img src="img/example-board-light.svg" width="544" alt="The project board during step 6. Todo holds the Another quote button card, In progress holds the page with a random quote card, and Done holds five cards: Tests and hosting, TDD, PRD, PRD input and Setup.">
   </picture>
 </p>
 
@@ -196,7 +197,7 @@ The same path again: builder, tests, code, reviewer, then "1 thing for you to do
 | When | Who | What happens |
 |---|---|---|
 | Card is "In progress" | Builder | Writes the card's tests first, then the code that makes them pass |
-| Every push to the PR | GitHub Actions | Runs all the tests: unit tests and browser tests |
+| Every push to the PR | GitHub Actions | Runs all the tests: unit tests and browser tests. A push that changes only docs skips the browser tests |
 | Card is "In review" | Reviewer | Confirms GitHub's run passed, and reads the code against the PRD and TDD |
 | Card is "Done", after your merge | You | Try the change on the live page, following the PR's "What to look at" section |
 

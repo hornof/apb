@@ -20,11 +20,16 @@ NAMES = ["autobuild", "build", "cards", "prd", "review", "setup", "tdd", "update
 OLD = ["apb-setup", "apb-prd", "apb-tdd", "apb-board", "apb-build", "apb-loop", "apb-review", "apb-update"]
 # A slash command for an apb skill, in any form: "/apb:x", "/apb:apb-x" or "/apb-x", not after a path character.
 COMMAND = re.compile(r"(?<![\w./>-])/(apb:|apb-)([a-z]+(?:-[a-z]+)*)")
-# Old names that may stay, each for a reason: a script's file name, a real repo name a test keeps out of
-# the docs, and a fixture of real review comments from Nov 22 quoted word for word. The playbook archive
-# was deleted in #262 (nothing read it), so it is no longer listed here.
+# Old names that may stay, each for a reason: a script's file name, and a real repo name a test keeps out
+# of the docs. ARCHIVES lists files skipped whole. The playbook archive was deleted in #262 (nothing read
+# it) and the Nov 22 fixture of review comments in #188, so it is empty (#264); a test checks each entry exists.
 KEEP = {"apb-update.py", "apb-setup-test"}
-ARCHIVES = {"scripts/test_consistency_check_2026_11_22.json"}
+ARCHIVES = set()
+
+
+def missing(paths):
+    """The paths, relative to the repo root, that aren't files in the repo."""
+    return sorted(p for p in paths if not os.path.isfile(os.path.join(ROOT, p)))
 
 
 def files():
@@ -107,6 +112,16 @@ class OneForm(unittest.TestCase):
             text = f.read()
         self.assertIn("`/apb:<name>`", text)
         self.assertNotIn("`/apb:apb-<name>`", text)
+
+
+class Archives(unittest.TestCase):
+    def test_every_archive_is_in_the_repo(self):
+        # #264: a deleted file left in ARCHIVES skips nothing and hides that it is gone.
+        self.assertEqual(missing(ARCHIVES), [])
+
+    def test_the_check_names_a_missing_file(self):
+        self.assertEqual(missing({"README.md", "scripts/no_such_file.json"}), ["scripts/no_such_file.json"])
+        self.assertEqual(missing(set()), [])
 
 
 class Oracle(unittest.TestCase):
