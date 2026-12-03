@@ -216,9 +216,19 @@ class World:
             json.dump({"root": root, "started": time.time(), "session": "s", "name": name}, f)
 
     def settings(self, path, data):
+        """Adds data's keys to the settings file, keeping what another break wrote there."""
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        old = {}
+        if os.path.exists(path):
+            with open(path) as f:
+                old = json.load(f)
+        old.update(data)
         with open(path, "w") as f:
-            json.dump(data, f)
+            json.dump(old, f)
+
+    def addon_on(self):
+        """Claude's own GitHub account is on: setup's claude-account.py wrote GH_TOKEN into settings.local.json."""
+        self.settings(os.path.join(self.project, ".claude", "settings.local.json"), {"env": {"GH_TOKEN": "t"}})
 
     # ------------------------------------------------ the breaks, one per check line
     def break_watcher(self):
@@ -232,7 +242,9 @@ class World:
         self.owner(1, "apb orch 2 · 0.3.58 · Nov 20 9:00 AM")  # pid 1: alive, not this session
 
     def break_login(self):
-        self.cfg["token_login"] = "hornof"  # no Claude token: gh posts as the human
+        # The add-on is on (#233), but Claude's token isn't in this session: gh posts as the human.
+        self.addon_on()
+        self.cfg["token_login"] = "hornof"
         self.write_gh()
 
     def break_board_blocked(self):
@@ -456,6 +468,7 @@ class Healthy(unittest.TestCase):
 
     def test_without_a_human_login_the_repo_owner_is_the_human(self):
         w = World()
+        w.addon_on()  # #233: posting as the human is ❌ only with Claude's own GitHub account on
         w.cfg["human_login"] = None
         w.write_gh()
         self.assertTrue(lines_of(w.context())["GitHub account"][0])
@@ -1050,6 +1063,110 @@ class ProjectVersion(unittest.TestCase):
         with open(os.path.join(repo, ".claude-plugin", "plugin.json"), "w") as f:
             json.dump({"name": "apb", "version": "0.3.60"}, f)
         self.assertIsNone(version.project_note(repo, "0.3.60"))
+
+
+class AccountAddOn(unittest.TestCase):
+    """#233 (review item 8): Claude's own GitHub account is an add-on, off by default. The line follows
+    whether the add-on is on, at both levels: it is on when the project's .claude/settings.local.json has
+    GH_TOKEN in its `env` block (what setup's claude-account.py writes). Off and gh posting as the human:
+    ✅, and the line says the add-on is off. On and gh posting as the human: ❌, the token is missing from
+    this session. A login gh can't read: ❌. The level line plays no part."""
+
+    LEVELS = (None, "- level: prototype", "- level: commercial")
+
+    def world(self, level_line, on):
+        w = World()
+        with open(os.path.join(w.project, "CLAUDE.md"), "w") as f:
+            f.write("# Repo rules (apb)\n\ncoordination: #25\n%s" % (level_line + "\n" if level_line else ""))
+        if on:
+            w.addon_on()
+        return w
+
+    def human(self, w):
+        w.cfg["token_login"] = "hornof"  # gh posts as the human
+        w.write_gh()
+
+    def test_off_and_posting_as_the_human_passes_at_every_level(self):
+        for level in self.LEVELS:
+            w = self.world(level, on=False)
+            self.human(w)
+            ok, rest = lines_of(w.context())["GitHub account"]
+            self.assertTrue(ok, (level, rest))
+            self.assertIn("hornof", rest)
+            self.assertIn("is off", rest)
+
+    def test_on_and_posting_as_the_human_fails_at_every_level(self):
+        # Includes a prototype that turned the add-on on later and lost the token in this session.
+        for level in self.LEVELS:
+            w = self.world(level, on=True)
+            self.human(w)
+            ok, rest = lines_of(w.context())["GitHub account"]
+            self.assertFalse(ok, (level, rest))
+            self.assertIn("the human's own account", rest)
+
+    def test_on_and_posting_as_claude_passes(self):
+        ok, rest = lines_of(self.world("- level: prototype", on=True).context())["GitHub account"]
+        self.assertTrue(ok, rest)
+        self.assertIn("hornof-claude", rest)
+
+    def test_the_whole_block_is_green_with_the_add_on_off(self):
+        w = self.world("- level: commercial", on=False)
+        self.human(w)
+        r = subprocess.run([sys.executable, SCRIPT, "--print", "--project", w.project] + w.args(),
+                           capture_output=True, text=True, timeout=60, env=w.env(), stdin=subprocess.DEVNULL)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertTrue(all(ok for ok, _ in lines_of(r.stdout).values()), r.stdout)
+
+    def test_it_only_reads_the_settings_file(self):
+        w = self.world(None, on=True)
+        path = os.path.join(w.project, ".claude", "settings.local.json")
+        with open(path, "rb") as f:
+            before = f.read()
+        w.context()
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), before)
+
+    def test_any_settings_file_against_any_login(self):
+        """Random settings files, level lines and logins, checked against an oracle written here: the line
+        is ✅ when gh's login can be read and is either not the human's or the add-on is off. The add-on is
+        on only when settings.local.json parses and its `env` has a non-empty GH_TOKEN."""
+        m = load()
+        settings = [(None, False), ('{"env": {"GH_TOKEN": "t"}}', True), ('{"env": {"GH_TOKEN": ""}}', False),
+                    ('{"env": {"GIT_AUTHOR_NAME": "x"}}', False), ('{"GH_TOKEN": "t"}', False),
+                    ('{"disableAllHooks": false, "env": {"GH_TOKEN": "t", "GIT_AUTHOR_NAME": "x"}}', True),
+                    ("not json", False), ('{"env": "GH_TOKEN"}', False), ("[]", False)]
+        logins = ["hornof", "hornof-claude", "HORNOF", None]
+        rng = random.Random(233)
+        w = World()
+        path = os.path.join(w.project, ".claude", "settings.local.json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        saved = os.environ.get("GH_TOKEN")
+        os.environ["GH_TOKEN"] = "t"
+        try:
+            for _ in range(60):
+                text, on = rng.choice(settings)
+                level = rng.choice(self.LEVELS)
+                login = rng.choice(logins)
+                if text is None:
+                    if os.path.exists(path):
+                        os.remove(path)
+                else:
+                    with open(path, "w") as f:
+                        f.write(text)
+                with open(os.path.join(w.project, "CLAUDE.md"), "w") as f:
+                    f.write("# Repo rules (apb)\n\n%s\n" % (level or ""))
+                w.cfg["token_login"] = login
+                w.write_gh()
+                ctx = m.Context(project=w.project, plugin_root=w.plugin, gh=w.gh, timeout=5, wait=0.5,
+                                roots=[], home=w.home, hook=False)
+                ok, rest = m.check_account(ctx)
+                expected = login is not None and (not on or login.lower() != "hornof")
+                self.assertEqual(ok, expected, (text, level, login, rest))
+        finally:
+            if saved is None:
+                os.environ.pop("GH_TOKEN")
+            else:
+                os.environ["GH_TOKEN"] = saved
 
 
 class HooksFile(unittest.TestCase):

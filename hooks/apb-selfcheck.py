@@ -20,7 +20,11 @@ The lines, in order (CHECKS):
    watcher stays with any other open session that holds it: the line is ✅, names that session, and
    says this one leaves it there; it never says "held by this session" unless the owner file names it.
 2. GitHub account: `gh api user` with the session's environment is not the human's own login (gh
-   without GH_TOKEN / GITHUB_TOKEN; if gh has no login of its own, the repo's owner).
+   without GH_TOKEN / GITHUB_TOKEN; if gh has no login of its own, the repo's owner), when Claude's own
+   GitHub account is on. That account is an add-on, off by default (#233), and it is on when the project's
+   .claude/settings.local.json has GH_TOKEN in its `env` block (the check only reads that file). With the
+   add-on off, gh posting as the human is ✅ and the line says the add-on is off; with it on, posting as the
+   human is ❌: the token isn't in this session. At every level; a login gh can't read is always ❌.
 3. Board: on the repo's project board, the top card of Todo is open and not blocked by an open issue;
    every card In progress has a branch (a local or remote branch whose name holds its number) or an
    open PR that closes it; and each card's column matches its PRs' state (#156): a card whose PR is
@@ -213,6 +217,15 @@ def check_watcher(ctx):
 
 # ---------------------------------------------------------------- 2. the GitHub account
 
+def addon_on(project):
+    """True if Claude's own GitHub account, an add-on that is off by default (#233), is on in this project:
+    its .claude/settings.local.json has a GH_TOKEN in its `env` block, as setup's claude-account.py writes.
+    Only reads the file; a missing or unreadable file means the add-on is off."""
+    settings = read_json(os.path.join(project, ".claude", "settings.local.json"))
+    env = settings.get("env") if isinstance(settings, dict) else None
+    return isinstance(env, dict) and bool(env.get("GH_TOKEN"))
+
+
 def check_account(ctx):
     active = gh_json(ctx, ["api", "user"])
     active = active.get("login") if isinstance(active, dict) else None
@@ -224,6 +237,8 @@ def check_account(ctx):
     if not human:
         human = (own_repo(ctx) or "").split("/")[0] or None
     if human and active.lower() == human.lower():
+        if not addon_on(ctx.project):
+            return True, "Claude's own GitHub account, an add-on, is off: gh posts as %s" % active
         return False, ("gh posts as %s, the human's own account. Claude's token (GH_TOKEN in "
                        ".claude/settings.local.json, set by the setup skill) isn't in this session: set it, then open "
                        "a new session." % active)
