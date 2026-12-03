@@ -158,6 +158,13 @@ class Section(unittest.TestCase):
         self.assertRegex(browser[3], r"every later push")
         self.assertIn("every later push to that PR", flat(read("templates/ci-template.yml").replace("#", " ")))
 
+    def test_a_prototype_skips_the_browser_tests_on_a_docs_only_push(self):
+        # Note 2 on #265's review: the prototype cell says what ci-prototype-template.yml does.
+        browser = next(r for r in self.rows[1:] if r[0] == "Browser tests")
+        self.assertRegex(browser[4], r"changes only docs")
+        self.assertIn("A change to docs only (LOG.md, README.md, CLAUDE.md, docs/) skips the browser tests",
+                      flat(read("templates/ci-prototype-template.yml").replace("#", " ")))
+
     def test_the_unit_tests_run_on_every_push(self):
         # #262: the unit row says when in its own words; the template says "every time".
         unit = next(r for r in self.rows[1:] if r[0] == "Unit tests")
