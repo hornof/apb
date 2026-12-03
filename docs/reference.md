@@ -1,26 +1,30 @@
 # apb reference: every check, script and hook
 
+For looking things up. You don't need any of this to use apb.
+
 ## How apb checks quality
 
-Each project's TDD picks its exact tools. These are the defaults for web projects, all well known and widely used. A commercial grade project runs them all. A prototype, the level setup recommends, skips the random-input tests, Lighthouse, axe and mutation testing, and runs its browser tests in one browser at one width (playbook, "Prototype or commercial grade").
+Each project's TDD picks its exact tools. These are the defaults for a web project, all well known and widely used. A production project runs them all; the last column says what a prototype does.
 
-| Check | Tool | What it catches | When it runs |
-|---|---|---|---|
-| Unit tests | Vitest | A function that gives a wrong answer | The unit tests run every time: on every push to a PR and to main |
-| Random-input tests | fast-check, inside the Vitest tests, trying a rule on many random inputs and checking each answer against a second, simpler implementation | The cases no one thought to write a test for | With the unit tests |
-| Browser tests | Playwright, in Chromium, Firefox and WebKit, at the screen widths the TDD names | A page that breaks in a real browser, or at one screen width | The quick set on every other push to a PR: the whole browser suite in one browser at one width, plus the changed test files in every browser. The full set, every browser and every width for the tests that depend on width, once per PR, when the `full-tests` label is added just before the human sees it, then on every later push to that PR and on every push to main. A change to docs only skips the browser tests |
-| Speed and accessibility | Lighthouse, and axe inside the Playwright tests | A slow page, or one that is hard to use with a keyboard or screen reader | Lighthouse on the PR's preview, as the TDD sets it up; axe with the browser tests |
-| Mutation testing | Stryker | Tests that pass but would miss a real bug: it plants small bugs in the code and checks that a test fails each time | Automatically, as the TDD sets it up |
-| Deliberate-bug check | The builder, by hand: it puts one real bug back in | Tests that look thorough but miss the bug that actually happened | Once per project, on the first build PR with real logic |
-| Hand check | The reviewer and the human, on the Cloudflare Pages preview of each PR | What the tests couldn't check; the builder lists these in the PR | On every PR, before the merge |
+| Check | Tool | What it catches | When it runs | In a prototype |
+|---|---|---|---|---|
+| Unit tests | Vitest | A function that gives a wrong answer | On every push to a PR and to main | Yes |
+| Random-input tests | fast-check, inside the unit tests. It tries a rule on many random inputs and checks each answer against a second, simpler implementation | The cases no one thought to write a test for | With the unit tests | No |
+| Browser tests | Playwright, in Chromium, Firefox and WebKit, at the screen widths the TDD names | A page that breaks in a real browser, or at one screen width | A quick set on each push to a PR, and the full set once per PR and on every push to main (see below) | One browser, one width, on every push |
+| Speed and accessibility | Lighthouse, and axe inside the browser tests | A slow page, or one that is hard to use with a keyboard or screen reader | Lighthouse on the PR's preview; axe with the browser tests | No |
+| Mutation testing | Stryker. It plants small bugs in the code and checks that a test fails each time | Tests that pass but would miss a real bug | Automatically, as the TDD sets it up | No |
+| Deliberate-bug check | The builder, by hand: it puts one real bug back in | Tests that look thorough but miss the bug that actually happened | Once per project, on the first build PR with real logic | Yes |
+| Hand check | The reviewer and the human, on the PR's preview | What the tests couldn't check. The builder lists these in the PR | On every PR, before the merge | Yes, on the live page after the merge |
 
-GitHub Actions runs the tests. After every merge, the orchestrator checks the live product too, not just the tests.
+**The two sets of browser tests.** The quick set is the whole suite in one browser at one width, plus the changed test files in every browser. The full set is every browser, and every width for the tests that depend on width. The full set starts when the `full-tests` label is added, just before the human sees the PR. A change to docs only skips the browser tests.
 
-apb's own code is checked the same way. Every script and hook has its own test file with random-input tests, several checked against a second, simpler implementation. One test checks that every child process they start has a time limit, and the PRs that change them report a mutation check.
+GitHub Actions runs the tests. After every merge, the orchestrator also checks the live product.
+
+apb's own code is checked the same way: every script and hook has a test file with random-input tests, one test checks that every child process has a time limit, and the PRs that change them report a mutation check.
 
 ## How the orchestrator and the agents talk
 
-The orchestrator (the main Claude Code session, the one the human talks to) starts each builder and reviewer with a written brief. It can message one while it runs, gets each one's final report, and can read each one's full log. All of them run in Claude Code on the same laptop, so the orchestrator sees everything they do; an orchestrator in the cloud couldn't, and the human would have to copy chats across by hand. Where the logs are, and how to drill down when a step looks wrong: the playbook's "How the orchestrator and the agents talk".
+The orchestrator is the main Claude Code session, the one the human talks to. It starts each builder and reviewer with a written brief, can message one while it runs, gets each one's final report, and can read each one's full log. They all run in Claude Code on the same computer, so the orchestrator sees everything they do. The playbook's "How the orchestrator and the agents talk" says where the logs are and how to dig in when a step looks wrong.
 
 ## Where a project lives
 
@@ -29,37 +33,73 @@ The orchestrator (the main Claude Code session, the one the human talks to) star
 | GitHub repo | Code, PRD, TDD, pull requests and reviews |
 | GitHub Projects board | Every card and where it stands |
 | Your computer | The project folder Claude Code works in |
-| Claude artifacts | Clickable mock-ups |
+| Claude artifacts | Clickable mockups |
 | Live site | What the last merge published |
 
 ## What's in the box
 
+### Skills
+
+Each skill is a command you type, or one Claude runs for you.
+
 | Piece | What it does |
 |---|---|
-| `skills/setup` | Walks you through repo, board, permissions, and (optional) @claude-bot setup — prompts you for the manual steps. At commercial grade it also offers Claude its own GitHub account, an add-on that is off by default; at prototype level it isn't offered. |
-| `skills/prd` | Turns the PRD input into a one-page PRD with checkable acceptance criteria |
-| `skills/tdd` | Turns an approved PRD into a TDD: architecture, test plan, PR-sized pieces |
-| `skills/cards` | Turns an approved TDD into GitHub Issues on a Projects board, starting with the Tests and hosting card: CI, deploys and the go-live check |
-| `skills/build` | The orchestrator (the main Claude Code session) takes the next card from the board and spawns the builder subagent on it |
-| `skills/autobuild` | Runs the loop unattended over several cards — launch protocol, liveness by commit age, halt conditions |
-| `skills/update` | Brings a project up to date with apb: takes what apb changed in `templates/` and the setup steps since the version in the project's `apb version:` line, in one PR in the project. apb keeps no list of its projects; each project pulls |
-| `skills/review` | Runs one review round on every PR, code or docs, in a separate context that did not write it |
-| `agents/builder`, `agents/reviewer` | The two subagents the orchestrator spawns; the separated roles |
-| `hooks/` | Every hook acts in each apb project (a folder whose `CLAUDE.md` has the `# Repo rules (apb)` heading) and in the apb repo itself; `hooks/apb_folder.py` holds that one rule. Writes `.apb/events.jsonl` there: one line per prompt (the human's messages, and the ones Claude Code sends itself, such as a background agent reporting back), agent start and stop, shell command, checklist item, turn end and notification, so the orchestrator can see and time each step. A Stop hook makes the orchestrator end its message with who holds the ball when its work runs out, and reminds the human once if they've held it for 30 minutes. It also sends back a message that gives a PR, issue or card `#N`, or a count of them, a state (open, merged, closed, done, in review, on the board, or in a column) without a lookup in the same turn: a `gh` or `git` command, or a run of the progress-page script. It sends back a turn with more than one ask line, prose after its ask, the same ask again with no word from the human, or a "Nothing for you to do" line while nothing runs, and, when a turn hands something over or starts an agent, runs the end-of-turn check, `scripts/consistency-check.py`. A brief check refuses a brief to a builder or reviewer that tells it how to format or post its work, and a report that says it "departed from" its file sends back every hand-off to the human, up to 3 times a turn, until the orchestrator runs `hooks/apb-brief.py resolve`. A watcher hook keeps `scripts/apb-watch.py` running for the orchestrator alone (not in a build or review session's git worktree; the newest session started in the main checkout takes it over; a reopened old one doesn't), on the project's repo and its coordination issue (with a second watcher when that issue is in another repo), and wakes it when a watcher finds something. A version check says, at session start and in a watcher's wake after a merge, when main's apb plugin is newer than the session's, with the update commands; at session start in the apb repo it also pulls a `main` that is only behind `origin/main` (clean, no local commits) itself, and says when the checkout is off `main`, or behind and can't be pulled as a fast-forward. When `gh pr ready` succeeds, in any session or agent, a hook moves each card the PR closes to the top of In review (and back to In progress after `gh pr ready --undo`); opening a draft moves nothing. A pop-up check refuses multiple-choice cards and the desktop app's end-of-turn question buttons, except while the setup skill runs, and tells Claude to ask in chat |
-| `scripts/apb-watch.py` | Runs in the background while the orchestrator waits. It exits when something needs it: a PR merged, opened or commented on, checks finished, a command stuck with no CPU, an agent gone quiet, a check-in time, or the orchestrator's stated ETA passing. It reads GitHub every 2 minutes while the repo is active and every 15 minutes once it has been quiet for an hour, and all the watchers on a machine together stay under 1,000 of the account's 5,000 GraphQL points an hour. `--list` shows the running watchers and the budget left |
-| `scripts/board-move.py` | Moves a card as part of the step that needs it: `start-build N` puts the card at the top of In progress before a build starts, `pr-ready M` puts each card that a PR ready for review closes at the top of In review (it refuses a draft; the plugin's hook runs it when `gh pr ready` succeeds), and `pr-draft M` puts each card a draft PR closes back at the top of In progress. It writes to the board |
-| `scripts/claude-account.py` | Stores the token of Claude's own GitHub account in a project's git-ignored settings, after checking it with GitHub, and sets the git author, so GitHub shows Claude's work as the account's. It never shows the token |
-| `scripts/claude-account-sources.py` | Lists the earlier apb projects on this computer that already hold the token of Claude's GitHub account, oldest first, so setup can offer to reuse the account and copy the token from the oldest. It never shows the token |
-| `scripts/card-times.py` | When a card closes, posts one comment on its issue with the minutes spent in build, in review and with the human, how many times the PR was handed to the human, and how many of the human's messages were more than a routine reply. It reads the events file and GitHub; `--collect` lists every card's numbers for a retrospective |
-| `scripts/comment-author.py` | Tells Claude's GitHub comments from the human's, for `card-times.py`, `decision-check.py` and `consistency-check.py`: by the author login when Claude has its own account, and by the role signature, which still counts for older comments and projects without the account |
-| `scripts/consistency-check.py` | The end-of-turn check: compares the board with GitHub and with the builds on this computer (a card in Todo while it is built, a ready PR's card not In review, a card In review while its PR is a draft, Done against the issue's state, a merge asked while a request or a review item is unanswered) and names each problem with the incident that added its case. The Stop hook runs it. It reads GitHub |
-| `scripts/decision-check.py` | Checks a PR's Decision threads: that each has the fixed shape before the hand-off, and whether each is answered (only the human's own replies count), so a builder implements a Decision only once the human has chosen. It reads GitHub |
-| `scripts/progress-page.py` | Builds the progress page, a Claude artifact: who holds the ball, the stages, the board's cards by column, each running agent and its last step, each open PR and who it waits on, and how long recent agents took. It reads the events file and GitHub |
-| `scripts/plugin-update.py` | The orchestrator's plugin update, once at the end of a round (#162, #195; the playbook's "Run the current apb plugin and checkout" says when): runs `claude plugin marketplace update apb` and `claude plugin update apb@apb`, checks the installed version against main's, and prints the hand-off: open a new session and send `Start #N.`, or the grooming message with Todo empty, or the two commands if the update failed |
-| `scripts/apb-update.py` | The update skill's lookup (#186): from the project's `apb version:` line to the installed plugin's version, lists the apb PRs merged in between and the project files apb changed (`templates/`, `skills/setup/SKILL.md`, `skills/cards/SKILL.md`), with their diffs, and ends with a verdict: nothing to take, or how many files changed |
-| `scripts/version-bump.py` | The apb repo's own version step: `.github/workflows/plugin-version.yml` runs it to raise the plugin version by one per merge into main, and to fail a PR that changes the version |
-| `templates/` | PRD, TDD, repo-CLAUDE.md, README, LOG, LESSONS, HISTORY, reviewer-notes and .gitignore starters, and the CI workflow; the PRD, TDD and CI workflow each have a prototype form (`*-prototype-template.*`) |
-| `docs/collaborator-guide.md` | Step-by-step onboarding for a teammate new to AI-assisted building |
+| `skills/setup` | Walks you through the repo, the board and the permissions, and prompts you for the manual steps. At production level it also offers Claude its own GitHub account, which is optional and off by default |
+| `skills/prd` | Turns the PRD input into a PRD with checkable acceptance criteria |
+| `skills/tdd` | Turns an approved PRD into a TDD: architecture, test plan, and the work split into PR-sized pieces |
+| `skills/cards` | Turns an approved TDD into cards on the board, starting with the Tests and hosting card |
+| `skills/build` | The orchestrator takes the next card from the board and starts a builder on it |
+| `skills/autobuild` | Runs build over several cards unattended, with rules for when to halt |
+| `skills/review` | Runs one review on every PR, code or docs, in a separate session that did not write it |
+| `skills/update` | Brings a project up to date with a newer apb, in one PR in the project. apb keeps no list of its projects; each project pulls |
+
+### Agents
+
+| Piece | What it does |
+|---|---|
+| `agents/builder`, `agents/reviewer` | The two agents the orchestrator starts. One writes, the other reviews, and they are kept apart |
+
+### Hooks
+
+Hooks are checks Claude Code runs on its own at set moments. Every hook acts in each apb project and in the apb repo itself.
+
+| Piece | What it does |
+|---|---|
+| `hooks/apb-selfcheck.py` | Prints the startup check at the start of an orchestrator session: watcher, GitHub account, board, hooks and version, with a ✅ or ❌ each |
+| `hooks/apb-events.py` | Logs each step to `.apb/events.jsonl`: every prompt, agent start and stop, shell command, turn end and notification. The orchestrator uses it to see and time each step |
+| `hooks/apb-stop.py` | Runs at the end of each turn. It makes the orchestrator end with whose turn it is, and reminds the human once after 30 minutes. It sends a turn back if it states the state of a PR or card without having looked it up, has more than one ask, or says nothing is needed while nothing is running. When a turn hands something over or starts an agent, it runs `scripts/consistency-check.py` |
+| `hooks/apb-brief.py` | Refuses a brief that tells a builder or reviewer how to format or post its work. If an agent reports that it departed from its instructions, it holds every hand-off to the human until the orchestrator has dealt with it |
+| `hooks/apb-watch-start.py` | Keeps `scripts/apb-watch.py` running for the orchestrator, and only for it: the newest session in the main checkout holds the watcher. Wakes the orchestrator when the watcher finds something |
+| `hooks/apb-version.py` | Says, at session start and after a merge, when a newer apb plugin is out, with the update commands |
+| `hooks/apb-pr-ready.py` | When a PR is marked ready for review, moves each card it closes to the top of In review, and back to In progress if that is undone |
+| `hooks/apb-popups.py` | Stops Claude from asking through multiple-choice cards and question buttons, except during setup, so questions come in chat |
+| `hooks/apb_folder.py`, `hooks/apb_session.py` | Shared by the hooks: which folders count as an apb project, and each orchestrator session's name, such as "apb orch 4" |
+
+### Scripts
+
+| Piece | What it does |
+|---|---|
+| `scripts/apb-watch.py` | Waits in the background and wakes the orchestrator when something needs it: a PR merged, opened or commented on, checks finished, a stuck command, a quiet agent, or a stated ETA passing. It reads GitHub every 2 minutes while the repo is active and every 15 minutes after a quiet hour. `--list` shows the running watchers |
+| `scripts/board-move.py` | Moves a card at the step that needs it: to In progress when its build starts, to In review when its PR is ready, and back if the PR returns to draft |
+| `scripts/board-view.py` | Gives a new board apb's kanban view, with the columns Backlog, Todo, In progress, In review and Done. Setup runs it |
+| `scripts/board-workflow.py` | Reads whether the board's "Item closed" workflow is on. GitHub lets a script read it but not switch it on, so when it's off the script prints the clicks for the human |
+| `scripts/consistency-check.py` | The end-of-turn check. Compares the board with GitHub and with the builds on this computer, and names each mismatch, such as a ready PR whose card is not In review |
+| `scripts/decision-check.py` | Checks a PR's Decision threads: that each has the fixed shape, and whether the human has answered it. Only the human's own replies count |
+| `scripts/card-times.py` | When a card closes, posts its times on the issue: minutes in build, in review and with the human. `--collect` lists every card's numbers for a retrospective |
+| `scripts/progress-page.py` | Builds the progress page, a Claude artifact: whose turn it is, the board, each running agent, and each open PR |
+| `scripts/comment-author.py` | Tells Claude's GitHub comments from the human's, by the account when Claude has its own and by the role signature otherwise |
+| `scripts/claude-account.py` | Stores the token of Claude's own GitHub account in a project's git-ignored settings, after checking it with GitHub. It never shows the token |
+| `scripts/claude-account-sources.py` | Lists earlier apb projects on this computer that already hold that token, so setup can offer to reuse the account. It never shows the token |
+| `scripts/plugin-update.py` | Updates the apb plugin once at the end of a round, checks the installed version, and prints the hand-off for the next session |
+| `scripts/apb-update.py` | The update skill's lookup: lists what apb changed between the project's version and the installed one |
+| `scripts/version-bump.py` | The apb repo's own version step: raises the plugin version by one per merge into main |
+| `scripts/playbook_rules.py` | A helper for apb's own tests: it lets a test check that a playbook rule is there by its name, so the rule's sentences can be reworded without editing a test |
+
+### Templates and docs
+
+| Piece | What it does |
+|---|---|
+| `templates/` | Starters for the PRD, TDD, project CLAUDE.md, README, LOG, LESSONS, HISTORY, reviewer notes and .gitignore, and the CI workflow. The PRD, TDD and CI workflow each have a prototype form |
+| `docs/collaborator-guide.md` | The steps for a teammate joining a project |
+| `docs/product-guide.md` | For the human: whether a new idea belongs in the current work, the Inbox for the ones that don't, and choosing the next round |
 | `docs/system-design-guide.md` | The design steps for the TDD, with common patterns and red flags |
-| `docs/product-guide.md` | Product management for the human: whether a new idea belongs in the current work, the Inbox of ideas that don't, grooming them into the board's ranked Backlog column, and choosing the next round |
-| `docs/playbook-archive.md` | The incidents behind the playbook's rules, kept out of the playbook so it holds only rules |

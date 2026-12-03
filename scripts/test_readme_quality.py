@@ -4,6 +4,10 @@ python3 -m unittest discover -s scripts -t scripts
 The section names the testing tools up front: for each kind of check, the tool, what it catches and
 when it runs. It names only tools apb itself uses or tells projects to use, so every tool it names
 must also be named somewhere else in apb. Its "when it runs" words match the CI template.
+
+#262 copied in a rewritten section: a fifth column says what a prototype does, the hand check names the
+people who do it, and no hosting tool is named, so Cloudflare Pages left DEFAULTS. The checks stay
+structural: columns, a tool or a person in each tool cell, and the CI template's words.
 """
 import os
 import re
@@ -25,8 +29,10 @@ KNOWN_TOOLS = [
 ]
 
 # The web-project defaults the section must name: each is already in apb's templates or docs.
-DEFAULTS = ["Vitest", "fast-check", "Playwright", "Lighthouse", "axe", "Stryker", "GitHub Actions",
-            "Cloudflare Pages"]
+DEFAULTS = ["Vitest", "fast-check", "Playwright", "Lighthouse", "axe", "Stryker", "GitHub Actions"]
+# The people a tool cell may name instead of a tool.
+PEOPLE = ["by hand", "the reviewer", "the human", "the builder"]
+COLUMNS = ["check", "tool", "what it catches", "when it runs", "in a prototype"]
 
 
 def read(rel):
@@ -68,7 +74,7 @@ def rest_of_apb():
     for top in ("agents", "docs", "hooks", "scripts", "skills", "templates"):
         for folder, _, files in os.walk(os.path.join(ROOT, top)):
             for name in files:
-                if name.startswith("test_") or name == HERE or name.endswith(".pyc"):
+                if name.startswith("test_") or name == HERE or name.endswith((".pyc", ".png")):
                     continue
                 if os.path.join(folder, name) == os.path.join(ROOT, REFERENCE):
                     continue
@@ -98,17 +104,27 @@ class Section(unittest.TestCase):
         self.assertNotIn(SECTION, headings(self.readme))
 
     def test_table_gives_tool_catch_and_when_for_each_check(self):
-        self.assertEqual([h.lower() for h in self.rows[0]], ["check", "tool", "what it catches", "when it runs"])
+        self.assertEqual([h.lower() for h in self.rows[0]], COLUMNS)
         self.assertGreaterEqual(len(self.rows), 5)
         for row in self.rows[1:]:
-            self.assertEqual(len(row), 4, row)
+            self.assertEqual(len(row), len(COLUMNS), row)
             for cell in row:
                 self.assertTrue(cell, row)
 
     def test_each_tool_cell_names_a_known_tool_or_a_person(self):
         for row in self.rows[1:]:
             tool = row[1]
-            self.assertTrue(any(names(tool, t) for t in KNOWN_TOOLS) or "by hand" in tool, tool)
+            self.assertTrue(any(names(tool, t) for t in KNOWN_TOOLS) or any(p in tool.lower() for p in PEOPLE), tool)
+
+    def test_the_prototype_column_says_yes_or_no_for_each_check(self):
+        # Both directions: the add-ons the playbook lists are a "No", the base checks are not.
+        for row in self.rows[1:]:
+            self.assertRegex(row[4], r"^(Yes|No|One browser)", row)
+        proto = {row[0]: row[4] for row in self.rows[1:]}
+        for check in ("Random-input tests", "Speed and accessibility", "Mutation testing"):
+            self.assertTrue(proto[check].startswith("No"), check)
+        for check in ("Unit tests", "Deliberate-bug check"):
+            self.assertTrue(proto[check].startswith("Yes"), check)
 
     def test_names_the_web_defaults(self):
         for tool in DEFAULTS:
@@ -122,17 +138,23 @@ class Section(unittest.TestCase):
 
     def test_says_each_tdd_picks_and_these_are_the_web_defaults(self):
         self.assertRegex(self.text, r"TDD picks")
-        self.assertRegex(self.text, r"defaults for web projects")
+        self.assertRegex(self.text, r"defaults for (a )?web projects?")
 
     def test_when_it_runs_matches_the_ci_template(self):
         # The same words must be in the template, so a change to one shows up against the other.
         template = flat(read("templates/ci-template.yml").replace("#", " "))
         for words in ("quick set", "full set", "once per PR", "`full-tests` label", "every push to main",
-                      "docs only", "unit tests run every time"):
+                      "docs only"):
             # Whole words: "once per PR" must not match "Once per project".
             pattern = r"(?<!\w)%s(?!\w)" % re.escape(words)
             self.assertRegex(self.text, re.compile(pattern, re.I), words)
             self.assertRegex(template, re.compile(pattern, re.I), words)
+
+    def test_the_unit_tests_run_on_every_push(self):
+        # #262: the unit row says when in its own words; the template says "every time".
+        unit = next(r for r in self.rows[1:] if r[0] == "Unit tests")
+        self.assertRegex(unit[3], r"[Ee]very push to a PR and to main")
+        self.assertIn("unit tests run every time", flat(read("templates/ci-template.yml").replace("#", " ")))
 
     def test_the_old_core_rules_sentence_is_gone(self):
         # One place names the tools; the core rules don't repeat an older, shorter list.

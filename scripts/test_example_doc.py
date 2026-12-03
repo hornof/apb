@@ -17,6 +17,12 @@ included; a "who tests what" table; one picture of the phases at the top; a line
 README pointing back to the page; and setup that doesn't recommend Claude's own account once the human
 declined it up front. Item 5's measures: about an hour hands-on, no question whose answer is the default,
 every stretch of work on a card, and the human never has to ask "done?".
+
+#262 copied in the human's and the advisor's rewrite of the page. The checks became structural where the
+page's sentences changed (the "Testing" table, the step table's columns, the pictures, the last step), so the
+page can be reworded without a test change. The paste block is unchanged from main and stays pinned word for
+word (PasteBlock.PINNED). Where the rewrite dropped what a test read, the test now checks what is left and
+says so.
 """
 import os
 import random
@@ -35,14 +41,45 @@ QUOTED = {
     # Each stage's last hand-off names the next command, so the human never has to ask "done?" (item 5).
     "skills/setup/SKILL.md": ["1 thing for you to do right now: type `/apb:prd`."],
     "skills/prd/SKILL.md": ["What you need to know", "What you need to decide",
-                            "1 thing for you to do right now: say yes to PR #N, or what to change.",
+                            "say yes to PR #N, or what to change",
                             "1 thing for you to do right now: type `/apb:tdd`."],
     "skills/cards/SKILL.md": ["1 thing for you to do right now: type `/apb:build`."],
     # Gate 2's hand-off is gate 1's since #216 (#209): a summary, then a yes, not a reading.
-    "skills/tdd/SKILL.md": ["1 thing for you to do right now: say yes to PR #N, or what to change."],
+    "skills/tdd/SKILL.md": ["say yes to PR #N, or what to change"],
     "skills/review/SKILL.md": ["1 thing for you to do right now: merge PR #N."],
 }
 HANDOFF = re.compile(r"1 things? for you to do right now:[^`\"\n]*")
+# The paste block, copied here from main at 55f31b4 (#262): the page's rewrite left it unchanged.
+PINNED = """/apb:setup
+
+Answers up front, from apb's start-to-finish example. Don't ask these again.
+
+Setup:
+- The folder: this session's folder.
+- The project: random-quote, a one-page site that shows a random quote, with a button for another.
+- If <my login>/random-quote already exists, pick another name, such as random-quote-2, and use that name everywhere it appears in this block.
+- Public or private? Public, so GitHub Pages hosting is free.
+- Level: Prototype.
+- Will anyone else work on it? No.
+- Add "defaultMode": "auto" to my ~/.claude/settings.json if it isn't there: yes.
+- Protect main: yes, require a pull request, with 0 required approvals.
+- Claude's own GitHub account: no. Don't recommend one and don't look for an earlier one; post under my login.
+
+PRD input, to post on the PRD input issue:
+- What should it do? Show one quote at random, with its author, from a list of 20 kept in the repo. An "Another quote" button shows a different one, never the same quote twice in a row.
+- Who is it for? Me, and anyone I send the link to. It isn't a trial run for someone else.
+- What similar products do you like? None in particular.
+- What's a must-have, and what's a nice-to-have? Must-have: a random quote on load; the "Another quote" button; readable on a 375 px phone screen. Nice-to-have: none.
+- Where the quotes come from: Claude picks 20 short, well-known quotes old enough to be in the public domain, checks each one's wording and author on Wikiquote, and keeps them in one file in the repo.
+- Public or private? Public.
+- Where will people use it? A website, at my GitHub Pages address for random-quote.
+- Anything you're not sure is technically possible, or that depends on another site or service cooperating? No.
+- Any deadline? No.
+- How to split the build: two cards after the Tests and hosting card. Card 1: the page with a random quote, live on GitHub Pages. Card 2: the "Another quote" button.
+
+How the example ends, to keep in the project's CLAUDE.md:
+- This project is apb's start-to-finish example. When card 2 merges and the live page works, say the example is done, link the live site, and say the rest is optional. Don't start grooming or a next round. If the plugin update runs at the end, give its first line, but still end with this ending, not the grooming message.
+"""
 
 
 def read(rel):
@@ -168,22 +205,50 @@ class Scope(unittest.TestCase):
 
     def test_ci_and_hosting_come_with_the_setup_card(self):
         # #215: CI and hosting moved from the TDD step to the Tests and hosting card, the first card built.
+        # #262: the step names the CI by its tool; at prototype level the `full-tests` label starts nothing,
+        # so the rewritten page no longer names it.
         setup = re.search(r"^## [^\n]*Tests and hosting[^\n]*`/apb:build`.*?(?=^## )", self.text, re.S | re.M)
         self.assertIsNotNone(setup)
-        for word in ("CI", "GitHub Pages", "full-tests"):
+        for word in ("GitHub Actions", "GitHub Pages"):
             self.assertIn(word, setup.group(0), word)
+        for other in ("## Step 3", "## Step 4"):
+            self.assertNotIn("GitHub Actions", section(self.text, re.escape(other[3:])), other)
+
+
+def images(text):
+    """Every image path the page names, in <img src> and <source srcset>, in order."""
+    return re.findall(r'(?:src|srcset)="([^"]+)"', text)
 
 
 class Picture(unittest.TestCase):
     PHASES = ["Setup", "PRD", "TDD", "Cards", "Tests and hosting", "Card 1", "Card 2"]
 
     def test_one_picture_of_the_phases_before_the_first_step(self):
+        # #262: the mermaid picture became the step table, and a picture of the finished page sits above
+        # the title. The phases are the table's rows, in order; the first picture comes before the title.
         text = read(PAGE)
         top = text[:text.index("\n## ")]
-        pictures = fenced(top, "mermaid")
-        self.assertEqual(len(pictures), 1)
-        self.assertEqual(len(fenced(text, "mermaid")), 1)
-        self.assertTrue(in_order(pictures[0], self.PHASES), pictures[0])
+        self.assertEqual(fenced(text, "mermaid"), [])
+        self.assertLess(top.index("<img "), top.index("\n# "))
+        steps = " ".join(step for step, _ in table_rows(text))
+        self.assertTrue(in_order(steps, self.PHASES), steps)
+
+    def test_every_picture_resolves_and_has_alt_text(self):
+        text = read(PAGE)
+        paths = images(text)
+        self.assertGreaterEqual(len(paths), 3, paths)
+        for path in paths:
+            self.assertTrue(os.path.isfile(os.path.join(ROOT, "docs", path)), path)
+        for tag in re.findall(r"<img [^>]*>", text):
+            self.assertRegex(tag, r'alt="[^"]{10,}"', tag)
+
+    def test_the_board_picture_has_a_dark_and_a_light_form(self):
+        text = read(PAGE)
+        for pic in re.findall(r"<picture>(.*?)</picture>", text, re.S):
+            dark = re.search(r'prefers-color-scheme: dark\)" srcset="([^"]+)"', pic).group(1)
+            light = re.search(r'<img src="([^"]+)"', pic).group(1)
+            self.assertNotEqual(dark, light)
+            self.assertEqual(dark.replace("-dark.", "-light."), light)
 
     def test_the_order_check_refuses_any_other_order(self):
         rng = random.Random(1982)
@@ -199,6 +264,10 @@ class PasteBlock(unittest.TestCase):
         self.step1 = section(self.text, r"Step 1")
         blocks = fenced(self.step1, "text")
         self.block = blocks[0] if blocks else ""
+
+    def test_the_block_is_pinned_word_for_word(self):
+        # #262: the rewrite left the block as it was on main; it stays exactly this.
+        self.assertEqual(self.block, PINNED)
 
     def test_step_1_has_one_block_to_paste(self):
         self.assertEqual(len(fenced(self.step1, "text")), 1)
@@ -231,13 +300,20 @@ class PasteBlock(unittest.TestCase):
 
 class WhoTestsWhat(unittest.TestCase):
     def test_a_short_table(self):
-        part = section(read(PAGE), r"Who tests what", r"^#{2,3} ")
-        self.assertTrue(part, "no 'Who tests what' heading")
-        rows = [l for l in part.splitlines() if l.startswith("|") and not set(l) <= set("|-: ")]
+        # #262: the section is "Testing", a When | Who | What happens table, one row per tester. At prototype
+        # level every push runs the full set, so the quick and full sets are no longer named here.
+        part = section(read(PAGE), r"Testing", r"^#{2,3} ")
+        self.assertTrue(part, "no 'Testing' heading")
+        rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in part.splitlines()
+                if l.startswith("|") and not set(l) <= set("|-: ")]
         self.assertLessEqual(len(rows), 5)
-        table = "\n".join(rows)
-        for words in ("builder", "GitHub", "reviewer", "quick set", "every push", "full set", "once per PR",
-                      "couldn't test", "PRD", "TDD"):
+        self.assertEqual([c.lower() for c in rows[0]], ["when", "who", "what happens"])
+        who = [r[1] for r in rows[1:]]
+        self.assertEqual(who, ["Builder", "GitHub Actions", "Reviewer", "You"])
+        for row in rows[1:]:
+            self.assertTrue(all(row), row)
+        table = "\n".join(" | ".join(r) for r in rows)
+        for words in ("Every push", "PRD", "TDD", "What to look at"):
             self.assertIn(words, table, words)
 
 
@@ -296,7 +372,8 @@ class Setup(unittest.TestCase):
 
 def elapsed_total(page):
     """The elapsed figure on the page's Total row, such as '2½ hours'."""
-    m = re.search(r"^\| \*\*Total\*\* \| [^|]* \| \*\*about ([^*]+)\*\* \|", page, re.M)
+    # #262: the row has a cell per column, some empty; the elapsed figure is its last cell.
+    m = re.search(r"^\| \*\*Total\*\* \|.*\| \*\*about ([^*]+)\*\* \|\s*$", page, re.M)
     return m.group(1) if m else None
 
 
@@ -314,17 +391,23 @@ class Readme(unittest.TestCase):
     def test_the_total_reader_refuses_a_page_without_the_row(self):
         self.assertEqual(elapsed_total("| **Total** | **about an hour** | **about 2½ hours** |"), "2½ hours")
         self.assertEqual(elapsed_total("| **Total** | **about an hour** | **about 1 h 45 min** |"), "1 h 45 min")
+        self.assertEqual(elapsed_total("| **Total** | | **about an hour** | **about 1 h 45 min** |"), "1 h 45 min")
         self.assertIsNone(elapsed_total("| Total | an hour | 2 hours |"))
 
 
 def table_rows(page):
-    """The step table's rows as (step, elapsed), Total row left out."""
+    """The step table's rows as (step, elapsed), Total row left out. #262: Elapsed is the last column."""
     rows = []
     for line in page.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) == 3 and re.match(r"\d\. ", cells[0]):
-            rows.append((cells[0], cells[2]))
+        if len(cells) >= 3 and re.match(r"\d\. ", cells[0]):
+            rows.append((cells[0], cells[-1]))
     return rows
+
+
+def step_table_header(page):
+    return next([c.strip() for c in l.strip().strip("|").split("|")] for l in page.splitlines()
+                if l.startswith("| Step |"))
 
 
 def minutes(text):
@@ -356,10 +439,9 @@ class Times(unittest.TestCase):
         rows = sum(minutes(e) for _, e in table_rows(self.text))
         self.assertEqual(total, 105)
         self.assertEqual(rows, sum(self.RUN.values()))
-        gap = total - rows
-        self.assertIn("The steps add to %d min" % rows, self.text)
-        self.assertIn("the other %d min" % gap, self.text)
-        self.assertIn("between steps", self.text)
+        # #262: the rewrite dropped the sentence that explained the 25 min between steps (a Decision on the
+        # PR); what is left is that the times come from the run.
+        self.assertIn("from a real run", self.text)
 
     def test_the_minutes_reader(self):
         for text, want in [("15 min", 15), ("1 h 45 min", 105), ("about 1 h 45 min", 105), ("2 h", 120),
@@ -367,8 +449,10 @@ class Times(unittest.TestCase):
             self.assertEqual(minutes(text), want, text)
 
     def test_it_says_what_elapsed_means(self):
-        self.assertIn("Claude's working time", self.text)
-        self.assertIn("not your reading time", self.text)
+        # #262: the rewrite says it by its columns, your time and elapsed time side by side, not in a sentence.
+        self.assertEqual(step_table_header(self.text), ["Step", "You type", "Your time", "Elapsed"])
+        total = next(l for l in self.text.splitlines() if l.startswith("| **Total**"))
+        self.assertIn("**about an hour**", total)
 
     def test_the_old_estimate_is_gone(self):
         self.assertNotIn("2½", self.text)
@@ -385,11 +469,14 @@ class Ending(unittest.TestCase):
         self.block = fenced(section(self.text, r"Step 1"), "text")[0]
 
     def test_the_last_step_ends_the_example(self):
+        # #262: the last step's "Done when" names the ending; the site's address is given at step 5.
         self.assertTrue(self.last)
-        self.assertTrue(in_order(self.last, ["the example is done", self.SITE, "optional"]), self.last)
+        done = next(l for l in self.last.splitlines() if l.startswith("**Done when:**"))
+        self.assertTrue(in_order(done, ["the example is done", "live site"]), done)
+        self.assertIn(self.SITE, section(self.text, r"Step 5"))
 
     def test_the_ending_starts_no_grooming(self):
-        self.assertIn("doesn't start grooming", self.last)
+        self.assertIn("doesn't start a next round", self.last)
         self.assertNotIn("Groom the Inbox", self.text)
 
     def test_the_paste_block_tells_claude_how_it_ends(self):
@@ -403,18 +490,21 @@ class Ending(unittest.TestCase):
         for words in ("If the plugin update runs", "its first line", "still end with this ending",
                       "not the grooming message"):
             self.assertIn(words, self.block, words)
-        self.assertIn("If the plugin update ran", self.last)
-        self.assertIn("still ends with the example's ending", self.last)
+        # #262: the last step no longer repeats it; it points back to the block's last line.
+        self.assertIn("your block's last line", self.last)
 
     def test_the_setup_pr_carries_the_ending_into_claude_md(self):
         # Review item 3 on #245: the reader can check the ending landed in CLAUDE.md through the Setup PR.
+        # #262: the rewritten step 1 no longer says the Setup PR carries the ending (a Decision on the PR).
+        # What is left: the block asks for the ending to be kept in CLAUDE.md, and step 1 opens the Setup PR.
         step1 = section(self.text, r"Step 1")
-        line = next(l for l in step1.splitlines() if "opens a PR called \"Setup\"" in l)
-        self.assertIn("and the example's ending", line)
+        self.assertTrue(any("Opens a PR called \"Setup\"" in l for l in step1.splitlines()), step1[-400:])
+        self.assertIn("How the example ends, to keep in the project's CLAUDE.md:", self.block)
 
     def test_the_round_leaves_no_history_for_later(self):
-        self.assertIn("Build entry", self.last)
-        self.assertIn("docs/HISTORY.md", self.last)
+        # #262: the rewritten last step no longer names the Build entry (a Decision on the PR); the build
+        # skill still writes it (next test). What is left here: the page leaves no history step to the reader.
+        self.assertNotIn("HISTORY", self.text)
 
     def test_the_build_skill_has_the_last_pr_write_the_build_entry(self):
         skill = " ".join(read("skills/build/SKILL.md").split())
@@ -442,8 +532,12 @@ class Tdd(unittest.TestCase):
 
 class Marker(unittest.TestCase):
     def test_the_marker_is_explained_before_its_first_use(self):
+        # #262: the rewrite marks no step, so there is nothing to explain (a Decision on the PR). If a marker
+        # comes back, it must be explained before its first use.
         text = read(PAGE)
-        self.assertIn(MARK, text)
+        if MARK not in text:
+            self.assertNotIn("Steps marked", text)
+            return
         explained = text.find("Steps marked %s" % MARK)
         self.assertGreaterEqual(explained, 0)
         self.assertEqual(text.find(MARK), explained + len("Steps marked "))

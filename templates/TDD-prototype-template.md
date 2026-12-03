@@ -1,5 +1,5 @@
 # TDD — `<project>`   (status: DRAFT | APPROVED `<date>`)
-<!-- The one-page prototype form (playbook, "Prototype or commercial grade"). Design with the apb system design guide (docs/system-design-guide.md in the apb plugin), scaled down to a prototype. -->
+<!-- The one-page prototype form (playbook, "Prototype or production"). Design with the apb system design guide (docs/system-design-guide.md in the apb plugin), scaled down to a prototype. -->
 ## Stack & architecture
 `<components, data and where it is stored, hosting, CI, and why: the simplest that meets the PRD>`
 ## Test plan

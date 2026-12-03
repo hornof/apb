@@ -1091,9 +1091,10 @@ class AccountAddOn(unittest.TestCase):
     whether the add-on is on, at both levels: it is on when the project's .claude/settings.local.json has
     GH_TOKEN in its `env` block (what setup's claude-account.py writes). Off and gh posting as the human:
     ✅, and the line says the add-on is off. On and gh posting as the human: ❌, the token is missing from
-    this session. A login gh can't read: ❌. The level line plays no part."""
+    this session. A login gh can't read: ❌. The level line plays no part: #262 renamed commercial grade to
+    production, and a project set up before it, with the old name on its line, gets the same line."""
 
-    LEVELS = (None, "- level: prototype", "- level: commercial")
+    LEVELS = (None, "- level: prototype", "- level: production", "- level: commercial", "- level: commercial grade")
 
     def world(self, level_line, on):
         w = World()
@@ -1131,7 +1132,7 @@ class AccountAddOn(unittest.TestCase):
         self.assertIn("hornof-claude", rest)
 
     def test_the_whole_block_is_green_with_the_add_on_off(self):
-        w = self.world("- level: commercial", on=False)
+        w = self.world("- level: production", on=False)
         self.human(w)
         r = subprocess.run([sys.executable, SCRIPT, "--print", "--project", w.project] + w.args(),
                            capture_output=True, text=True, timeout=60, env=w.env(), stdin=subprocess.DEVNULL)

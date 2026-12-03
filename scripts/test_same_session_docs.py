@@ -76,8 +76,10 @@ class TheOtherPlacesPointToIt(unittest.TestCase):
     def test_the_readme_row_says_once_per_round(self):
         row = [l for l in read("docs/reference.md").splitlines() if l.startswith("| `scripts/plugin-update.py`")]
         self.assertEqual(len(row), 1)
-        self.assertIn("end of a round", row[0])
-        self.assertIn(SECTION, row[0])
+        self.assertIn("once at the end of a round", row[0])
+        # #262: the rewritten row no longer names the playbook section (a Decision on the PR); it still
+        # doesn't say a merge that raises the version means a new session.
+        self.assertNotIn("new session", row[0])
 
     def test_nothing_else_says_a_version_raising_merge_means_a_new_session(self):
         # Every doc the orchestrator reads, outside the playbook's section.

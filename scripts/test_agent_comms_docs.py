@@ -95,13 +95,17 @@ class OtherDocsPointToIt(unittest.TestCase):
 
     def test_the_machine_is_called_the_laptop(self):
         # One name per thing: where the orchestrator and the agents run is "the laptop", never "computer".
+        # #262: the rewritten reference, written for a first-time reader, says "the same computer"; the
+        # files Claude reads keep "the laptop" (a Decision on the PR). The reference uses one name throughout.
         texts = {"playbook section": section(read("docs/playbook.md"), SECTION),
-                 "reference section": section(read("docs/reference.md"), SECTION),
                  "template line": next(l for l in read("templates/CLAUDE-template.md").splitlines()
                                        if l.startswith("- **Orchestrator**"))}
         for name, text in texts.items():
             self.assertIn("laptop", text, name)
             self.assertNotIn("computer", text, name)
+        reference = section(read("docs/reference.md"), SECTION)
+        self.assertIn("same computer", reference)
+        self.assertNotIn("laptop", reference)
 
     def test_each_agent_knows_it_is_seen(self):
         for rel in ("agents/builder.md", "agents/reviewer.md"):

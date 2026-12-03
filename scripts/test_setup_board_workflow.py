@@ -161,7 +161,8 @@ class ExampleNeedsNoChrome(unittest.TestCase):
         self.assertNotIn("Chrome", read(EXAMPLE))
 
     def test_example_says_it_reads_the_workflow(self):
-        self.assertRegex(flat(read(EXAMPLE)), r"Checks[^.]*\"Item closed\"[^.]*already on")
+        # #262: the rewrite says it from the reader's side: the switch is theirs only if the workflow is off.
+        self.assertRegex(flat(read(EXAMPLE)), r"\"Item closed\" workflow, if it's off")
 
 
 class HandOffNamesTheAccount(unittest.TestCase):

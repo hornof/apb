@@ -3,7 +3,7 @@ python3 -m unittest discover -s scripts -t scripts -p test_level_templates.py
 
 Done when:
 - A prototype project's PRD, TDD and CI follow the prototype forms; each skill reads the level.
-- A commercial-grade project gets exactly what it gets today.
+- A production project (called commercial grade until #262) gets exactly what it got before #214.
 
 Oracles, written here and not read from the files under test:
 - ADD_ONS is the card's own list of what a prototype leaves out (hornof/apb#214, "Change"), less the README
@@ -11,7 +11,7 @@ Oracles, written here and not read from the files under test:
   hosting card's own check and stays at both levels.
 - The prototype CI's rule is written out in plain Python in `expected_jobs`: the unit tests run on every event
   that starts CI, and the one browser job runs when the change is more than docs. No label changes anything.
-- "Exactly what it gets today": the commercial templates' headings and CI jobs, copied here from main at
+- "Exactly what it gets today": the production templates' headings and CI jobs, copied here from main at
   1883bbc (plugin 0.3.93), the commit #214 was built on.
 """
 import json
@@ -46,7 +46,7 @@ ADD_ONS = {
     "accessibility checks": r"accessibility",
 }
 
-# What commercial grade gets today (main at 1883bbc).
+# What production gets today (main at 1883bbc).
 PRD_HEADINGS_TODAY = [
     "1. What & why", "2. Goals and how we'll know", "3. Who it's for", "4. User journeys", "5. Requirements",
     "6. Design and UX", "7. Content", "8. Hosting and sharing", "9. Not in this build",
@@ -109,7 +109,7 @@ class PrototypePrd(unittest.TestCase):
 
     def test_says_it_is_the_prototype_form(self):
         self.assertRegex(flat(read(PRD_PROTO)), r"[Pp]rototype")
-        self.assertIn('"Prototype or commercial grade"', read(PRD_PROTO))
+        self.assertIn('"Prototype or production"', read(PRD_PROTO))
 
     def test_no_add_on_requirement_unless_asked(self):
         # The full PRD asks for an accessibility line; the prototype's names it only as left out unless asked.
@@ -207,16 +207,16 @@ class PrototypeCi(unittest.TestCase):
         self.assertNotRegex(cond, r"github\.|needs\.|contains\(", "unknown expression left: " + cond)
         return eval(cond, {"__builtins__": {}})
 
-    def test_docs_only_rule_is_the_same_as_commercial(self):
+    def test_docs_only_rule_is_the_same_as_production(self):
         def pattern(wf):
             runs = " ".join(s.get("run", "") for s in wf["jobs"]["changes"]["steps"])
             return re.search(r"grep -qvE '([^']+)'", runs).group(1)
         self.assertEqual(pattern(self.wf), pattern(self.full))
 
-    def test_build_and_unit_steps_match_commercial(self):
-        # The prototype drops browsers, not the unit tests: its unit job is commercial's, step for step.
+    def test_build_and_unit_steps_match_production(self):
+        # The prototype drops browsers, not the unit tests: its unit job is production's, step for step.
         self.assertEqual(self.jobs["unit"], self.full["jobs"]["unit"])
-        # The docs check is commercial's too; only its label condition goes, since no label starts this CI.
+        # The docs check is production's too; only its label condition goes, since no label starts this CI.
         self.assertEqual(self.jobs["changes"]["steps"], self.full["jobs"]["changes"]["steps"])
         self.assertEqual(self.jobs["changes"]["outputs"], self.full["jobs"]["changes"]["outputs"])
         self.assertNotIn("if", self.jobs["changes"])
@@ -232,12 +232,12 @@ class PrototypeCi(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("ruby"), "needs ruby to parse YAML")
-class CommercialUnchanged(unittest.TestCase):
-    def test_commercial_ci_jobs_are_todays(self):
+class ProductionUnchanged(unittest.TestCase):
+    def test_production_ci_jobs_are_todays(self):
         self.assertEqual(set(load_yaml(CI)["jobs"]), CI_JOBS_TODAY)
 
 
-class CommercialTemplatesUnchanged(unittest.TestCase):
+class ProductionTemplatesUnchanged(unittest.TestCase):
     def test_prd_headings_are_todays(self):
         self.assertEqual(headings(PRD), PRD_HEADINGS_TODAY)
 
@@ -247,7 +247,7 @@ class CommercialTemplatesUnchanged(unittest.TestCase):
     def test_full_prd_keeps_its_accessibility_line(self):
         self.assertIn("**Accessibility:**", read(PRD))
 
-    def test_commercial_templates_say_nothing_of_prototypes(self):
+    def test_production_templates_say_nothing_of_prototypes(self):
         for rel in (CI, PRD, TDD):
             self.assertNotRegex(read(rel), r"[Pp]rototype", rel)
 
@@ -259,9 +259,14 @@ class SkillsReadTheLevel(unittest.TestCase):
             self.assertIn("`level:` line", body, rel)
             self.assertIn("CLAUDE.md", body, rel)
 
-    def test_no_line_means_commercial(self):
+    def test_no_line_means_production(self):
         for rel in SKILLS:
-            self.assertRegex(flat(read(rel)), r"no level line[^.]*(commercial|full)", rel)
+            self.assertRegex(flat(read(rel)), r"no level line[^.]*(production|full)", rel)
+
+    def test_the_old_name_means_production(self):
+        # #262: a project set up before the rename has `- level: commercial`; each skill reads it as production.
+        for rel in SKILLS:
+            self.assertRegex(flat(read(rel)), r"old name `commercial`[^.]*(production|full)", rel)
 
     def test_each_skill_leaves_out_every_add_on_unless_asked(self):
         # One prototype sentence must hold the skill's leave-out words, every add-on and "unless the human
@@ -292,15 +297,15 @@ class SkillsReadTheLevel(unittest.TestCase):
         self.assertIn("`%s`" % CI_PROTO, body)
         self.assertIn("`%s`" % CI, body)
 
-    def test_prototype_template_is_named_with_prototype_and_full_with_commercial(self):
+    def test_prototype_template_is_named_with_prototype_and_full_with_production(self):
         # Both directions: the prototype path sits in a prototype sentence, and the full path in a sentence
-        # that names both commercial grade and the no-line default.
+        # that names both production and the no-line default.
         pairs = {"skills/prd/SKILL.md": (PRD_PROTO, PRD), "skills/tdd/SKILL.md": (TDD_PROTO, TDD),
                  "skills/cards/SKILL.md": (CI_PROTO, CI)}
         for rel, (proto, full) in pairs.items():
             sentences = re.split(r"(?<=[.:;])\s", flat(read(rel)))
             self.assertTrue(any(proto in s and re.search(r"[Pp]rototype", s) for s in sentences), rel)
-            self.assertTrue(any(re.search(r"`%s`" % re.escape(full), s) and re.search(r"[Cc]ommercial grade", s)
+            self.assertTrue(any(re.search(r"`%s`" % re.escape(full), s) and re.search(r"[Pp]roduction", s)
                                 and "no level line" in s for s in sentences), rel)
 
     def test_update_skill_knows_the_prototype_ci(self):

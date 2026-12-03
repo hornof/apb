@@ -6,6 +6,10 @@ the README can be reworded without a test change: one bold-led paragraph under t
 between the picture and "How a project runs", a PRD row in that table, and a "Key ideas" list whose
 bullets each start with a bold label. No check here pins a sentence. "Where a project lives" moved to
 docs/reference.md (#260); the last class checks it there.
+
+#262 copied in the human's and the advisor's rewrite: the key ideas are no longer a "## Key ideas" section
+but a list under the picture, introduced by one line that ends with a colon, with a line of prose after it,
+all before "How a project runs". The checks follow that shape and still pin no sentence.
 """
 import os
 import re
@@ -87,17 +91,26 @@ class Opening(unittest.TestCase):
         self.assertNotIn("Who it's for", self.readme)
 
 
+def under_the_picture():
+    """The non-blank lines between the picture's closing tag and "How a project runs"."""
+    lines = blocks(read("README.md"))
+    # Oracle: the picture's closing tag and the next heading, not the lines' own indexes.
+    return lines[lines.index("</p>") + 1:lines.index("## " + HOW_IT_RUNS)]
+
+
 class UnderThePicture(unittest.TestCase):
     def setUp(self):
-        self.lines = blocks(read("README.md"))
+        self.between = under_the_picture()
 
     def test_a_single_line_sits_between_the_picture_and_how_a_project_runs(self):
-        # Oracle: the picture's closing tag and the next heading, not the line's own index.
-        start = self.lines.index("</p>")
-        end = self.lines.index("## " + HOW_IT_RUNS)
-        between = self.lines[start + 1:end]
-        self.assertEqual(len(between), 1, between)
-        self.assertTrue(is_prose(between[0]), between[0])
+        # #262: a line that introduces the key ideas, their list, then one line of prose. Nothing else:
+        # no heading, table, picture or code between the picture and the table.
+        self.assertGreaterEqual(len(self.between), 3, self.between)
+        self.assertTrue(is_prose(self.between[0]), self.between[0])
+        self.assertTrue(self.between[0].endswith(":"), self.between[0])
+        self.assertTrue(is_prose(self.between[-1]), self.between[-1])
+        for line in self.between[1:-1]:
+            self.assertTrue(line.startswith("- "), line)
 
 
 class PrdRow(unittest.TestCase):
@@ -113,15 +126,20 @@ class PrdRow(unittest.TestCase):
 
 
 class KeyIdeas(unittest.TestCase):
+    # #262: the key ideas are the list under the picture, not a section of their own.
     def setUp(self):
-        self.body = section(read("README.md"), "Key ideas")
+        self.body = "\n".join(l for l in under_the_picture() if l.startswith("- "))
 
     def test_the_section_is_a_list_and_nothing_else(self):
-        self.assertTrue(self.body, "README.md has no '## Key ideas' section")
+        self.assertNotIn("Key ideas", headings(read("README.md")))
         lines = blocks(self.body)
-        self.assertTrue(lines)
+        self.assertGreaterEqual(len(lines), 2, lines)
         for line in lines:
             self.assertTrue(line.startswith("- "), line)
+        # The list is one block: its bullets are next to each other under the picture.
+        between = under_the_picture()
+        first = between.index(lines[0])
+        self.assertEqual(between[first:first + len(lines)], lines)
 
     def test_each_bullet_starts_with_a_bold_label(self):
         for line in blocks(self.body):

@@ -186,12 +186,12 @@ class Example(unittest.TestCase):
         return m.group(0)
 
     def test_step_1_describes_the_setup_card(self):
+        # #262: the rewritten step names the card, says it lists setup's steps and checks them off, and ends
+        # with the card in Done. It no longer walks the card through In progress and In review.
         one = flat(self.section("Step 1"))
-        self.assertIn('"Setup" card', one)
-        self.assertIn("In progress", one)
-        self.assertRegex(one, r"checks off each step")
+        self.assertRegex(one, r'"Setup", which lists setup\'s steps and checks them off')
         self.assertRegex(one, r"Setup card[^.]*Done")
-        self.assertRegex(one, r"Setup card[^.]*In review[^.]*when[^.]*PR opens")
+        self.assertIn('Opens a PR called "Setup"', one)
 
     def test_the_cards_and_build_steps_name_tests_and_hosting(self):
         cards = self.section("`/apb:cards`")
@@ -202,7 +202,10 @@ class Example(unittest.TestCase):
 
     def test_the_table_and_the_picture_name_it(self):
         self.assertRegex(self.text, r"\| 5\. Tests and hosting \|")
-        self.assertIn('["Tests and hosting', self.text)
+        # #262: the mermaid picture is gone; the board picture's alt text names the card.
+        alts = re.findall(r'<img src="img/example-board-[a-z]+\.svg"[^>]*alt="([^"]+)"', self.text)
+        self.assertEqual(len(alts), 1, alts)
+        self.assertIn("Tests and hosting", alts[0])
 
 
 if __name__ == "__main__":

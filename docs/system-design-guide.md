@@ -1,5 +1,7 @@
 # System design guide for the TDD
 
+Written for Claude, which follows it when it writes a TDD. A person can read it to see how apb approaches a design.
+
 Use this when you write the "Stack & architecture", "Test plan" and "Risks" sections of an apb TDD. It walks you through the design decisions in order. Each step has questions to ask, the usual answer for a small project, and what to write down. Skip any step that does not change a decision, and write one line saying you skipped it and why.
 
 ## 1. When to use this, and how small to go

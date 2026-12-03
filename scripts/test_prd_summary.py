@@ -182,8 +182,9 @@ class RestatedEndings(unittest.TestCase):
         self.assertEqual(set(named), {str(n)})
 
     def test_collaborator_guide_sends_decisions_to_the_pr(self):
+        # #262: the rewritten guide links the reviewer's questions from chat; the human answers each on the PR.
         step = self.guide_step(4, "Review the PRD.")
-        self.assertIn("open questions one at a time", step)
+        self.assertIn("linked from chat", step)
         self.assertIn("answer each on the PR", step)
 
     def test_playbook_names_the_right_prd_step(self):
@@ -197,16 +198,20 @@ class RestatedEndings(unittest.TestCase):
         return flat(found.group(1))
 
     def test_collaborator_guide_prd_review_names_the_summary_not_a_reading(self):
+        # #262: the three parts are a table, one row each, checked by their names, not by a sentence.
         step = self.guide_step(4, "Review the PRD.")
-        for words in ("short summary", "what you need to know", "what you need to decide", "one at a time"):
-            self.assertIn(words, step, words)
+        self.assertIn("short summary", step)
+        rows = re.findall(r"\| ([^|]+?) \| [^|]+ \|", step)
+        for part in ("What you need to know", "What you need to decide", "Decided for you"):
+            self.assertIn(part, rows, part)
         self.assertNotIn("what to read", step)
 
     def test_collaborator_guide_tdd_review_ends_like_the_prd(self):
         # #216 (from #209): gate 2 ends with the same short summary as gate 1, then a yes, not a reading.
-        step = self.guide_step(5, "TDD.")
-        self.assertIn("As with the PRD, Claude gives you a short summary", step)
-        self.assertIn("say yes, or what to change", step)
+        # #262: the step is "Approve the TDD." and says it in its own words: the same summary, then a yes.
+        step = self.guide_step(5, "Approve the TDD.")
+        self.assertIn("same three-part summary", step)
+        self.assertRegex(step, r"Say yes, then merge")
         self.assertNotIn("read the PR", step)
 
     def test_tdd_skill_no_longer_speaks_for_gate_1(self):

@@ -242,9 +242,9 @@ class TheReadme(unittest.TestCase):
     # second reader is on the project CLAUDE.md template's line about the coordination issue.
 
     def test_step_1_lists_the_coordination_issue(self):
-        line = [l for l in read("docs/example.md").splitlines() if l.startswith("- Setup's last message")]
-        self.assertEqual(len(line), 1, line)
-        self.assertIn("coordination issue", line[0])
+        # #262: the rewritten example no longer lists what setup's last message links (a Decision on the PR).
+        # What is left: setup's own hand-off step still links the issue, and the example doesn't contradict it.
+        self.assertNotIn("- Setup's last message", read("docs/example.md"))
         self.assertIn("links the coordination issue", steps()["7"])
         # The README doesn't contradict it: its Setup row says what setup does, nothing it ends with.
         row = [l for l in self.readme.splitlines() if l.startswith("| **Setup** |")]
