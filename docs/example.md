@@ -99,7 +99,7 @@ What Claude does on its own:
 - Skips Claude's own GitHub account, as your block says, without asking.
 - Switches on the board's "Item closed" workflow, which moves a closed issue's card to Done. It does this in Chrome signed in as you. Without Claude in Chrome, it gives you the board's link and the clicks: Workflows → Item closed → Edit → set Status to Done → Save and turn on.
 - Opens the "Coordination" issue: the thread for anything that isn't about one card. It stays open and never goes on the board.
-- Pushes a `setup` branch and opens a PR called "Setup" with the rest: the permission rules (`.claude/settings.json`), and the coordination issue's line in `CLAUDE.md`. The PR closes the Setup card.
+- Pushes a `setup` branch and opens a PR called "Setup" with the rest: the permission rules (`.claude/settings.json`), and the coordination issue's line in `CLAUDE.md`. The Setup card moves to In review when the PR opens, and the PR closes it.
 
 Your turn: merge the "Setup" PR on GitHub, with the green merge button. Never merge with a git command; Claude never merges at all. The merge moves the Setup card to Done.
 

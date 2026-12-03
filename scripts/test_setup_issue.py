@@ -102,6 +102,15 @@ class SetupCard(unittest.TestCase):
         self.assertIn("Closes #<Setup card>", seven)
         self.assertIn("Done", flat(self.card))
 
+    def test_it_goes_to_in_review_when_the_setup_pr_opens(self):
+        # Review of PR #242, Fix 1: a card In progress with a PR ready for review is flagged by the
+        # consistency check and the self-check, so step 7 moves it right after `gh pr create`.
+        seven = flat(step(self.text, "7"))
+        move = "python3 <apb plugin folder>/scripts/board-move.py pr-ready <PR>"
+        self.assertIn(move, seven)
+        self.assertLess(seven.index("gh pr create"), seven.index(move))
+        self.assertRegex(flat(self.card), r"In review when the Setup PR opens[^.]*Done when it merges")
+
     def test_it_is_not_a_build_card(self):
         # The progress page counts build cards by the label; the Setup card is a stage card like PRD input.
         self.assertIn("no `build` label", flat(self.card))
@@ -182,6 +191,7 @@ class Example(unittest.TestCase):
         self.assertIn("In progress", one)
         self.assertRegex(one, r"checks off each step")
         self.assertRegex(one, r"Setup card[^.]*Done")
+        self.assertRegex(one, r"Setup card[^.]*In review[^.]*when[^.]*PR opens")
 
     def test_the_cards_and_build_steps_name_tests_and_hosting(self):
         cards = self.section("`/apb:cards`")
