@@ -48,7 +48,6 @@ Steps marked [unconfirmed] describe output this page inferred from apb's instruc
 - Claude Code on a Claude subscription. Either the desktop app or the terminal works; where they differ, this page says so.
 - A GitHub account, with `git` and `gh` installed. Setup checks both and walks you through logging `gh` in.
 - Node.js. [unconfirmed] The TDD for a web page picks tests that run on Node (the README's defaults are Vitest and Playwright), and Claude installs those itself, but not Node. Install the LTS version from nodejs.org before you start.
-- Claude in Chrome, if you have it. Setup uses it for one click on the board's settings; without it, Claude gives you the clicks instead.
 
 ## Step 1: Setup, `/apb:setup`
 
@@ -97,7 +96,7 @@ What Claude does on its own:
 - Opens the "PRD input" issue, posts your PRD answers on it as a comment, and puts it In progress on the board, below the Setup card.
 - Protects `main`, so every change needs a pull request, with no approvals required: Claude's PRs are under your login here, and GitHub doesn't let you approve your own PR. Your merge is the approval.
 - Skips Claude's own GitHub account, as your block says, without asking.
-- Switches on the board's "Item closed" workflow, which moves a closed issue's card to Done. It does this in Chrome signed in as you. Without Claude in Chrome, it gives you the board's link and the clicks: Workflows → Item closed → Edit → set Status to Done → Save and turn on.
+- Checks through GitHub's API that the board's "Item closed" workflow, which moves a closed issue's card to Done, is on; it usually is already on, and then Claude just says so. If it's off, Claude gives you the board's link and the clicks: Workflows → Item closed → Edit → set Status to Done → Save and turn on.
 - Opens the "Coordination" issue: the thread for anything that isn't about one card. It stays open and never goes on the board.
 - Pushes a `setup` branch and opens a PR called "Setup" with the rest: the permission rules (`.claude/settings.json`), and the coordination issue's line in `CLAUDE.md`. The Setup card moves to In review when the PR opens, and the PR closes it.
 
@@ -107,7 +106,7 @@ Then Claude checks its own permission rules by running `git push origin main`. C
 
 What you should see when setup is done:
 
-- Setup's last message links the coordination issue, says which GitHub account (yours) switched on "Item closed", lists any manual step left on the board or says there was none, and ends "1 thing for you to do right now: type `/apb:prd`."
+- Setup's last message links the coordination issue, says whether "Item closed" was already on or you switched it on, lists any manual step left on the board or says there was none, and ends "1 thing for you to do right now: type `/apb:prd`."
 - On GitHub: the repo with the Setup PR merged, two open issues ("PRD input", with your answers on it, and "Coordination"), and the board with the Setup card in Done, every step checked off, and the PRD input card In progress.
 
 [unconfirmed] When you open a new Claude Code session in this folder from now on, its first message starts with a startup check, one line per check. The "GitHub account" line shows ❌, saying `gh` posts as your own account. That's expected in this example, since you said no to Claude's account: tell Claude to carry on.

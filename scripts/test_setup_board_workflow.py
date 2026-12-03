@@ -4,11 +4,12 @@ python3 -m unittest discover -s scripts -t scripts -p test_setup_board_workflow.
 Done when: a fresh setup ends with the workflow on and no manual step for it.
 
 GitHub's API can't switch the workflow on; only the board's Workflows page in a browser can, and
-only for a board admin. So setup gives Claude's GitHub account Admin on the board (the board only;
-the repo stays at write), then switches the workflow on itself from Chrome, signed in as that
-account. The board is made in step 3, before the account exists (step 5), so the grant goes in
-step 5b and the switch in a step after 5e, once the account works. The human gets one clear step
-only if Claude's own attempt fails.
+only for a board admin. It can read it, though: `ProjectV2.workflows` gives each workflow's `name`
+and `enabled`. Since #237, step 5g reads it with `scripts/board-workflow.py`. If it's on (often, as
+on a new board), setup says so in one line and goes on, with no Chrome and no question. If it's off,
+the human gets the board's link and the clicks once, and the script reads it again to confirm. The
+board is made in step 3, before Claude's GitHub account exists (step 5), so the read waits for 5g,
+after 5e, once the account works and is Admin on the board (5b). Cards step 3 reads it the same way.
 """
 import os
 import re
@@ -18,6 +19,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETUP = "skills/setup/SKILL.md"
 CLICKS = "Workflows → Item closed → Edit → set Status to Done → Save and turn on"
 WORKFLOW_STEP = "g"
+CARDS = "skills/cards/SKILL.md"
+EXAMPLE = "docs/example.md"
+READ_COMMAND = "scripts/board-workflow.py <owner> <board number>"
 
 
 def read(rel):
@@ -80,7 +84,9 @@ class AccountIsBoardAdmin(unittest.TestCase):
         self.assertRegex(body, r"[Ww]orkflows[^.]*admin")
 
 
-class ClaudeSwitchesTheWorkflowOn(unittest.TestCase):
+class SetupReadsTheWorkflowThroughTheApi(unittest.TestCase):
+    """#237: 5g reads "Item closed" through GraphQL; Chrome is gone, and clicks are asked only if off."""
+
     def body(self):
         return substep("5", WORKFLOW_STEP)
 
@@ -91,49 +97,67 @@ class ClaudeSwitchesTheWorkflowOn(unittest.TestCase):
         self.assertGreater(order.index(WORKFLOW_STEP), order.index("e"))
         self.assertGreater(order.index(WORKFLOW_STEP), order.index("b"))
 
-    def test_uses_chrome_and_the_clicks(self):
+    def test_reads_it_with_the_script(self):
+        self.assertIn(READ_COMMAND, self.body())
+
+    def test_no_chrome_anywhere_in_setup(self):
+        self.assertNotIn("Chrome", read(SETUP))
+
+    def test_on_means_one_line_and_go_on(self):
         body = self.body()
-        self.assertIn("Chrome", body)
-        self.assertIn(CLICKS, body)
+        self.assertRegex(body, r"If it's on[^.]*one line[^.]*go on")
+        # Nothing is asked of the human on that path: the ask comes only in the "off" sentence.
+        on = re.search(r"If it's on[^.]*\.", body).group(0)
+        self.assertNotRegex(on, r"ask|tell the human|clicks")
 
-    def test_checks_the_chrome_account_before_clicking(self):
+    def test_off_means_the_link_and_the_clicks_once(self):
         body = self.body()
-        self.assertRegex(body, r"[Cc]heck which GitHub account Chrome is signed in as")
-        self.assertLess(body.index("which GitHub account Chrome"), body.index(CLICKS))
+        off = body[body.index("If it's off"):]
+        self.assertIn(CLICKS, off)
+        self.assertRegex(off, r"board's link")
+        self.assertRegex(off, r"\bonce\b")
 
-    def test_signed_in_as_claudes_account(self):
-        self.assertIn("signed in as Claude's GitHub account", self.body())
-
-    def test_accepts_either_login_in_chrome(self):
-        # Decision 6 (a): Chrome signed in as Claude's GitHub account or the human is fine;
-        # a sign-in is asked for only if it's neither.
+    def test_off_reads_it_again_through_the_api(self):
         body = self.body()
-        self.assertRegex(body, r"[Ee]ither Claude's GitHub account or the human")
-        self.assertRegex(body, r"[Oo]nly if it's neither[^.]*sign in")
+        off = body[body.index("If it's off"):]
+        self.assertRegex(off, r"(read|run)[^.]*again")
+        self.assertLess(off.index(CLICKS), off.index("again"))
 
-    def test_no_account_path_is_covered_in_5g_itself(self):
+    def test_on_comes_before_off(self):
         body = self.body()
-        self.assertRegex(body, r"said no to the account[^.]*login must be the human's[^.]*owns the board")
-        # 5g never asks a human with no account to sign in as one.
-        self.assertNotRegex(body, r"sign in to github\.com in Chrome as the account")
+        self.assertLess(body.index("If it's on"), body.index("If it's off"))
 
-    def test_notes_the_account_that_switched_it_on(self):
-        # Decision 6: "a plus name the account".
-        self.assertRegex(self.body(), r"[Nn]ote which GitHub account switched it on")
+    def test_notes_who_turned_it_on_or_that_it_was_already_on(self):
+        self.assertRegex(self.body(), r"[Nn]ote[^.]*already on[^.]*step 7")
 
-    def test_confirms_it_is_on(self):
-        self.assertRegex(self.body(), r"(reload|look again)[^.]*\bon\b")
-
-    def test_human_gets_one_step_only_on_failure(self):
-        body = self.body()
-        self.assertRegex(body, r"[Oo]nly if [^.]*fails")
-        self.assertIn("one clear step", body)
-        self.assertLess(body.index(CLICKS), body.index("one clear step"))
-
-    def test_no_account_path_still_switches_it_on(self):
-        # A human who said no to the account still gets the workflow switched on by Claude.
+    def test_no_account_path_still_reads_it(self):
         body = steps()["5"]
         self.assertRegex(body, r"says no[^.]*step 5%s" % WORKFLOW_STEP)
+
+
+class CardsStepThreeReadsItToo(unittest.TestCase):
+    def body(self):
+        text = read(CARDS)
+        start = text.index("\n3. ")
+        return flat(text[start:text.index("\n4. ", start)])
+
+    def test_reads_it_with_the_script(self):
+        self.assertIn(READ_COMMAND, self.body())
+
+    def test_no_browser_unless_off(self):
+        body = self.body()
+        self.assertNotIn("Chrome", body)
+        self.assertNotRegex(body, r"[Tt]he orchestrator can do this itself")
+        self.assertIn(CLICKS, body)
+        self.assertLess(body.index("off"), body.index(CLICKS))
+
+
+class ExampleNeedsNoChrome(unittest.TestCase):
+    def test_example_does_not_list_chrome(self):
+        self.assertNotIn("Chrome", read(EXAMPLE))
+
+    def test_example_says_it_reads_the_workflow(self):
+        self.assertRegex(flat(read(EXAMPLE)), r"Checks[^.]*\"Item closed\"[^.]*already on")
 
 
 class HandOffNamesTheAccount(unittest.TestCase):
@@ -143,8 +167,8 @@ class HandOffNamesTheAccount(unittest.TestCase):
 
     def test_hand_off_names_the_account(self):
         body = self.last_step()
-        self.assertRegex(body, r"hand-off[^.]*names the GitHub account that switched on "
-                               r"\"Item closed\" in step 5%s" % WORKFLOW_STEP)
+        self.assertRegex(body, r"hand-off[^.]*says whether \"Item closed\" was already on or who "
+                               r"switched it on in step 5%s" % WORKFLOW_STEP)
 
     def test_hand_off_comes_after_the_deny_list_check(self):
         body = self.last_step()
