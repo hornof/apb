@@ -16,7 +16,7 @@ It runs at prototype level, apb's lighter one: one browser at one width, plain u
 
 It takes about an hour of your time, spread over about 1 h 45 min elapsed: most of the elapsed time is Claude writing, building and reviewing while you do something else. You paste one block at the start that answers every question setup and the PRD would ask, so after that Claude asks you only to approve and to merge.
 
-The example skips one part of a real project: Claude's own GitHub account. Here Claude posts under your GitHub login, and every post ends with its role, such as `— Claude (orchestrator)`, so you can still tell its posts from yours. [What a real project adds](#what-a-real-project-adds) lists the account and the other parts the example leaves out.
+The example leaves out Claude's own GitHub account, an add-on that is off by default and that setup doesn't offer at prototype level. Here Claude posts under your GitHub login, and every post ends with its role, such as `— Claude (orchestrator)`, so you can still tell its posts from yours. [What a real project adds](#what-a-real-project-adds) lists the account and the other parts the example leaves out.
 
 ## How to read this page
 
