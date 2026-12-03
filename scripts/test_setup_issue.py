@@ -4,7 +4,7 @@ python3 -m unittest discover -s scripts -t scripts -p test_setup_issue.py
 
 In Luke's run of the example (#218, findings 2 and 3 on #198), the board's only card for the first 15
 minutes was "PRD input", In progress, while the work was setup. And the first build card was called
-named "Setup" plus what it set up (CI, deploys and a check), so two things were called "setup". Now setup opens a
+"Setup" plus what it set up (CI, deploys and a check), so two things were called "setup". Now setup opens a
 "Setup" card on the board, In progress while it runs, whose body lists setup's steps and checks each off;
 the Setup PR closes it. The first build card is "Tests and hosting", and "setup" means only the project
 setup.
