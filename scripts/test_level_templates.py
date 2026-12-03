@@ -7,8 +7,8 @@ Done when:
 
 Oracles, written here and not read from the files under test:
 - ADD_ONS is the card's own list of what a prototype leaves out (hornof/apb#214, "Change"), less the README
-  setup check, which #213's review took off the add-on list (PR #225, Decided for you 6): it is the setup
-  card's own check and stays at both levels.
+  go-live check, which #213's review took off the add-on list (PR #225, Decided for you 6): it is the Tests and
+  hosting card's own check and stays at both levels.
 - The prototype CI's rule is written out in plain Python in `expected_jobs`: the unit tests run on every event
   that starts CI, and the one browser job runs when the change is more than docs. No label changes anything.
 - "Exactly what it gets today": the commercial templates' headings and CI jobs, copied here from main at
@@ -273,9 +273,9 @@ class SkillsReadTheLevel(unittest.TestCase):
             self.assertTrue(hits, "%s: no prototype sentence that says %r about every add-on" % (rel, leave_out))
 
     def test_setup_check_stays_at_both_levels(self):
-        # #213 Decided for you 6: the setup card's own setup check is no add-on.
+        # #213 Decided for you 6: the Tests and hosting card's own go-live check is no add-on.
         for rel in SKILLS:
-            self.assertNotRegex(" ".join(prototype_sentences(rel)), r"[Nn]o[^.]*README setup check", rel)
+            self.assertNotRegex(" ".join(prototype_sentences(rel)), r"[Nn]o[^.]*README go-live check", rel)
 
     def test_prd_skill_picks_the_template_by_level(self):
         body = flat(read("skills/prd/SKILL.md"))

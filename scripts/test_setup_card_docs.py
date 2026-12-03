@@ -3,11 +3,11 @@ python3 -m unittest discover -s scripts -t scripts -p test_setup_card_docs.py
 
 In random-quote the board showed every card in Done for about 35 minutes while CI and hosting were set up,
 because the tdd skill's setup steps (5 to 7) ran before the cards step and had no card. Now the cards skill
-runs right after the TDD merges, and its first card is "Setup: CI, deploys and the setup check", which
+runs right after the TDD merges, and its first card is "Tests and hosting", which
 holds what tdd steps 5 to 7 did. The tdd skill sets up nothing itself.
 
 The oracle is the old tdd skill's setup work, named by the phrases that carried it: each must now be in the
-cards skill's setup card and nowhere in the tdd skill, and no doc may still send a reader to "tdd step 5".
+cards skill's Tests and hosting card and nowhere in the tdd skill, and no doc may still send a reader to "tdd step 5".
 """
 import importlib.util
 import os
@@ -15,14 +15,14 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TITLE = "Setup: CI, deploys and the setup check"
+TITLE = "Tests and hosting"
 # Luke's rule (Dec 2, PR #219): no non-trivial work without a card; the glue between cards needs none.
 RULE = "No non-trivial work happens without a card"
 NON_TRIVIAL = "anything important, or that takes more than a few minutes"
 GLUE = ["merging", "moving cards", "hand-offs", "grooming", "the plugin update"]
 TDD = "skills/tdd/SKILL.md"
 CARDS = "skills/cards/SKILL.md"
-# The phrases that carried tdd steps 5 to 7 (CI, hosting, admin settings, the README, the setup check).
+# The phrases that carried tdd steps 5 to 7 (CI, hosting, admin settings, the README, the go-live check).
 SETUP_WORK = ["templates/ci-template.yml", "gh label create full-tests", "env -u GH_TOKEN",
               "preview URLs", "\"Using it\"", "every step"]
 # Every place a reader or the model is sent to a step by name.
@@ -47,7 +47,7 @@ def steps(text):
 
 
 def setup_card(text):
-    """The cards skill's section or step that makes the setup card."""
+    """The cards skill's section or step that makes the Tests and hosting card."""
     for n, body in sorted(steps(text).items()):
         if TITLE in body:
             return n, body
@@ -71,8 +71,8 @@ class TddSetsUpNothing(unittest.TestCase):
         self.assertIn("sets up nothing", flat(last))
 
     def test_the_pieces_leave_the_setup_to_the_cards_skill(self):
-        # Step 3 splits the work; the setup card is not one of the TDD's pieces, the cards skill adds it.
-        self.assertIn("setup card", flat(steps(self.text)[3]))
+        # Step 3 splits the work; the Tests and hosting card is not one of the TDD's pieces, the cards skill adds it.
+        self.assertIn("Tests and hosting card", flat(steps(self.text)[3]))
 
 
 class CardsMakeTheSetupCardFirst(unittest.TestCase):
@@ -96,19 +96,19 @@ class CardsMakeTheSetupCardFirst(unittest.TestCase):
         self.assertIn("Label it `build`", card)
 
     def test_the_setup_card_creates_the_build_label(self):
-        # Review of #219, Fix 2: the setup card is the first build issue, so its step creates the label.
+        # Review of #219, Fix 2: the Tests and hosting card is the first build issue, so its step creates the label.
         self.assertIn("gh label create build --force", self.card)
         rest = "".join(b for n, b in steps(self.text).items() if n != 1)
         self.assertNotIn("gh label create build", rest)
 
     def test_every_other_card_needs_the_setup_card(self):
-        self.assertRegex(flat(self.text), r"Every other card needs the setup card merged first")
+        self.assertRegex(flat(self.text), r"Every other card needs the Tests and hosting card merged first")
 
     def test_the_description_says_it_runs_right_after_the_tdd(self):
         head = self.text.split("---")[1]
         self.assertIn("Turn an approved TDD's work pieces into board cards.", head)
         self.assertIn("right after", head)
-        self.assertIn("setup card", head)
+        self.assertIn("Tests and hosting card", head)
 
 
 class PlaybookStages(unittest.TestCase):
@@ -132,7 +132,7 @@ class PlaybookStages(unittest.TestCase):
         self.assertLess(line.index("cards"), line.index("Build"))
 
     def test_hosting_is_connected_by_the_setup_card(self):
-        self.assertIn("setup card", self.setup)
+        self.assertIn(TITLE, self.setup)
         self.assertNotIn("connected right after it's approved", self.setup)
 
 
@@ -168,16 +168,16 @@ class NonTrivialWork(unittest.TestCase):
 
 class Builder(unittest.TestCase):
     def test_a_card_with_nothing_to_test_first(self):
-        # Review of #219, Note 4: the setup card has no tests to write first; its proof is CI and the deploy.
+        # Review of #219, Note 4: the Tests and hosting card has no tests to write first; its proof is CI and the deploy.
         text = flat(read("agents/builder.md"))
         m = re.search(r"On a card with nothing to test first[^\n]*?PR description\.", text)
         self.assertIsNotNone(m)
-        for part in ("setup card", "CI running on its own PR", "going live"):
+        for part in ("Tests and hosting card", "CI running on its own PR", "going live"):
             self.assertIn(part, m.group(0), part)
 
 
 class CollaboratorGuide(unittest.TestCase):
-    """Review of #219, Fix 1: the guide's TDD step ends at gate 2, and its build step names the setup card."""
+    """Review of #219, Fix 1: the guide's TDD step ends at gate 2, and its build step names the Tests and hosting card."""
 
     def item(self, n):
         text = read("docs/collaborator-guide.md")
@@ -193,7 +193,7 @@ class CollaboratorGuide(unittest.TestCase):
     def test_the_build_step_starts_with_the_setup_card(self):
         step = self.item(6)
         self.assertIn("**Build.**", step)
-        self.assertIn("The first item is the setup card", step)
+        self.assertIn("The first item is the Tests and hosting card", step)
         self.assertIn("its own PR proves they work", step)
 
 
@@ -235,7 +235,7 @@ class ReviewNotes3And6(unittest.TestCase):
         # Note 3: when the human merges the TDD first, its approval updates are not a PR with no card.
         tdd = flat(read(TDD))
         self.assertNotIn("in a follow-up PR", tdd)
-        self.assertIn("make these updates in the setup card's PR", tdd)
+        self.assertIn("make these updates in the Tests and hosting card's PR", tdd)
         card = flat(setup_card(read(CARDS))[1])
         for part in ("merged the TDD before", "approved marker", "`docs/HISTORY.md`"):
             self.assertIn(part, card, part)
@@ -246,7 +246,7 @@ class ReviewNotes3And6(unittest.TestCase):
         step = flat(steps(read("skills/update/SKILL.md"))[4])
         m = re.search(r"A project that ran the tdd skill's old setup steps[^.]*\.[^.]*\.", step)
         self.assertIsNotNone(m)
-        for part in ("no setup card", "counts as past its setup card", "don't redo its CI and hosting"):
+        for part in ("no Tests and hosting card", "counts as past its Tests and hosting card", "don't redo its CI and hosting"):
             self.assertIn(part, m.group(0), part)
 
 
@@ -268,7 +268,7 @@ class NoDocPointsAtTheOldStep(unittest.TestCase):
 
     def test_setup_skill_points_at_the_setup_card(self):
         text = flat(read("skills/setup/SKILL.md"))
-        self.assertIn("the setup card", text)
+        self.assertIn("the Tests and hosting card", text)
 
 
 class UpdateReadsTheCardsSkill(unittest.TestCase):
@@ -305,7 +305,7 @@ class Example(unittest.TestCase):
         self.assertIn("on top", cards)
 
     def test_ci_and_hosting_are_built_as_the_setup_card(self):
-        setup = self.section("[Ss]etup card[^\n]*`/apb:build`")
+        setup = self.section("Tests and hosting[^\n]*`/apb:build`")
         # #198 round 2: one /apb:build builds the cards one after another, so the reader no longer
         # tells it to stop after the top card.
         for word in (TITLE, "CI", "GitHub Pages", "full-tests", "one after another"):
@@ -318,10 +318,10 @@ class Example(unittest.TestCase):
 
     def test_the_setup_card_comes_before_the_first_feature_card(self):
         heads = [l for l in self.text.splitlines() if l.startswith("## ")]
-        # #198 round 2: the reader types /apb:build once, on the setup card; card 1 and card 2 follow.
+        # #198 round 2: the reader types /apb:build once, on the Tests and hosting card; card 1 and card 2 follow.
         builds = [i for i, h in enumerate(heads) if "`/apb:build`" in h]
         self.assertEqual(len(builds), 1)
-        self.assertIn("etup card", heads[builds[0]])
+        self.assertIn("Tests and hosting", heads[builds[0]])
         cards = [i for i, h in enumerate(heads) if re.search(r"\bCard [12]\b", h)]
         self.assertEqual(len(cards), 2)
         self.assertTrue(all(i > builds[0] for i in cards))

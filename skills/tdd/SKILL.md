@@ -10,7 +10,7 @@ Before step 1: open an issue called "TDD" and add it to the project's board in I
 
 1. Design the system with `docs/system-design-guide.md`. Choose the simplest stack that meets the PRD. Name the real hosting, CI and the store for each kind of data. Don't default to local files or in-memory data: hosts often wipe both on every deploy.
 2. Test plan maps 1:1 to the PRD's acceptance criteria. Mark the tests that depend on screen width. Those run at every width; the rest run at one width. A prototype has one width, so it marks none. Every child process the code or tests start has a time limit (for example `timeout` on `spawnSync`, `execSync` or `subprocess.run`), so one stuck child can't stall a whole run.
-3. Break work into PR-sized pieces (each shippable alone, ordered by dependency). Leave out the CI and hosting setup: the cards skill adds it as the setup card, which every piece needs merged first. If the PRD input issue or the PRD names how to split the build, use that split.
+3. Break work into PR-sized pieces (each shippable alone, ordered by dependency). Leave out the CI and hosting setup: the cards skill adds it as the Tests and hosting card, which every piece needs merged first. If the PRD input issue or the PRD names how to split the build, use that split.
    - For each piece, name the pieces that must be merged before it starts.
    - Say which pieces can be built at the same time. They must touch different code.
    - Mark the pieces whose result is mostly a matter of taste, such as the look or how something feels, with "Early look". The human looks at these during the build.
@@ -24,5 +24,5 @@ Before step 1: open an issue called "TDD" and add it to the project's board in I
    - Get the human's yes before the merge. A clear yes is approval; praise that comes with open questions is not. Ask only when it's genuinely unclear.
    - At gate 2, the hand-off is "1 thing for you to do right now: say yes to PR #N, or what to change." Ask for the merge after the post-approval updates are in.
    - After the yes, in the same PR: mark the TDD approved at the top, add a line to `docs/HISTORY.md`, and ask the human to merge. Merging is gate 2.
-   - If the human merges first, the merge is the approval: don't ask again, and make these updates in the setup card's PR (cards step 1), not in a PR of their own, so they are on a card.
-5. Right after the TDD merges, run the cards skill (`/apb:cards`) on your own, before any other work: don't wait for the human to type it. The tdd skill sets up nothing itself: CI, hosting and the setup check are the first build card, "Setup: CI, deploys and the setup check", which the cards skill makes from the TDD. So from the TDD's merge on, every stretch of non-trivial work is on a card (playbook, step 3).
+   - If the human merges first, the merge is the approval: don't ask again, and make these updates in the Tests and hosting card's PR (cards step 1), not in a PR of their own, so they are on a card.
+5. Right after the TDD merges, run the cards skill (`/apb:cards`) on your own, before any other work: don't wait for the human to type it. The tdd skill sets up nothing itself: CI, hosting and the go-live check are the first build card, "Tests and hosting", which the cards skill makes from the TDD. So from the TDD's merge on, every stretch of non-trivial work is on a card (playbook, step 3).

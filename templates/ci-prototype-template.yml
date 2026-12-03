@@ -1,5 +1,5 @@
 # CI for a prototype apb project (playbook, "Prototype or commercial grade"), written for Playwright browser
-# tests on Node. The setup card (cards step 1) copies it to .github/workflows/ci.yml when CLAUDE.md's level line
+# tests on Node. The Tests and hosting card (cards step 1) copies it to .github/workflows/ci.yml when CLAUDE.md's level line
 # says prototype, and changes the commands and the project name to the TDD's own. A commercial-grade project,
 # or one with no level line, starts from ci-template.yml instead.
 #

@@ -49,8 +49,8 @@ KEPT = {
     "anything important, or that takes more than a few minutes",
     "glue between cards needs no card",
     "every stretch of non-trivial work",
-    # The setup card's title, which the cards skill gives the card.
-    "Setup: CI, deploys and the setup check",
+    # The Tests and hosting card's title, which the cards skill gives the card.
+    "Tests and hosting",
 }
 # Section names (`## ` headings) and rule names (playbook_rules.rule_names) may always be pinned.
 MIN_WORDS = 4  # "Keep what works." is a name; a pinned sentence is longer than three words
