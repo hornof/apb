@@ -90,7 +90,7 @@ The orchestrator (the main Claude Code session, the one the human talks to) star
 | `skills/setup` | Walks you through repo, board, Claude's own GitHub account, and (optional) @claude-bot setup — prompts you for the manual steps |
 | `skills/prd` | Turns the PRD input into a one-page PRD with checkable acceptance criteria |
 | `skills/tdd` | Turns an approved PRD into a TDD: architecture, test plan, PR-sized pieces |
-| `skills/cards` | Turns an approved TDD into GitHub Issues on a Projects board, starting with the setup card: CI, deploys and the setup check |
+| `skills/cards` | Turns an approved TDD into GitHub Issues on a Projects board, starting with the Tests and hosting card: CI, deploys and the go-live check |
 | `skills/build` | The orchestrator (the main Claude Code session) takes the next card from the board and spawns the builder subagent on it |
 | `skills/autobuild` | Runs the loop unattended over several cards — launch protocol, liveness by commit age, halt conditions |
 | `skills/update` | Brings a project up to date with apb: takes what apb changed in `templates/` and the setup steps since the version in the project's `apb version:` line, in one PR in the project. apb keeps no list of its projects; each project pulls |

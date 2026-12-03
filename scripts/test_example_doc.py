@@ -2,7 +2,7 @@
 python3 -m unittest discover -s scripts -t scripts -p test_example_doc.py
 
 Luke settled the scope on Dec 1: a one-page static site in a new public repo of the reader's own, hosted
-free on GitHub Pages, from /apb:setup through the PRD, the TDD, the cards, the setup card (CI and Pages,
+free on GitHub Pages, from /apb:setup through the PRD, the TDD, the cards, the Tests and hosting card (CI and Pages,
 #215), and one card built, reviewed and merged. Claude's own GitHub account is skipped, and the page says what a real
 project adds. It states about an hour hands-on and the total elapsed time. No advisor. The README links it.
 
@@ -11,7 +11,7 @@ oracle for those words: every hand-off line and every question the page quotes m
 or the playbook word for word, so a change to a skill that the page didn't follow fails here.
 
 The second round (Dec 2, Luke on #25, from the advisor's review items 2, 5, 8 and 9): prototype level, with
-two cards on purpose after the setup card (a working quote page live, then the "Another quote" button); one
+two cards on purpose after the Tests and hosting card (a working quote page live, then the "Another quote" button); one
 paste block that answers every setup question and the PRD input up front, where the quotes come from
 included; a "who tests what" table; one picture of the phases at the top; a line in the new project's
 README pointing back to the page; and setup that doesn't recommend Claude's own account once the human
@@ -135,7 +135,7 @@ class Steps(unittest.TestCase):
     def test_two_cards_after_the_setup_card(self):
         # Round 2 (advisor item 2): two cards on purpose, so the reader sees build, review and deploy twice.
         heads = headings(self.text)
-        setup = next(i for i, h in enumerate(heads) if "setup card" in h)
+        setup = next(i for i, h in enumerate(heads) if "Tests and hosting" in h)
         one = next(i for i, h in enumerate(heads) if "Card 1" in h)
         two = next(i for i, h in enumerate(heads) if "Card 2" in h)
         self.assertLess(setup, one)
@@ -167,15 +167,15 @@ class Scope(unittest.TestCase):
         self.assertIn("elapsed", self.low)
 
     def test_ci_and_hosting_come_with_the_setup_card(self):
-        # #215: CI and hosting moved from the TDD step to the setup card, the first card built.
-        setup = re.search(r"^## [^\n]*setup card[^\n]*`/apb:build`.*?(?=^## )", self.text, re.S | re.M)
+        # #215: CI and hosting moved from the TDD step to the Tests and hosting card, the first card built.
+        setup = re.search(r"^## [^\n]*Tests and hosting[^\n]*`/apb:build`.*?(?=^## )", self.text, re.S | re.M)
         self.assertIsNotNone(setup)
         for word in ("CI", "GitHub Pages", "full-tests"):
             self.assertIn(word, setup.group(0), word)
 
 
 class Picture(unittest.TestCase):
-    PHASES = ["Setup", "PRD", "TDD", "Cards", "Setup card", "Card 1", "Card 2"]
+    PHASES = ["Setup", "PRD", "TDD", "Cards", "Tests and hosting", "Card 1", "Card 2"]
 
     def test_one_picture_of_the_phases_before_the_first_step(self):
         text = read(PAGE)

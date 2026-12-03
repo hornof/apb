@@ -196,7 +196,7 @@ class DocsAgree(unittest.TestCase):
             self.assertNotIn("GitHub runs it when you push", text, rel)
 
     def test_setup_card_points_at_the_template_and_label(self):
-        # #215: CI is set up by the setup card, which the cards skill makes, not by the tdd skill.
+        # #215: CI is set up by the Tests and hosting card, which the cards skill makes, not by the tdd skill.
         text = read("skills/cards/SKILL.md")
         self.assertIn("templates/ci-template.yml", text)
         self.assertIn("full-tests", text)

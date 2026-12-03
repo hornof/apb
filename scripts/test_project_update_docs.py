@@ -218,7 +218,7 @@ class Playbook(unittest.TestCase):
 
 
 class SetupCardStep(unittest.TestCase):
-    """The setup card (cards step 1) sets things up in each project too, so the update reads it (review of #199,
+    """The Tests and hosting card (cards step 1) sets things up in each project too, so the update reads it (review of #199,
     Fix 5). It was the tdd skill's fifth step until #215 moved it."""
 
     def test_named_wherever_the_project_files_are(self):
