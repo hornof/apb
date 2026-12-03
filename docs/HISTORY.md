@@ -1,6 +1,6 @@
 # apb: how it was built
 
-The history of apb, one entry per stage, oldest first. The PRs hold the details; this file holds the turning points. It starts with the README round of Dec 2–3, 2026; earlier rounds are in the merged PRs and in `docs/playbook-archive.md`.
+The history of apb, one entry per stage, oldest first. The PRs hold the details; this file holds the turning points. It starts with the README round of Dec 2–3, 2026; earlier rounds are in the merged PRs.
 
 ## 2026-12-03: Build (the README round)
 
