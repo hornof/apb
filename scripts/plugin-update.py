@@ -13,6 +13,8 @@ plugin and checkout" says when):
 3. main's version, read from GitHub as hooks/apb-version.py reads it.
 
 It prints the hand-off: a line on what happened, then the one ask on the last line.
+- Already latest (exit 0, #238): this session's plugin is already main's version. No command runs, and the
+  output is one line saying so, with no ask: the orchestrator hands off as if there were no update.
 - Success (exit 0): both commands worked and the installed version equals main's. The line names the
   version installed; the ask is "open a new session and send `Start #N.`" (N is --next, the card the new
   session builds). Without --next, Todo is empty and the ask names the grooming message:
@@ -110,6 +112,10 @@ def update(opts, seen):
     session = version.read_manifest(opts.plugin_root)
     seen["running"] = session.get("version") or "unknown"
     seen["main"] = main = version.main_version(version.repo_of_manifest(session), opts.gh, min(opts.timeout, GH_TIMEOUT))
+    if main is not None and main == session.get("version"):
+        seen["latest"] = True  # #238: nothing to take, so no command runs and no new session is needed
+        return True, ("The apb plugin is already at main's version %s: nothing to update, and no new session "
+                      "needed." % main)
     for args in (MARKETPLACE, UPDATE):
         _, why = run(opts.claude, args, opts.timeout)
         if why:
@@ -143,6 +149,9 @@ def main(argv):
         ok, said = update(opts, seen)
     except Exception as e:  # never leave the human without the fallback
         ok, said = False, "the update script hit %s" % type(e).__name__
+    if seen.get("latest"):
+        sys.stdout.write(said + "\n")
+        return 0
     sys.stdout.write(handoff(ok, said, opts.next, seen.get("running", "unknown"), seen.get("main")) + "\n")
     return 0 if ok else 1
 

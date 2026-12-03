@@ -307,12 +307,113 @@ class Readme(unittest.TestCase):
         self.assertIsNotNone(total)
         line = next(l for l in read("README.md").splitlines() if "](docs/example.md)" in l)
         self.assertIn("over about %s" % total, line)
-        others = set(re.findall(r"about ([\d½]+ hours?)", line)) - {total}
+        others = set(re.findall(r"about ([\d½]+ hours?|\d+ h \d+ min)", line)) - {total}
         self.assertEqual(others, set(), line)
 
     def test_the_total_reader_refuses_a_page_without_the_row(self):
         self.assertEqual(elapsed_total("| **Total** | **about an hour** | **about 2½ hours** |"), "2½ hours")
+        self.assertEqual(elapsed_total("| **Total** | **about an hour** | **about 1 h 45 min** |"), "1 h 45 min")
         self.assertIsNone(elapsed_total("| Total | an hour | 2 hours |"))
+
+
+def table_rows(page):
+    """The step table's rows as (step, elapsed), Total row left out."""
+    rows = []
+    for line in page.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 3 and re.match(r"\d\. ", cells[0]):
+            rows.append((cells[0], cells[2]))
+    return rows
+
+
+def minutes(text):
+    """'15 min' -> 15, '1 h 45 min' -> 105, else None."""
+    m = re.fullmatch(r"(?:about )?(?:(\d+) h ?)?(?:(\d+) min)?", text.strip())
+    if not m or not any(m.groups()):
+        return None
+    return int(m.group(1) or 0) * 60 + int(m.group(2) or 0)
+
+
+class Times(unittest.TestCase):
+    """#238: the times of Luke's run (#218, finding 1 on #198), rounded, and what "Elapsed" means."""
+    RUN = {"Setup": 15, "PRD": 10, "TDD": 5, "Cards": 5, "Tests and hosting": 10, "Card 1": 20, "Card 2": 15}
+
+    def setUp(self):
+        self.text = read(PAGE)
+
+    def test_each_step_has_the_runs_time(self):
+        rows = table_rows(self.text)
+        self.assertEqual(len(rows), len(self.RUN), rows)
+        for (step, elapsed), (name, want) in zip(rows, self.RUN.items()):
+            self.assertIn(name, step)
+            self.assertEqual(minutes(elapsed), want, step)
+
+    def test_the_total_is_the_runs_and_the_page_explains_the_gap(self):
+        # The run took 1 h 44 min from first commit to last merge (#198); its steps add to 80 min. The other
+        # 25 min fell between steps, and the page says so, with the figures the rows actually add to.
+        total = minutes(elapsed_total(self.text) or "")
+        rows = sum(minutes(e) for _, e in table_rows(self.text))
+        self.assertEqual(total, 105)
+        self.assertEqual(rows, sum(self.RUN.values()))
+        gap = total - rows
+        self.assertIn("The steps add to %d min" % rows, self.text)
+        self.assertIn("the other %d min" % gap, self.text)
+        self.assertIn("between steps", self.text)
+
+    def test_the_minutes_reader(self):
+        for text, want in [("15 min", 15), ("1 h 45 min", 105), ("about 1 h 45 min", 105), ("2 h", 120),
+                           ("", None), ("2½ hours", None), ("an hour", None)]:
+            self.assertEqual(minutes(text), want, text)
+
+    def test_it_says_what_elapsed_means(self):
+        self.assertIn("Claude's working time", self.text)
+        self.assertIn("not your reading time", self.text)
+
+    def test_the_old_estimate_is_gone(self):
+        self.assertNotIn("2½", self.text)
+        self.assertNotIn("2½", read("README.md"))
+
+
+class Ending(unittest.TestCase):
+    """#238: the example ends with "the example is done", the live site's link and what's optional (finding 5)."""
+    SITE = "https://<your login>.github.io/random-quote/"
+
+    def setUp(self):
+        self.text = read(PAGE)
+        self.last = section(self.text, r"Step 7")
+        self.block = fenced(section(self.text, r"Step 1"), "text")[0]
+
+    def test_the_last_step_ends_the_example(self):
+        self.assertTrue(self.last)
+        self.assertTrue(in_order(self.last, ["the example is done", self.SITE, "optional"]), self.last)
+
+    def test_the_ending_starts_no_grooming(self):
+        self.assertIn("doesn't start grooming", self.last)
+        self.assertNotIn("Groom the Inbox", self.text)
+
+    def test_the_paste_block_tells_claude_how_it_ends(self):
+        # Claude learns the ending from the block, kept in CLAUDE.md so a later session still knows it.
+        for words in ("the example is done", "optional", "CLAUDE.md", "grooming"):
+            self.assertIn(words, self.block, words)
+
+    def test_the_round_leaves_no_history_for_later(self):
+        self.assertIn("Build entry", self.last)
+        self.assertIn("docs/HISTORY.md", self.last)
+
+    def test_the_build_skill_has_the_last_pr_write_the_build_entry(self):
+        skill = " ".join(read("skills/build/SKILL.md").split())
+        self.assertIn("the round's last card", skill)
+        self.assertIn("adds the round's Build entry to `docs/HISTORY.md`", skill)
+        self.assertIn("never left for the next round", skill)
+
+
+class NameClash(unittest.TestCase):
+    """#238: on a second run `random-quote` already exists (finding 10)."""
+
+    def test_the_block_says_what_to_do_when_the_name_is_taken(self):
+        block = fenced(section(read(PAGE), r"Step 1"), "text")[0]
+        for words in ("random-quote already exists", "random-quote-2", "use that name everywhere"):
+            self.assertIn(words, block, words)
 
 
 class Tdd(unittest.TestCase):
