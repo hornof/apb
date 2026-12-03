@@ -200,7 +200,9 @@ class Scope(unittest.TestCase):
         self.assertIn("Claude's own GitHub account", self.text)
 
     def test_states_hands_on_and_elapsed_time(self):
-        self.assertIn("about an hour", self.low)
+        # #264: the hands-on total is the sum of the "Your time" rows, in minutes, not "about an hour".
+        header, _, total = step_table(self.text)
+        self.assertIsNotNone(minutes(total[header.index("Your time")]))
         self.assertIn("elapsed", self.low)
 
     def test_ci_and_hosting_come_with_the_setup_card(self):
@@ -213,6 +215,20 @@ class Scope(unittest.TestCase):
             self.assertIn(word, setup.group(0), word)
         for other in ("## Step 3", "## Step 4"):
             self.assertNotIn("GitHub Actions", section(self.text, re.escape(other[3:])), other)
+
+
+BOARD = ["docs/img/example-board-light.svg", "docs/img/example-board-dark.svg"]
+# How wide GitHub shows a picture on a 375 px phone, as #263's review measured it, and the smallest text
+# size, in px on that screen, that counts as readable: about what the old picture gave on a desktop.
+PHONE = 309
+READABLE = 9
+
+
+def shown_text_px(svg, shown_width):
+    """The smallest font size in the SVG, in screen px, when the picture is shown shown_width px wide."""
+    width = float(re.search(r'viewBox="[\d.]+ [\d.]+ ([\d.]+) ', svg).group(1))
+    sizes = [float(s) for s in re.findall(r'font-size="([\d.]+)"', svg)]
+    return min(sizes) * shown_width / width
 
 
 def images(text):
@@ -249,6 +265,31 @@ class Picture(unittest.TestCase):
             light = re.search(r'<img src="([^"]+)"', pic).group(1)
             self.assertNotEqual(dark, light)
             self.assertEqual(dark.replace("-dark.", "-light."), light)
+
+    def test_the_board_picture_is_readable_on_a_phone(self):
+        # #264 (Note 2 on #263's review): on a 375 px phone GitHub shows a picture PHONE px wide, and the
+        # board's 13 px text came out about 4.5 px. Its smallest text must now come out READABLE px or more.
+        for rel in BOARD:
+            svg = read(rel)
+            self.assertGreaterEqual(shown_text_px(svg, PHONE), READABLE, rel)
+
+    def test_the_readable_check_refuses_the_old_picture(self):
+        old = '<svg viewBox="0 0 888 372"><text font-size="13">a</text><text font-size="15">b</text></svg>'
+        self.assertAlmostEqual(shown_text_px(old, PHONE), 13 * PHONE / 888)
+        self.assertLess(shown_text_px(old, PHONE), READABLE)
+
+    def test_the_light_and_dark_boards_differ_only_in_colour(self):
+        # Keep the two in step: the same shapes, text and sizes; only fill and stroke colours differ, and
+        # each file's own provenance metadata.
+        drop = lambda s: re.sub(r"<metadata>.*?</metadata>", "", re.sub(r'(fill|stroke)="#[0-9A-Fa-f]{6}"', r'\1=""', s), flags=re.S)
+        light, dark = (drop(read(rel)) for rel in BOARD)
+        self.assertEqual(light, dark)
+
+    def test_the_page_shows_the_board_no_wider_than_its_own_size(self):
+        # On a wide screen the picture is shown at its own size, so its text is the size it was drawn at.
+        width = re.search(r'viewBox="0 0 ([\d.]+) ', read(BOARD[0])).group(1)
+        tag = re.search(r'<img src="img/example-board-light\.svg"[^>]*>', read(PAGE)).group(0)
+        self.assertIn('width="%s"' % width, tag)
 
     def test_the_order_check_refuses_any_other_order(self):
         rng = random.Random(1982)
@@ -315,6 +356,15 @@ class WhoTestsWhat(unittest.TestCase):
         table = "\n".join(" | ".join(r) for r in rows)
         for words in ("Every push", "PRD", "TDD", "What to look at"):
             self.assertIn(words, table, words)
+
+    def test_a_docs_only_push_skips_the_browser_tests(self):
+        # #264 (Decision 4 on #263): the prototype CI skips the browser tests on a push that changes only
+        # docs, and the GitHub Actions row says so, so it no longer says every push runs them.
+        part = section(read(PAGE), r"Testing", r"^#{2,3} ")
+        row = next(l for l in part.splitlines() if "| GitHub Actions |" in l)
+        self.assertRegex(row, r"only docs[^|]*skips the browser tests")
+        template = " ".join(read("templates/ci-prototype-template.yml").replace("#", " ").split())
+        self.assertIn("A change to docs only (LOG.md, README.md, CLAUDE.md, docs/) skips the browser tests", template)
 
 
 class ItemFive(unittest.TestCase):
@@ -388,6 +438,14 @@ class Readme(unittest.TestCase):
         others = set(re.findall(r"about ([\d½]+ hours?|\d+ h \d+ min)", line)) - {total}
         self.assertEqual(others, set(), line)
 
+    def test_the_readme_states_the_pages_hands_on_time(self):
+        # #264: the "Try it" line's hands-on time is the page's "Your time" total, not "about an hour".
+        header, _, total = step_table(read(PAGE))
+        hands_on = minutes(total[header.index("Your time")])
+        line = next(l for l in read("README.md").splitlines() if "](docs/example.md)" in l)
+        self.assertRegex(line, r"about %d min(utes)? of your time" % hands_on)
+        self.assertNotIn("an hour", line)
+
     def test_the_total_reader_refuses_a_page_without_the_row(self):
         self.assertEqual(elapsed_total("| **Total** | **about an hour** | **about 2½ hours** |"), "2½ hours")
         self.assertEqual(elapsed_total("| **Total** | **about an hour** | **about 1 h 45 min** |"), "1 h 45 min")
@@ -408,6 +466,41 @@ def table_rows(page):
 def step_table_header(page):
     return next([c.strip() for c in l.strip().strip("|").split("|")] for l in page.splitlines()
                 if l.startswith("| Step |"))
+
+
+def step_table(page):
+    """The step table as (header, rows, total). Rows are the lines between the header and the Total row,
+    as lists of cells; total is the Total row's cells with the bold and any "about" taken off."""
+    lines = page.splitlines()
+    start = next(i for i, l in enumerate(lines) if l.startswith("| Step |"))
+    cells = lambda l: [c.strip() for c in l.strip().strip("|").split("|")]
+    rows, total = [], None
+    for line in lines[start + 2:]:
+        if not line.startswith("|"):
+            break
+        if line.startswith("| **Total**"):
+            total = [re.sub(r"^\*\*(?:about )?|\*\*$", "", c) for c in cells(line)]
+            break
+        rows.append(cells(line))
+    return cells(lines[start]), rows, total
+
+
+TIME_COLUMNS = ["Your time", "Elapsed"]
+
+
+def mismatches(page):
+    """The time columns whose rows don't add to the Total row, as (column, rows' sum, total). A row's
+    empty cell counts as 0; a cell or a total that isn't a time is a mismatch (its value is None)."""
+    header, rows, total = step_table(page)
+    out = []
+    for name in TIME_COLUMNS:
+        i = header.index(name)
+        values = [minutes(r[i]) if r[i] else 0 for r in rows]
+        got = None if None in values else sum(values)
+        want = minutes(total[i]) if total else None
+        if got is None or want is None or got != want:
+            out.append((name, got, want))
+    return out
 
 
 def minutes(text):
@@ -439,8 +532,13 @@ class Times(unittest.TestCase):
         rows = sum(minutes(e) for _, e in table_rows(self.text))
         self.assertEqual(total, 105)
         self.assertEqual(rows, sum(self.RUN.values()))
-        # #262: the rewrite dropped the sentence that explained the 25 min between steps (a Decision on the
-        # PR); what is left is that the times come from the run.
+        # #262: the rewrite dropped the sentence that explained the 25 min between steps. #264 (Decision 4
+        # on #263): a "Between steps" row, just before the Total, holds them, with no Your time.
+        header, steps, _ = step_table(self.text)
+        last = steps[-1]
+        self.assertEqual(last[0], "Between steps")
+        self.assertEqual(last[header.index("Your time")], "")
+        self.assertEqual(minutes(last[header.index("Elapsed")]), total - rows)
         self.assertIn("from a real run", self.text)
 
     def test_the_minutes_reader(self):
@@ -451,12 +549,51 @@ class Times(unittest.TestCase):
     def test_it_says_what_elapsed_means(self):
         # #262: the rewrite says it by its columns, your time and elapsed time side by side, not in a sentence.
         self.assertEqual(step_table_header(self.text), ["Step", "You type", "Your time", "Elapsed"])
+        # #264: the Your time total is a figure in minutes (its sum is TimesAddUp's), not "about an hour".
         total = next(l for l in self.text.splitlines() if l.startswith("| **Total**"))
-        self.assertIn("**about an hour**", total)
+        self.assertNotIn("an hour", total)
 
     def test_the_old_estimate_is_gone(self):
         self.assertNotIn("2½", self.text)
         self.assertNotIn("2½", read("README.md"))
+
+
+def render(rows, totals):
+    """A step table with the given (your time, elapsed) rows, in minutes (None for an empty cell), and Total."""
+    fmt = lambda m: "" if m is None else ("%d h %d min" % divmod(m, 60) if m >= 60 else "%d min" % m)
+    lines = ["| Step | You type | Your time | Elapsed |", "|---|---|---|---|"]
+    lines += ["| %d. Step | nothing | %s | %s |" % (i + 1, fmt(y), fmt(e)) for i, (y, e) in enumerate(rows)]
+    lines.append("| **Total** | | **about %s** | **about %s** |" % (fmt(totals[0]), fmt(totals[1])))
+    return "\n".join(lines) + "\n\nText after.\n"
+
+
+class TimesAddUp(unittest.TestCase):
+    """#264 (Decision 4 on #263, the human: "these don't add up"): each time column of the step table adds
+    to its Total row, read from the table itself, so the two can't drift apart again."""
+
+    def test_each_column_adds_to_its_total(self):
+        self.assertEqual(mismatches(read(PAGE)), [])
+
+    def test_the_check_refuses_a_table_that_doesnt_add_up(self):
+        # Random-input check, both ways: a table whose totals are its sums passes; one off by any amount in
+        # either column is refused, naming that column. The oracle is the generator's own sums.
+        rng = random.Random(264)
+        for _ in range(300):
+            rows = [(rng.choice([None, rng.randint(1, 30)]), rng.randint(1, 40)) for _ in range(rng.randint(1, 9))]
+            sums = [sum(r[i] or 0 for r in rows) for i in (0, 1)]
+            self.assertEqual(mismatches(render(rows, sums)), [], rows)
+            col = rng.randint(0, 1)
+            off = sums[:]
+            off[col] = max(0, off[col] + rng.choice([-1, 1]) * rng.randint(1, 30))
+            if off[col] == sums[col]:
+                off[col] += 1
+            bad = mismatches(render(rows, off))
+            self.assertEqual([b[0] for b in bad], [TIME_COLUMNS[col]], (rows, off))
+
+    def test_a_total_in_words_is_refused(self):
+        # The old Total, "about an hour", is no sum of anything.
+        page = render([(10, 15), (5, 10)], [15, 25]).replace("**about 15 min**", "**about an hour**")
+        self.assertEqual(mismatches(page), [("Your time", 15, None)])
 
 
 class Ending(unittest.TestCase):

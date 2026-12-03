@@ -10,7 +10,7 @@ Each project's TDD picks its exact tools. These are the defaults for a web proje
 |---|---|---|---|---|
 | Unit tests | Vitest | A function that gives a wrong answer | On every push to a PR and to main | Yes |
 | Random-input tests | fast-check, inside the unit tests. It tries a rule on many random inputs and checks each answer against a second, simpler implementation | The cases no one thought to write a test for | With the unit tests | No |
-| Browser tests | Playwright, in Chromium, Firefox and WebKit, at the screen widths the TDD names | A page that breaks in a real browser, or at one screen width | A quick set on each push to a PR, and the full set once per PR and on every push to main (see below) | One browser, one width, on every push |
+| Browser tests | Playwright, in Chromium, Firefox and WebKit, at the screen widths the TDD names | A page that breaks in a real browser, or at one screen width | The full set once per PR when the `full-tests` label is added, on every later push to that PR, and on every push to main; a quick set on every other push to a PR (see below) | One browser, one width, on every push |
 | Speed and accessibility | Lighthouse, and axe inside the browser tests | A slow page, or one that is hard to use with a keyboard or screen reader | Lighthouse on the PR's preview; axe with the browser tests | No |
 | Mutation testing | Stryker. It plants small bugs in the code and checks that a test fails each time | Tests that pass but would miss a real bug | Automatically, as the TDD sets it up | No |
 | Deliberate-bug check | The builder, by hand: it puts one real bug back in | Tests that look thorough but miss the bug that actually happened | Once per project, on the first build PR with real logic | Yes |
@@ -24,7 +24,7 @@ apb's own code is checked the same way: every script and hook has a test file wi
 
 ## How the orchestrator and the agents talk
 
-The orchestrator is the main Claude Code session, the one the human talks to. It starts each builder and reviewer with a written brief, can message one while it runs, gets each one's final report, and can read each one's full log. They all run in Claude Code on the same computer, so the orchestrator sees everything they do. The playbook's "How the orchestrator and the agents talk" says where the logs are and how to dig in when a step looks wrong.
+The orchestrator is the main Claude Code session, the one the human talks to. It starts each builder and reviewer with a written brief, can message one while it runs, gets each one's final report, and can read each one's full log. They all run in Claude Code on the same laptop, so the orchestrator sees everything they do. The playbook's "How the orchestrator and the agents talk" says where the logs are and how to dig in when a step looks wrong.
 
 ## Where a project lives
 
