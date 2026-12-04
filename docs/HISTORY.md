@@ -19,3 +19,9 @@ Two cards: #262 (PR #263) and #264 (PR #265).
 - **The playbook archive went.** Nothing read `docs/playbook-archive.md`, so it was deleted.
 - **Tests follow the docs, not their sentences.** Tests that pinned sentences in the four rewritten docs now check structure: sections, links, pictures, commands and tables. The example's paste block, unchanged, stays pinned word for word. Where the rewrite dropped a fact a test read, the test checks what is left, and the PR lists each such case.
 - **The copied docs were then checked against the code.** In four places they disagreed with it, and the example's times table didn't add up in either column (Decision 4 on PR #263). #264 fixed them: a "Between steps" row makes Elapsed add up, the "Your time" total became the sum of its rows, a push that changes only docs skips the browser tests, the reference names the full set's later pushes and says "laptop" again, and the board picture got larger text in a narrower shape so it can be read on a phone. A test now adds up the table's columns itself, so the totals can't drift again.
+
+## 2026-12-03: Build (the solid pill)
+
+One card: #267 (PR #268).
+
+- **The Requirements pill lost its dashed outline.** In the README picture, a dashed outline on one of five pills suggested that step was optional or different in kind, which it isn't. Both SVG files changed by exactly one attribute, and the test's pinned hashes moved with them.
