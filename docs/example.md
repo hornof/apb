@@ -50,7 +50,7 @@ The project's README links the board and the live page, under "Where things live
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="img/example-board-dark.svg">
-    <img src="img/example-board-light.svg" width="544" alt="The project board during step 6. Todo holds the Another quote button card, In progress holds the page with a random quote card, and Done holds five cards: Tests and hosting, TDD, PRD, PRD input and Setup.">
+    <img src="img/example-board-light.svg" width="720" alt="The project board during step 6. Todo holds the Another quote button card, In progress holds the page with a random quote card, and Done holds five cards: Tests and hosting, TDD, PRD, PRD input and Setup.">
   </picture>
 </p>
 

@@ -25,3 +25,9 @@ Two cards: #262 (PR #263) and #264 (PR #265).
 One card: #267 (PR #268).
 
 - **The Requirements pill lost its dashed outline.** In the README picture, a dashed outline on one of five pills suggested that step was optional or different in kind, which it isn't. Both SVG files changed by exactly one attribute, and the test's pinned hashes moved with them.
+
+## 2026-12-04: Build (the original board picture)
+
+One card: #269 (PR #270).
+
+- **The example's board picture is back to the original.** #264 redrew it as two rows (3 + 2) so its text would be bigger on a phone, but the layout change was never shown to Luke as a picture. His rule: on a laptop the picture is the original, one row of five columns; on a phone, a shrunken picture is fine. Both SVG files are again byte for byte the ones from #263, the page shows them 720 px wide again, and a test pins their hashes, so a redraw fails it, as the README picture's test does.

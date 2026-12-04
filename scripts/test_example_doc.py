@@ -24,6 +24,7 @@ page can be reworded without a test change. The paste block is unchanged from ma
 word (PasteBlock.PINNED). Where the rewrite dropped what a test read, the test now checks what is left and
 says so.
 """
+import hashlib
 import os
 import random
 import re
@@ -218,6 +219,11 @@ class Scope(unittest.TestCase):
 
 
 BOARD = ["docs/img/example-board-light.svg", "docs/img/example-board-dark.svg"]
+# #269: the original board pictures, as at 69604a2 (#263), which match the advisor's source files.
+BOARD_SHA256 = {
+    "docs/img/example-board-light.svg": "340710fff91d595d797ef6f58fea2902885464a73ab799c53f42fe3fd3054696",
+    "docs/img/example-board-dark.svg": "79137b2804c0082beb02f776ddde0644a51ff2de2d02fe7a0b9cdf2a0afd3bcf",
+}
 # How wide GitHub shows a picture on a 375 px phone, as #263's review measured it, and the smallest text
 # size, in px on that screen, that counts as readable: about what the old picture gave on a desktop.
 PHONE = 309
@@ -266,12 +272,13 @@ class Picture(unittest.TestCase):
             self.assertNotEqual(dark, light)
             self.assertEqual(dark.replace("-dark.", "-light."), light)
 
-    def test_the_board_picture_is_readable_on_a_phone(self):
-        # #264 (Note 2 on #263's review): on a 375 px phone GitHub shows a picture PHONE px wide, and the
-        # board's 13 px text came out about 4.5 px. Its smallest text must now come out READABLE px or more.
-        for rel in BOARD:
-            svg = read(rel)
-            self.assertGreaterEqual(shown_text_px(svg, PHONE), READABLE, rel)
+    def test_each_board_picture_is_the_original_byte_for_byte(self):
+        # #269: Luke's rule is that on a laptop the board is the original picture (one row of five columns,
+        # from #263); on a phone a shrunken picture is fine. #264's two-row redraw for bigger phone text is
+        # undone, and a redraw fails here, as the README diagram's check does.
+        for rel, digest in BOARD_SHA256.items():
+            with open(os.path.join(ROOT, rel), "rb") as f:
+                self.assertEqual(hashlib.sha256(f.read()).hexdigest(), digest, rel)
 
     def test_the_readable_check_refuses_the_old_picture(self):
         old = '<svg viewBox="0 0 888 372"><text font-size="13">a</text><text font-size="15">b</text></svg>'
@@ -286,10 +293,13 @@ class Picture(unittest.TestCase):
         self.assertEqual(light, dark)
 
     def test_the_page_shows_the_board_no_wider_than_its_own_size(self):
-        # On a wide screen the picture is shown at its own size, so its text is the size it was drawn at.
-        width = re.search(r'viewBox="0 0 ([\d.]+) ', read(BOARD[0])).group(1)
+        # #269: the page shows the picture no wider than it was drawn (720 <= 888), so it is never blown up.
+        drawn = float(re.search(r'viewBox="0 0 ([\d.]+) ', read(BOARD[0])).group(1))
         tag = re.search(r'<img src="img/example-board-light\.svg"[^>]*>', read(PAGE)).group(0)
-        self.assertIn('width="%s"' % width, tag)
+        shown = float(re.search(r'width="([\d.]+)"', tag).group(1))
+        self.assertLessEqual(shown, drawn, tag)
+        # And exactly the original 720 px, as at 69604a2 (#263), so #264's narrower 544 fails here.
+        self.assertEqual(shown, 720, tag)
 
     def test_the_order_check_refuses_any_other_order(self):
         rng = random.Random(1982)
