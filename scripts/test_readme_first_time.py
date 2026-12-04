@@ -277,7 +277,8 @@ class Picture(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(f.read()).hexdigest(), digest, rel)
 
     def test_the_alt_text_says_what_the_picture_shows(self):
-        alts = re.findall(r'<img [^>]*alt="([^"]*)"', read("README.md"))
+        # #276: the banner is a second <img>; this checks the one that shows this picture.
+        alts = re.findall(r'<img src="docs/img/how-apb-works-light\.svg"[^>]*alt="([^"]*)"', read("README.md"))
         self.assertEqual(alts, [self.ALT])
 
     def test_the_readme_uses_both_files(self):

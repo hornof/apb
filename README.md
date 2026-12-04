@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/img/apb-banner.jpg" width="600" alt="apb: a lightweight AI software factory. A person approves the plan and merges, while three AI agents plan, build and review cards on a GitHub board, turning an idea into working software."></p>
+
 # apb: Agentic Programming Blueprint
 
 **A software factory packaged as a Claude Code plugin.** You describe what you want to build plus any technical requirements. A small team of AI agents writes the product spec (PRD), the technical design (TDD), the tests and the code, and an independent agent reviews every change. You approve the plans and merge the code.

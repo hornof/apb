@@ -74,7 +74,7 @@ def rest_of_apb():
     for top in ("agents", "docs", "hooks", "scripts", "skills", "templates"):
         for folder, _, files in os.walk(os.path.join(ROOT, top)):
             for name in files:
-                if name.startswith("test_") or name == HERE or name.endswith((".pyc", ".png")):
+                if name.startswith("test_") or name == HERE or name.endswith((".pyc", ".png", ".jpg")):
                     continue
                 if os.path.join(folder, name) == os.path.join(ROOT, REFERENCE):
                     continue
