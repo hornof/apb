@@ -298,6 +298,8 @@ class Picture(unittest.TestCase):
         tag = re.search(r'<img src="img/example-board-light\.svg"[^>]*>', read(PAGE)).group(0)
         shown = float(re.search(r'width="([\d.]+)"', tag).group(1))
         self.assertLessEqual(shown, drawn, tag)
+        # And exactly the original 720 px, as at 69604a2 (#263), so #264's narrower 544 fails here.
+        self.assertEqual(shown, 720, tag)
 
     def test_the_order_check_refuses_any_other_order(self):
         rng = random.Random(1982)
