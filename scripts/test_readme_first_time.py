@@ -264,10 +264,11 @@ class Picture(unittest.TestCase):
            "your idea and which you approve, and the TDD, which takes your requirements and which you "
            "approve. Then, for each card: Build, Review, which ends when you merge, and Deploy.")
     FILES = ["docs/img/how-apb-works-light.svg", "docs/img/how-apb-works-dark.svg"]
-    # SHA-256 of the files approved on Dec 2 (PR #257 review): any other bytes are not the approved picture.
+    # SHA-256 of the files approved on Dec 2 (PR #257 review), with the Requirements pill's outline made solid
+    # on Dec 3 (#267): any other bytes are not the approved picture.
     APPROVED = {
-        "docs/img/how-apb-works-light.svg": "21f475f9e7a37f277e92cfa4d5ea2bbfa8a186d44ac15f66fb8faf899bf25b2c",
-        "docs/img/how-apb-works-dark.svg": "4b1fd0003fede5b7e02cbe64564c3fb6503b04620b959215eab9d848422e27f9",
+        "docs/img/how-apb-works-light.svg": "97e446c14c99ad9e3fd99ae6c72a76a95533e592a133c29bd2ce225410df2b92",
+        "docs/img/how-apb-works-dark.svg": "072f6448f193273962cb97ca4fcc9df4cc11e40480a03ba7226b7bf8406ed7f6",
     }
 
     def test_each_file_is_the_approved_one_byte_for_byte(self):

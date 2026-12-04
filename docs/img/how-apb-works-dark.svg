@@ -37,7 +37,7 @@
 <text x="444" y="615" text-anchor="middle" font-size="13" fill="#9198A1">the change goes live</text>
 <rect x="41" y="173" width="142" height="46" rx="23" fill="#2B2416" stroke="#C9A45C" stroke-width="2"/>
 <text x="112" y="201" text-anchor="middle" font-size="15" font-weight="600" fill="#E3C27A">Your idea</text>
-<rect x="41" y="261" width="142" height="46" rx="23" fill="#2B2416" stroke="#C9A45C" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="41" y="261" width="142" height="46" rx="23" fill="#2B2416" stroke="#C9A45C" stroke-width="2"/>
 <text x="112" y="289" text-anchor="middle" font-size="15" font-weight="600" fill="#E3C27A">Requirements</text>
 <rect x="705" y="173" width="142" height="46" rx="23" fill="#2B2416" stroke="#C9A45C" stroke-width="2"/>
 <text x="776" y="201" text-anchor="middle" font-size="15" font-weight="600" fill="#E3C27A">You approve</text>
